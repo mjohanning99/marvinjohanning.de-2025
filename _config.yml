@@ -1,0 +1,12 @@
+url: "https://marvinjohanning.de"
+baseurl: ""
+title: "MarvinJohanning.de"
+disable_disk_cache: true
+collections:
+  - books
+sass:
+    style: compressed
+plugins:
+  - jekyll-feed
+  - jekyll-thumbnail-img
+  - jekyll-loading-lazy

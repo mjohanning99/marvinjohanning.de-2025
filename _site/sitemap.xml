@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  
+  <url>
+    <loc>http://localhost:4000/contact.html</loc>
+    
+      <lastmod>2025-03-22T12:26:43+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/impressum.html</loc>
+    
+      <lastmod>2025-03-22T12:26:43+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/</loc>
+    
+      <lastmod>2025-03-22T12:26:43+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/sitemap.xml</loc>
+    
+      <lastmod>2025-03-22T12:26:43+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/assets/css/styles.css</loc>
+    
+      <lastmod>2025-03-22T12:26:43+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/tech.html</loc>
+    
+      <lastmod>2025-03-22T12:26:43+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/feed.xml</loc>
+    
+      <lastmod>2025-03-22T12:26:43+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  
+</urlset>

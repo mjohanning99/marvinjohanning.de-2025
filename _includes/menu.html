@@ -1,5 +1,27 @@
-<div class="menu">
-    <a href="/index.html">Home</a>
-    <a href="/tech.html">Tech</a>
-    <a href="/contact.html">Contact</a>
+<nav class="win98-toolbar" aria-label="Main menu">
+	<ul class="win98-menu">
+		{%- for item in site.data.navigation %}
+		{%- assign is_current = false %}
+		{%- if page.url == item.url %}{% assign is_current = true %}{% endif %}
+		{%- if item.url == "/" and page.url == "/index.html" %}{% assign is_current = true %}{% endif %}
+		{%- if item.match and page.url contains item.match %}{% assign is_current = true %}{% endif %}
+		<li>
+			<a href="{{ item.url }}"{% if is_current %} aria-current="page"{% endif %}>
+				<img src="/assets/win98/icons/{{ item.icon }}" alt="" width="16" height="16" />
+				{{ item.title }}
+			</a>
+		</li>
+		{%- endfor %}
+	</ul>
+</nav>
+
+<hr class="win98-separator" />
+
+<div class="win98-toolbar">
+	<div class="win98-addressbar">
+		<label for="address">Address</label>
+		<input id="address" class="win98-field" type="text" value="{{ site.url }}{{ page.url | remove: 'index.html' }}" readonly />
+		<span class="win98-dropdown" aria-hidden="true"></span>
+		<img class="win98-brand" src="/assets/win98/icons/windows-logo.png" alt="" />
+	</div>
 </div>

@@ -1,24 +1,38 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="description" content="{{ page.description }}" />
+		<title>{{ page.title }}</title>
+		<link rel="icon" href="/favicon.png" />
+		<link rel="stylesheet" href="/assets/win98/win98.css" />
+		<link rel="stylesheet" href="/assets/css/styles.css" />
+	</head>
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="{{ page.description }}">
+	<body class="win98-desktop">
+		<div class="win98-window">
+			<div class="win98-titlebar">
+				<div class="win98-title">
+					<img src="/assets/win98/icons/camera.png" alt="" />
+					<span>{{ page.window_title | default: page.title | default: site.title }}</span>
+				</div>
+				<div class="win98-controls" aria-hidden="true">
+					<button tabindex="-1">_</button>
+					<button tabindex="-1">&#9723;</button>
+					<button tabindex="-1">&#10005;</button>
+				</div>
+			</div>
 
-<title>{{ page.title }}</title>
+			{% include menu.html %}
 
-<link rel="preload" as="style" href="/assets/css/styles.css">
-<link rel="stylesheet" href="/assets/css/styles.css">
+			<main class="win98-content">
+				{{ content }}
+			</main>
 
-<body>
-    {% include menu.html %}
-
-    <div class="main">
-      {{ content }}
-    </div>
-
-    <footer>
-        {% include footer.html %}
-    </footer>
-</body>
-</html> 
+			<footer class="win98-statusbar">
+				{% include footer.html %}
+			</footer>
+		</div>
+	</body>
+</html>

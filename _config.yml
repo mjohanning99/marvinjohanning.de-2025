@@ -10,3 +10,6 @@ plugins:
   - jekyll-feed
   - jekyll-thumbnail-img
   - jekyll-loading-lazy
+exclude:
+  - assets/win98/README.md
+  - assets/win98/demo.html

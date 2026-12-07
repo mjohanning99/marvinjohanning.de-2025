@@ -4,23 +4,26 @@
 
 	{% include figure.html src="/assets/images/notes/foo.png"
 	   alt="what the image shows" caption="optional caption"
-	   layout="left" %}
+	   layout="main" %}
 
-	Layouts (default: main), each served as a resized copy:
-	  main   full column width, for images that deserve the space
-	  left   floats left, text wraps around it
-	  right  floats right, text wraps around it
-	  small  compact and centred, for screenshots that don't need width
+	Layouts (default: main):
+	  main      full column width, framed card, caption inside
+	  breakout  widens to the card edge, thin line, caption below
+	  left      framed card floated left, text wraps around it
+	  right     framed card floated right, text wraps around it
+	  small     compact framed card, centred
 
-	Clicking the image opens the original full-size file in a new tab.
+	For two images side by side use figure-pair.html instead.
+	The image is served as a resized copy (thumbnail_img); clicking it
+opens the original full-size file in a new tab.
 {%- endcomment -%}
 {%- assign fig_src = include.src -%}
 {%- assign fig_layout = include.layout | default: "main" -%}
 {%- case fig_layout -%}
-{%- when "left", "right" -%}
+{%- when "left", "right", "small" -%}
 {%- capture fig_thumb -%}{% thumbnail_img fig_src 640 %}{%- endcapture -%}
-{%- when "small" -%}
-{%- capture fig_thumb -%}{% thumbnail_img fig_src 720 %}{%- endcapture -%}
+{%- when "breakout" -%}
+{%- capture fig_thumb -%}{% thumbnail_img fig_src 1400 %}{%- endcapture -%}
 {%- else -%}
 {%- capture fig_thumb -%}{% thumbnail_img fig_src 1200 %}{%- endcapture -%}
 {%- endcase -%}

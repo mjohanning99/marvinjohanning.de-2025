@@ -277,11 +277,17 @@ a.orion-card:focus-visible {
 	margin-bottom: 0;
 }
 
-/* Figures in prose (see _includes/figure.html): main spans the column,
-   left/right float with the text wrapping around them, small stays
-   compact and centred. The link opens the full-size image. */
+/* Figures in prose (see _includes/figure.html and figure-pair.html).
+   The framed-card treatment borrows the theme's card vocabulary; the
+   breakout variant widens a figure to the card edge; left/right float
+   with a real gutter so prose keeps breathing room. */
 figure.fig {
-	margin: 0 0 1.2em;
+	margin: 1.4em 0;
+	padding: 0.5em;
+	background: var(--orion-paper);
+	border: 1px solid var(--orion-card-edge);
+	border-radius: var(--orion-radius-card);
+	box-shadow: 0 3px 0 var(--orion-card-lip);
 }
 
 figure.fig > a {
@@ -290,28 +296,42 @@ figure.fig > a {
 
 figure.fig img {
 	width: 100%;
+	border: 0;
+}
+
+figure.fig figcaption {
+	margin: 0;
+	padding: 0.45em 0.3em 0.1em;
+	text-align: center;
+}
+
+.fig-breakout {
+	margin: 1.4em -32px;
+	padding: 0;
+	background: none;
+	border: 0;
+	box-shadow: none;
+}
+
+.fig-breakout img {
 	border: 1px solid var(--orion-line);
 }
 
-.fig-main figcaption,
-.fig-small figcaption {
-	text-align: center;
+.fig-breakout figcaption {
+	margin: 0.45em 0.25em 0;
+	padding: 0;
 }
 
 .fig-left,
 .fig-right {
-	width: min(46%, 420px);
-	margin-block: 0.3em;
-}
-
-.fig-left {
 	float: left;
-	margin-right: 1.4em;
+	width: min(46%, 420px);
+	margin: 0.35em 1.75em 0.9em 0;
 }
 
 .fig-right {
 	float: right;
-	margin-left: 1.4em;
+	margin: 0.35em 0 0.9em 1.75em;
 }
 
 .fig-small {
@@ -319,12 +339,41 @@ figure.fig img {
 	margin-inline: auto;
 }
 
-/* Floats need the full width on narrow screens. */
-@media (max-width: 640px) {
+.fig-pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1em;
+	margin: 1.4em 0;
+}
+
+.fig-pair figure {
+	margin: 0;
+}
+
+/* Headings clear floated figures so they never sit beside one. */
+.orion-page h1,
+.orion-page h2,
+.orion-page h3,
+.orion-page h4 {
+	clear: both;
+}
+
+@media (width < 800px) {
+	.fig-breakout {
+		margin-inline: -18px;
+	}
+}
+
+/* Floats and pairs need the full width on narrow screens. */
+@media (width < 640px) {
 	.fig-left,
 	.fig-right {
 		float: none;
 		width: 100%;
 		margin-inline: 0;
+	}
+
+	.fig-pair {
+		grid-template-columns: 1fr;
 	}
 }

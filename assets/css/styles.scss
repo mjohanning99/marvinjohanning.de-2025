@@ -36,6 +36,52 @@ p {
 	overflow-x: auto;
 }
 
+/* Tables that opt in with {: .tbl-cards } in front of the Markdown
+   become label/value cards on narrow screens. A small script in the
+   layout copies each column header into data-label; without the script
+   the table keeps scrolling as above. */
+.tbl-cards:has(td[data-label]) {
+	@media (width < 640px) {
+		display: block;
+		overflow-x: visible;
+
+		thead {
+			display: none;
+		}
+
+		tbody {
+			display: block;
+		}
+
+		tbody tr {
+			display: block;
+			margin: 0 0 0.8em;
+			border: 1px solid var(--orion-card-edge);
+			border-radius: var(--orion-radius-card);
+			box-shadow: 0 3px 0 var(--orion-card-lip);
+		}
+
+		td {
+			display: flex;
+			justify-content: space-between;
+			gap: 1em;
+			padding: 0.5em 0.75em;
+			border-bottom: 1px solid var(--orion-line);
+		}
+
+		td:last-child {
+			border-bottom: 0;
+		}
+
+		td::before {
+			content: attr(data-label);
+			flex: 0 0 auto;
+			color: var(--orion-ink-quiet);
+			font-size: 0.85em;
+		}
+	}
+}
+
 /* Warm night dark mode: the theme's stock dark palette is cold navy/slate,
    a different mood from the light papyrus. Keep the same warm family,
    turned down for night. Scoped by media query, not [data-theme]: the site

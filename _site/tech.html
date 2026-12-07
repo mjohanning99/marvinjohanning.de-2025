@@ -34,23 +34,23 @@
 <ul id="markdown-toc">
   <li>
 <a href="#my-tech" id="markdown-toc-my-tech">My Tech</a>    <ul>
-      <li><a href="#desktop" id="markdown-toc-desktop">Desktop</a></li>
+      <li><a href="#desktop-and-ai-server" id="markdown-toc-desktop-and-ai-server">Desktop and AI server</a></li>
       <li>
 <a href="#laptops" id="markdown-toc-laptops">Laptops</a>        <ul>
           <li><a href="#framework-13" id="markdown-toc-framework-13">Framework 13</a></li>
           <li><a href="#framework-12" id="markdown-toc-framework-12">Framework 12</a></li>
+          <li><a href="#macbook-pro-14-m4" id="markdown-toc-macbook-pro-14-m4">MacBook Pro 14” (M4)</a></li>
+          <li><a href="#macbook-air-13-m1" id="markdown-toc-macbook-air-13-m1">MacBook Air 13” (M1)</a></li>
         </ul>
       </li>
       <li>
 <a href="#servers" id="markdown-toc-servers">Servers</a>        <ul>
-          <li><a href="#eagle-main-pve-node-self-built" id="markdown-toc-eagle-main-pve-node-self-built">(Eagle) Main PVE Node (self-built)</a></li>
-        </ul>
-      </li>
-      <li>
-<a href="#other-pcs" id="markdown-toc-other-pcs">Other PCs</a>        <ul>
-          <li><a href="#thinkstation-p300" id="markdown-toc-thinkstation-p300">ThinkStation P300</a></li>
-          <li><a href="#thinkcentre-work-from-home-pc" id="markdown-toc-thinkcentre-work-from-home-pc">ThinkCentre (Work from home PC)</a></li>
-          <li><a href="#beelink-mini-pc-former-pve-node" id="markdown-toc-beelink-mini-pc-former-pve-node">Beelink Mini PC (former PVE Node)</a></li>
+          <li><a href="#proxmox-node-self-built" id="markdown-toc-proxmox-node-self-built">Proxmox node (self-built)</a></li>
+          <li><a href="#the-agent-machine-thinkstation-p300" id="markdown-toc-the-agent-machine-thinkstation-p300">The agent machine (ThinkStation P300)</a></li>
+          <li><a href="#jetson-orin-nano" id="markdown-toc-jetson-orin-nano">Jetson Orin Nano</a></li>
+          <li><a href="#thinkcentre-m93p-work-from-home" id="markdown-toc-thinkcentre-m93p-work-from-home">ThinkCentre M93p (work from home)</a></li>
+          <li><a href="#beelink-mini-s12-former-proxmox-node" id="markdown-toc-beelink-mini-s12-former-proxmox-node">Beelink Mini S12 (former Proxmox node)</a></li>
+          <li><a href="#the-home-network" id="markdown-toc-the-home-network">The home network</a></li>
         </ul>
       </li>
       <li>
@@ -64,16 +64,16 @@
   </li>
   <li>
 <a href="#previous-tech" id="markdown-toc-previous-tech">Previous Tech</a>    <ul>
-      <li><a href="#falcon-openbsd-thinkcentre" id="markdown-toc-falcon-openbsd-thinkcentre">(Falcon) OpenBSD ThinkCentre</a></li>
+      <li><a href="#openbsd-thinkcentre" id="markdown-toc-openbsd-thinkcentre">OpenBSD ThinkCentre</a></li>
     </ul>
   </li>
 </ul>
 
 </details>
 
-<p>Welcome to the tech section of my website! This page gives you some information about the technology I use and the technology that powers my websites. I get new tech all the time and the information on this page will probably be outdated very quickly. I just like getting new stuff and experimenting around with it.</p>
+<p>Welcome to the tech section of my website! This page gives you some information about the technology I use and the technology that powers my websites. I get new tech all the time and the information on this page will probably be outdated very quickly. I just like getting new stuff and experimenting around with it. As of late 2026 this is what everything at home looks like.</p>
 
-<p>Other than that, I mostly use various Linux distributions on my computers. I briefly (in April 2025) dabbled with FreeBSD on desktop as well, but had a lot of trouble with it in the end so I have since abandoned that, unfortunately. I also use Proxmox for running various VMs and my NAS. I have two M-series MacBooks and two Frameworks, the Framework 12 and the Framework 13. My current main machine (as of April 2026) is the Framework 13 running CachyOS.</p>
+<p>I mostly use Linux distributions on my computers. I briefly (in April 2025) dabbled with FreeBSD on desktop as well, but had a lot of trouble with it in the end so I have since abandoned that, unfortunately. I also use Proxmox for running various VMs and my NAS. I have two M-series MacBooks and two Frameworks, the Framework 12 and the Framework 13. My current main machine is the Framework 13 running CachyOS.</p>
 
 <p>I am also a member of Codeberg e. V. and a bunch of other technology-related clubs!</p>
 
@@ -81,28 +81,35 @@
 	<img src="/assets/images/tech/freebsd-donor.gif" width="50px" alt="Proud Donor" title="FreeBSD Foundation Donor" loading="lazy">
 </a></p>
 
-<h2 id="desktop">Desktop</h2>
+<h2 id="desktop-and-ai-server">Desktop and AI server</h2>
 
-<p>My desktop has been through a handful of iterations since I built it back in April 2024. It initially had a Ryzen 5 5600G and a Radeon RX 6600 which I quickly found out was not quite adequate for 1440p gaming which is why I sold it to a coworker and bought a Radeon RX 6750 XT instead. After a few months, I gave the RX 6750 XT and 5600G away and bought an RX 7900 GRE and 5700X3D for myself. This is the system I am still using at the moment (as of April 2026) and the one that I believe I will continue using for quite a while as this setup is <em>more</em> than adequate for what I do. However, because it is a rather power-hungry setup, this is actually <em>not</em> my main machine at all and reserved only for when I actually want to play games that require a lot of power – which, to be quite frank, is not often.</p>
+<p>The desktop at home does double duty: it is my gaming machine and, since October 2026, also a small AI server. It has two AMD graphics cards now, a Radeon RX 9070 and a Radeon RX 7900 GRE, which together give me 32 GB of video memory. It runs on a Ryzen 7 5700X3D with 64 GB of memory and EndeavourOS with the CachyOS kernels and packages.</p>
+
+<p>On it runs llama.cpp — built with the RDNA patches from my <a href="/projects.html">llama.cpp work</a> — serving a 27B model and a few smaller profiles, a second engine for a larger 125B model, and ComfyUI for image generation. The machine suspends itself when no model is loaded and nobody is using it; an always-on machine at home wakes it with Wake-on-LAN when a request comes in.</p>
 
 <ul>
   <li>
-<strong>Case</strong>: ASUS Prime AP201 (white)</li>
+<strong>Case</strong>: be quiet! black tower with a glass side</li>
   <li>
 <strong>CPU</strong>: AMD Ryzen 7 5700X3D</li>
   <li>
 <strong>CPU cooler</strong>: Noctua NH-U12S</li>
   <li>
-<strong>GPU</strong>: Radeon RX 7900 GRE (Powercolor Hellhound)</li>
+<strong>GPUs</strong>: Radeon RX 9070 and Radeon RX 7900 GRE (32 GB video memory together)</li>
   <li>
-<strong>RAM</strong>: Corsair Vengeance LPX 32GB (2 x 16GB) DDR4 3600MHz C18</li>
+<strong>RAM</strong>: 64 GB DDR4 3600MHz</li>
   <li>
 <strong>OS drive</strong>: Crucial P3 500GB M.2</li>
   <li>
 <strong>Game drive</strong>: Crucial MX500 1TB SATA</li>
   <li>
-<strong>OS</strong>: EndeavourOS</li>
+<strong>OS</strong>: EndeavourOS with CachyOS kernels</li>
 </ul>
+
+<details class="image">
+	<summary>Photo</summary>
+	<img src="/assets/images/tech/gaming-pc.jpg" alt="The desktop in its black be quiet! case with the glass side on, the Noctua cooler visible inside" loading="lazy">
+</details>
 
 <p><a href="https://endeavouros.com/" target="_blank">
 	<img src="/assets/images/tech/endeavour.png" width="100px" loading="lazy">
@@ -110,165 +117,134 @@
 
 <h2 id="laptops">Laptops</h2>
 
-<p>I have had numerous laptops over the years, most of them having been various ThinkPads. Once Apple released their first MacBook powered by Apple Silicon, I was honestly <em>very</em> impressed by the performance and its low power usage (resulting in great battery life) which is why I ended up buying a base-model M1 MacBook Air that I was using as my main laptop until November 2024 when I bought the new 14” M4 MacBook Pro (also base model). I use the MacBook Pro as a sort of desktop replacement (unless I want to play games) as it is <em>very</em> fast and not very power hungry. I still use the MacBook Air quite frequently, however, and I have installed Asahi Linux on it. I still have one ThinkPad but I am using it for work at the moment (working from home).</p>
-
-<p>In April 2025 when you could finally pre-order the Framework 12, I decided to finally get one and have been using it as my main computer and main laptop ever since I received it at the beginning of July 2025.</p>
-
-<ul>
-  <li>14” M4 MacBook Pro (2024). 16 GB / 512 GB. Running macOS</li>
-  <li>13” M1 MacBook Air (late 2020). 8 GB / 256 GB. Running macOS</li>
-  <li>Framework 12. 48 GB / 1 TB. i3-1315U. Running Fedora 43</li>
-  <li>Framework 13. 16 GB / 1 TB. 7640U. Running CachyOS</li>
-</ul>
-
-<p><img src="/assets/images/tech/asahi.png" width="100px" loading="lazy">
-<img src="/assets/images/tech/macos.png" width="30px" loading="lazy"></p>
+<p>I have had numerous laptops over the years, most of them having been various ThinkPads. Once Apple released their first MacBook powered by Apple Silicon, I was honestly <em>very</em> impressed by the performance and its low power usage (resulting in great battery life) which is why I ended up buying a base-model M1 MacBook Air. Since April 2026 my main machine is the Framework 13.</p>
 
 <h3 id="framework-13">Framework 13</h3>
 
-<p>After having had some trouble with the Framework 12’s performance, I decided to just go ahead and get a Framework 13 with a 7640U and their 2K 120 Hz screen – and honestly, having done that, I realised I should have just done that in the first place. It has now (as of April 2026) become my main machine and I couldn’t be happier with it!</p>
+<p>My main machine since April 2026. A Framework 13 with a Ryzen 5 7640U and their 2.8K 120 Hz screen; I upgraded the memory from 16 GB to 32 GB DDR5-5600 and swapped the Wi-Fi card for an Intel AX210 after the MediaTek one kept dropping. It runs CachyOS with KDE Plasma on Wayland and an encrypted disk.</p>
+
+<p>Most days it sits on a USB-C dock with a 27-inch 4K monitor and the lid closed, so it is as much a desktop as a laptop. It runs small local models with llama.cpp on Vulkan, plays games through Heroic with Proton, and keeps its files in step with my other machines via Syncthing.</p>
 
 <ul>
   <li>
-<strong>RAM</strong>: ADATA Technology 16 GB DDR5 5600 MT/s (1 x 16 GB)</li>
+<strong>RAM</strong>: 32 GB DDR5 5600 MT/s</li>
   <li>
 <strong>CPU</strong>: AMD Ryzen 5 7640U</li>
   <li>
 <strong>SSD</strong>: 1TB Lexar SSD EQ790</li>
   <li>
-<strong>USB-C Modules</strong>: 4 x USB-A, 2 x USB-C (translucent black), 2 x USB-C (translucent purple), 1 x DP, 1 x SD card reader, 1 x HDMI</li>
+<strong>Wi-Fi</strong>: Intel AX210</li>
   <li>
-<strong>OS</strong>: CachyOS</li>
+<strong>OS</strong>: CachyOS (KDE Plasma, Wayland, LUKS)</li>
 </ul>
 
-<h3 id="framework-12">Framework 12</h3>
-
-<p>I had been toying with the idea of getting a Framework computer for a while and when they announced the Framework 12 and the price was <em>just right</em> for me, I decided to go and get one – and it ended up becoming my main computer for about a year! Unfortunately, the i3-1315U is not quite as powerful as I had hoped it would be. According to the <em>benchmarks</em> it would have been, but unfortunately I cannot really get close to those at all.</p>
-
-<ul>
-  <li>
-<strong>RAM</strong>: Corsair Vengeance 48 GB DDR5 5200 MT/s (1 x 48 GB)</li>
-  <li>
-<strong>CPU</strong>: Intel Core i3-1315U</li>
-  <li>
-<strong>SSD</strong>: 1 TB Crucial P310 (CT1000P310SSD2)</li>
-  <li>
-<strong>USB-C Modules</strong>: 4 x USB-A, 2 x USB-C (translucent black), 2 x USB-C (translucent purple), 1 x DP, 1 x SD card reader, 1 x HDMI</li>
-  <li>
-<strong>OS</strong>: Fedora 43 (KDE edition)</li>
-</ul>
+<details class="image">
+	<summary>Photo</summary>
+	<img src="/assets/images/tech/framework-13.jpg" alt="The Framework 13 on a desk, open" loading="lazy">
+</details>
 
 <p><a href="https://frame.work" target="_blank">
 	<img src="/assets/images/tech/framework.svg" width="100px" loading="lazy">
 </a></p>
 
+<h3 id="framework-12">Framework 12</h3>
+
+<p>The main laptop from July 2025 to April 2026, before the Framework 13 replaced it. Intel Core i3-1315U, 48 GB of memory, 1 TB SSD, Fedora 43 with KDE. It is no longer my main machine, but it still does its job.</p>
+
+<ul>
+  <li>
+<strong>RAM</strong>: 48 GB DDR5 5200 MT/s</li>
+  <li>
+<strong>CPU</strong>: Intel Core i3-1315U</li>
+  <li>
+<strong>SSD</strong>: 1 TB Crucial P310</li>
+  <li>
+<strong>OS</strong>: Fedora 43 (KDE edition)</li>
+</ul>
+
 <details class="image">
 	<summary>Photo</summary>
-	<img src="/assets/images/tech/framework12.jpg" loading="lazy">
+	<img src="/assets/images/tech/framework12.jpg" alt="The Framework 12, open on a desk" loading="lazy">
+</details>
+
+<h3 id="macbook-pro-14-m4">MacBook Pro 14” (M4)</h3>
+
+<p>A desktop replacement: 16 GB of memory, 512 GB, macOS. The coding agents I run on the Mac talk to the AI server at home instead of running models on the laptop itself.</p>
+
+<p><img src="/assets/images/tech/macos.png" width="30px" loading="lazy"></p>
+
+<h3 id="macbook-air-13-m1">MacBook Air 13” (M1)</h3>
+
+<p>My first Apple Silicon machine, still in frequent use, with Asahi Linux installed.</p>
+
+<p><img src="/assets/images/tech/asahi.png" width="100px" loading="lazy"></p>
+
+<details class="image">
+	<summary>Photo</summary>
+	<img src="/assets/images/tech/macbook-air.jpg" alt="The MacBook Air with Asahi Linux installed" loading="lazy">
 </details>
 
 <h2 id="servers">Servers</h2>
 
-<p>In the summer of 2024 I started getting into self-hosting a bunch of stuff and have acquired a bunch of servers for doing so since then. My server setup is quite ephemeral, however, and things change constantly. As of April 2026, I have one proper server (my PVE Node) and also a Jetson running a bunch of services at home. In addition to these, I have a few VPS which host various services of mine (such as my websites or my own Mastodon instance).</p>
+<h3 id="proxmox-node-self-built">Proxmox node (self-built)</h3>
 
-<h3 id="eagle-main-pve-node-self-built">(Eagle) Main PVE Node (self-built)</h3>
+<p>My main server, built in summer 2024 as a NAS and since then grown into much more. A passively cooled Intel N100 board with 32 GB of memory in a black tower. The disks: a 512 GB NVMe for Proxmox itself, a 1 TB SATA SSD holding the disks of the machines, two 8 TB WD Red Pro drives as a ZFS mirror for the NAS, a 4 TB drive as the backup disk, and a 2 TB USB drive as an extra backup of the NAS.</p>
 
-<p>This was my very first server initially intended as merely a NAS build. My main concern with this one was that it had a very low power consumption and after asking around a bit, I was recommended the Intel Core N100 as a perfect CPU for this use case. It officially supports only 16 GB of RAM, but I managed to make it run very stably even with 32 GB of DDR4 memory (but without XMP). I completely reinstalled it in February 2026 when I ended up replacing my two 4 TB drives with two 8 TB drives. My first attempt at building a NAS was, unfortunately, not the most performant (as it was the first time I had ever done it), but after completely setting up everything from scratch, performance has been great.</p>
-
-<ul>
-  <li>
-<strong>RAM</strong>: Corsair Vengeance LPX 32GB (1x32GB) DDR4 3000MHz C16</li>
-  <li>
-<strong>CPU</strong>: Intel Processor N100 (soldered to motherboard)</li>
-  <li>
-<strong>Motherboard</strong>: ASRock N100M Intel Q-Core N100 1xDDR4 2xSATA G-LAN</li>
-  <li>
-<strong>PSU</strong>: 400 Watt be quiet! Pure Power 11 Non-Modular 80+ Gold</li>
-  <li>
-<strong>OS drive</strong>: 512GB Lexar NM620 M.2 PCIe 3.0 x4 3D-NAND TL (LNM620X512G-RNNN)</li>
-  <li>
-<strong>NAS drives</strong>: 2 x WD Red Pro NAS Drive WD8005FFBX 8TB 7.2K RPM SATA 3.5“ (OEM)</li>
-  <li>
-<strong>Backup drive</strong>: SEAGATE EXOS 7E10 ST4000NM000B 4TB 7.2K RPM SATA 3.5“ (OEM)</li>
-  <li>
-<strong>Case</strong>: Chieftec Cube case with two fans (one intake for the HDD bays and one exhaust at the top)</li>
-  <li>
-<strong>OS</strong>: Proxmox VE</li>
-  <li>
-<strong>VMs / LXCs</strong>: OpenMediaVault, Immich, Forgejo, Minecraft Server, various other smaller things</li>
-</ul>
+<p>Proxmox runs all the home servers side by side as small machines: the NAS itself (OpenMediaVault, on the ZFS mirror), the photo library (Immich), the git forge (Forgejo), a Matrix homeserver, Syncthing and a Minecraft server. Backups of the machines go to the NAS and to the SSD that holds their disks.</p>
 
 <p><a href="https://proxmox.com" target="_blank">
 	<img src="/assets/images/tech/proxmox.svg" width="100px" loading="lazy">
 </a></p>
 
-<h2 id="other-pcs">Other PCs</h2>
+<h3 id="the-agent-machine-thinkstation-p300">The agent machine (ThinkStation P300)</h3>
 
-<p>Aside from those, I have a bunch of other computers I use for various tasks.</p>
-
-<h3 id="thinkstation-p300">ThinkStation P300</h3>
-
-<p>Old stock from my dad’s company, this one was running FreeBSD up until I stopped using that. It currently has Arch installed but I am not really using it for anything.</p>
-
-<p>I really like this one, however, not only because I <em>love</em> the design, but because it’s an older Xeon <em>with</em> an iGPU (not something I’ve seen all too often) that can easily run my 120 hz 1440p monitor without struggling! This used to be one of the main PCs I used quite a lot because it had a comparatively low power draw (compared to the gaming PC at any rate) but still has enough performance for most tasks I typically perform on a desktop computer; and it’s really quiet as well. I have, however, since moved to my Framework 12 and my MacBook Pro as my main machines.</p>
-
-<p>I have installed FreeBSD on it in an effort to try and find out how viable FreeBSD is as a replacement for Linux (at least for me).</p>
+<p>An old Lenovo ThinkStation P300 (Xeon E3-1276 v3, 32 GB) that sat idle in the corner for years, now running Debian 13 and set up for agent work. It runs the coding agents and <a href="/projects.html">Stellwerk</a>, their web interface, in containers, and sleeps after an hour without a job, waking over ssh when something arrives.</p>
 
 <ul>
-  <li>
-<strong>Model</strong>: Lenovo ThinkStation P300</li>
-  <li>
-<strong>RAM</strong>: 4x 8GB DDR3 @ 1600 MT/s (32 GB in total)</li>
   <li>
 <strong>CPU</strong>: Intel Xeon E3-1276 v3 @ 3.60GHz</li>
   <li>
-<strong>OS drive</strong>: Micron M600 1 TB MTFDDAK1T0MBF (came with the PC, haven’t bothered to replace yet)</li>
+<strong>RAM</strong>: 32 GB</li>
   <li>
-<strong>OS</strong>: FreeBSD 14.2-RELEASE-p1 (previously), EndeavourOS (currently)</li>
+<strong>SSD</strong>: 1 TB SATA</li>
+  <li>
+<strong>OS</strong>: Debian 13</li>
 </ul>
-
-<p><a href="https://freebsd.org" target="_blank">
-	<img src="/assets/images/tech/freebsd_logo.png" width="100px" loading="lazy">
-</a></p>
 
 <details class="image">
 	<summary>Photo</summary>
-	<img src="/assets/images/tech/p300.jpg" loading="lazy">
+	<img src="/assets/images/tech/p300.jpg" alt="The ThinkStation P300 tower" loading="lazy">
 </details>
 
-<h3 id="thinkcentre-work-from-home-pc">ThinkCentre (Work from home PC)</h3>
+<h3 id="jetson-orin-nano">Jetson Orin Nano</h3>
 
-<p>This used to be a server of mine but it was not really used much and just ended up using so much electricity that I decided to move all that was on it over to my Eagle PVE node and use this computer as my computer for working from home. It’s not powerful but more than enough for my work-from-home setup!</p>
+<p>A small NVIDIA computer (six ARM cores, 8 GB shared memory) that runs the always-on things at home: the bridge that wakes the AI server with Wake-on-LAN, the status watch, the notes website, push notifications, Open WebUI and a SearXNG search. Some of it runs in Docker, some straight on the system. Every night its SSD is copied to the NAS.</p>
+
+<h3 id="thinkcentre-m93p-work-from-home">ThinkCentre M93p (work from home)</h3>
+
+<p>Used to be one of the servers until February 2026; it now works as the computer for working from home. Not powerful, but more than enough for it.</p>
 
 <ul>
   <li>
-<strong>Model</strong>: Lenovo ThinkCenter M93p SFF</li>
+<strong>CPU</strong>: Intel Core i5-4570</li>
   <li>
-<strong>RAM</strong>: 4 x 8 GB DDR3 (32 GB in total)</li>
-  <li>
-<strong>CPU</strong>: Intel Core i5-4570 (TDP 84 W!)</li>
-  <li>
-<strong>OS drive</strong>: SP SSD, SATA, 512 GB</li>
+<strong>RAM</strong>: 32 GB DDR3</li>
   <li>
 <strong>OS</strong>: Windows 10</li>
 </ul>
 
-<h3 id="beelink-mini-pc-former-pve-node">Beelink Mini PC (former PVE Node)</h3>
+<details class="image">
+	<summary>Photo</summary>
+	<img src="/assets/images/tech/m93p.jpg" alt="The ThinkCentre M93p small form factor" loading="lazy">
+</details>
 
-<p>I don’t quite remember why I even bought this PC but I ended up not using it for the purpose I had bought it for and it was just collecting dust in some drawer so I decided to install Proxmox on it and create a cluster, combining it and my other node (Eagle) together into one thing. It is now, however, no longer part of my Proxmox cluster (which has been reduced to just a single PVE node, namely “Eagle”) because it had a tendency to be both very loud and also very warm, despite having only a very low CPU usage. I have moved the services running on this machine over to Falcon and Eagle. I am still keeping it around for various random things I want to try.</p>
+<h3 id="beelink-mini-s12-former-proxmox-node">Beelink Mini S12 (former Proxmox node)</h3>
 
-<ul>
-  <li>
-<strong>Model</strong>: Beelink Mini S12</li>
-  <li>
-<strong>RAM</strong>: Unknown brand, 16 GB DDR4.</li>
-  <li>
-<strong>CPU</strong>: Intel Processor N100 (soldered to motherboard)</li>
-  <li>
-<strong>OS drive</strong>: Unknown brand, 512 GB.</li>
-  <li>
-<strong>OS</strong>: Varies</li>
-</ul>
+<p>A small N100 mini PC with 16 GB that was part of my Proxmox cluster for a while. It was loud and warm despite low load, so its services moved to the other machines; it stays around for experiments.</p>
+
+<h3 id="the-home-network">The home network</h3>
+
+<p>Everything at home hangs off a FRITZ!Box 6660 Cable on a DOCSIS 3.1 line with 1000/50 Mbit/s. Behind the Proxmox host there are two more networks, one for the NAS and one for the servers, and the router knows the way to them through static routes. To reach things from outside I use Tailscale and WireGuard; the only thing reachable from the internet directly is the Minecraft server.</p>
 
 <h2 id="cameras-and-lenses">Cameras and lenses</h2>
 
@@ -311,41 +287,17 @@
 
 <h1 id="previous-tech">Previous Tech</h1>
 
-<p>My websites used to run entirely on OpenBSD and were (almost) entirely hosted using tools available in the base installation of OpenBSD, namely <code class="language-plaintext highlighter-rouge">acme-client</code>, <code class="language-plaintext highlighter-rouge">httpd</code> and <code class="language-plaintext highlighter-rouge">relayd</code>. I have a VPS from <a href="https://obsda.ms">obsda.ms</a> running OpenBSD with <code class="language-plaintext highlighter-rouge">relayd</code> and <code class="language-plaintext highlighter-rouge">httpd</code>. Connected to this VPS via WireGuard were OpenBSD VMs on my servers at home. <code class="language-plaintext highlighter-rouge">relayd</code> handled TLS connections and load balancing, balancing the load between itself and the two VMs connected to the VPS via WireGuard. They used to run on Debian but I moved everything over to OpenBSD in March 2025 and then back to Debian in March 2026.</p>
+<p>My websites used to run entirely on OpenBSD and were (almost) entirely hosted using tools available in the base installation of OpenBSD, namely <code class="language-plaintext highlighter-rouge">acme-client</code>, <code class="language-plaintext highlighter-rouge">httpd</code> and <code class="language-plaintext highlighter-rouge">relayd</code>. I had a VPS running OpenBSD with <code class="language-plaintext highlighter-rouge">relayd</code> and <code class="language-plaintext highlighter-rouge">httpd</code>. Connected to this VPS via WireGuard were OpenBSD VMs on my servers at home. <code class="language-plaintext highlighter-rouge">relayd</code> handled TLS connections and load balancing, balancing the load between itself and the two VMs connected to the VPS via WireGuard. They used to run on Debian but I moved everything over to OpenBSD in March 2025 and then back to Debian in March 2026.</p>
 
-<h2 id="falcon-openbsd-thinkcentre">(Falcon) OpenBSD ThinkCentre</h2>
+<h2 id="openbsd-thinkcentre">OpenBSD ThinkCentre</h2>
 
 <p><strong>Old entry, decommissioned in February 2026.</strong></p>
 
-<p>The newest addition to my family of servers. I got it off eBay to have a separate physical server for all of my OpenBSD stuff and to figure out how viable using OpenBSD as a VM host would be for my purposes; as it turns out, it is actually <em>very</em> viable despite most posts on Reddit telling me otherwise. The VM functionality of OpenBSD with <code class="language-plaintext highlighter-rouge">vmm</code> / <code class="language-plaintext highlighter-rouge">vmd</code> is definitely not as advanced as something like Proxmox, but for a lot of what I need VMs for, this is <em>more</em> than adequate, easy to configure and lightweight. Thus far, two VMs running on this server are connected to <code class="language-plaintext highlighter-rouge">relayd</code> on my VPS for load balancing (all of my websites, basically with one VM being for regular websites and the other VM having a Ruby installation).</p>
-
-<ul>
-  <li>
-<strong>Model</strong>: Lenovo ThinkCenter M93p SFF</li>
-  <li>
-<strong>RAM</strong>: 4 x 8 GB DDR3 (32 GB in total)</li>
-  <li>
-<strong>CPU</strong>: Intel Core i5-4570 (TDP 84 W!)</li>
-  <li>
-<strong>OS drive</strong>: SanDisk SSD X300, SATA, 256 GB</li>
-  <li>
-<strong>VM drive</strong>: Silicon Power A55, SATA, 1 TB.</li>
-  <li>
-<strong>Backup drive</strong>: Crucial BX500 1TB CT1000BX500SSD1 (for VM backups and as <code class="language-plaintext highlighter-rouge">altroot</code>)</li>
-  <li>
-<strong>OS</strong>: OpenBSD 7.8</li>
-  <li>
-<strong>VMs</strong>: Websites (OpenBSD), DokuWiki (OpenBSD), Ruby (OpenBSD), Forgejo (Debian)</li>
-</ul>
+<p>A ThinkCentre M93p I got off eBay to have a separate physical server for all of my OpenBSD stuff and to figure out how viable using OpenBSD as a VM host would be for my purposes; as it turns out, it is actually <em>very</em> viable despite most posts on Reddit telling me otherwise. The VM functionality of OpenBSD with <code class="language-plaintext highlighter-rouge">vmm</code> / <code class="language-plaintext highlighter-rouge">vmd</code> is definitely not as advanced as something like Proxmox, but for a lot of what I need VMs for, this is <em>more</em> than adequate, easy to configure and lightweight. Thus far, two VMs running on this server were connected to <code class="language-plaintext highlighter-rouge">relayd</code> on my VPS for load balancing (all of my websites, basically with one VM being for regular websites and the other VM having a Ruby installation).</p>
 
 <p><a href="https://openbsd.org" target="_blank">
 	<img src="/assets/images/tech/puf.gif" width="100px" loading="lazy">
 </a></p>
-
-<details class="image">
-	<summary>Photo</summary>
-	<img src="/assets/images/tech/m93p.jpg" loading="lazy">
-</details>
 
 			</main>
 

@@ -51,15 +51,19 @@ p {
 
 /* Personal details and such: a band of cards across the top, then the
    content in a single column below. */
+/* Flex, not grid: a card left alone on the last row grows to the full
+   width instead of keeping a single column's width. */
 .cv-top {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	display: flex;
+	flex-wrap: wrap;
 	gap: 1rem;
 	margin-bottom: 1.5rem;
 }
 
 .cv-top .orion-card {
 	margin: 0;
+	flex: 1 1 180px;
+	min-width: 0;
 }
 
 .cv-top dl {

@@ -323,6 +323,23 @@ a.orion-card:focus-visible {
 	margin-bottom: 0;
 }
 
+/* Small keycap button in a card corner (notes list, contributions
+   index); the card itself stays the link, the button is decoration. */
+a.orion-card {
+	position: relative;
+}
+
+a.orion-card:has(> .go) {
+	padding-inline-end: 96px;
+}
+
+.orion-card .go {
+	position: absolute;
+	top: 12px;
+	inset-inline-end: 12px;
+	white-space: nowrap;
+}
+
 /* Figures in prose (see _includes/figure.html and figure-pair.html).
    The framed-card treatment borrows the theme's card vocabulary; the
    breakout variant widens a figure to the card edge; left/right float

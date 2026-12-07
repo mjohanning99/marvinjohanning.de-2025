@@ -281,6 +281,7 @@ projects.each do |project|
 
     # The card on the index page: quiet meta line, then the title.
     card = +"<a class=\"orion-card\" href=\"/contributions/#{slug}.html\">"
+    card << "<span class=\"orion-key is-small go\">View →</span>"
     card << "<p class=\"cc-meta\">#{icon(KIND_ICON.fetch(entry['kind'], 'code'))} #{entry['kind']} ##{entry['number']} · #{entry['state']} · #{entry['date']}</p>"
     card << "<p class=\"cc-title\"><b>#{plain(entry['title'])}</b></p>"
     card << "<p>#{snippet(entry['blurb'] || body)}</p>"

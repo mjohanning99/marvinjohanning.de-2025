@@ -17,6 +17,7 @@ Every entry also appears in the [feed](/feed.xml).
 <div class="orion-stack">
 {% for note in notes %}
 	<a class="orion-card note-card" href="{{ note.url }}">
+		<span class="orion-key is-small go">Read →</span>
 		<p class="orion-quiet">{{ note.date | date: "%-d %B %Y" }}</p>
 		<p><b>{{ note.title }}</b></p>
 		<p class="note-extract">{{ note.excerpt | default: note.content | strip_html | truncatewords: 40 }}</p>

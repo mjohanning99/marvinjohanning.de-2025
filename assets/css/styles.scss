@@ -406,6 +406,13 @@ figure.fig figcaption {
 	margin-top: auto;
 }
 
+/* Tables inside a <details> card span the full card width instead of
+   sitting inset by the details padding. */
+.orion-page details > table {
+	margin-inline: -1em;
+	width: calc(100% + 2em);
+}
+
 /* Headings clear floated figures so they never sit beside one. */
 .orion-page h1,
 .orion-page h2,

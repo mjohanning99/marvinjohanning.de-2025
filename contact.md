@@ -10,3 +10,6 @@ title: "marvinjohanning.de — Contact"
 	<a href="mailto:email@marvinjohanning.de"><span>Email</span><span>email@marvinjohanning.de</span></a>
 	<a href="https://github.com/mjohanning99"><span>GitHub</span><span>mjohanning99</span></a>
 </nav>
+
+<p>Emailing me? The [privacy notice](/datenschutz.html) explains what
+happens to your message.</p>

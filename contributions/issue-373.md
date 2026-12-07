@@ -4,7 +4,7 @@ title: "Issue #373 — r353 dropped RDNA30 from the verify-band fusion gate (ggm
 description: "Hi stew! I noticed one more thing during my testing today: a small change that appears to have been around since r353 which has caused a tiny but noti…"
 ---
 
-[← All contributions](/contributions.html)
+<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 Issue [#373](https://github.com/stew675/llama-cpp-rdna-boosts/issues/373) — r353 dropped RDNA3_0 from the verify-band fusion gate (`ggml_cuda_should_fuse_mul_mat_vec_q`), costing gfx1100 1–3 % MTP decode; still in r366
 
@@ -62,7 +62,9 @@ and use `verify_band_arch` in the condition, as in r325. We carry it as an opt-i
 
 ## Discussion
 
-### @stew675 · 2026-11-27
+<div class="orion-stack">
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-27</span></p>
 
 Fixed in `v18-919794500-r367`. Your analysis was exactly right, including that it looked like a merge loss rather than a removal: `gdn-conv.cu`'s `verify_ok` and `cpy-batch.cu` still had their RDNA3_0 halves and only this predicate was narrowed.
 
@@ -87,6 +89,10 @@ For mechanism, on a 35B-A3B with K-quant `ssm_alpha`/`ssm_beta`, `GGML_CUDA_GDN_
 Cross-build coherence is clean (r366 and r367 read identical text at 9B and at 27B both plain and MTP), `test-backend-ops -o MUL_MAT,RMS_NORM,ADD,MUL` is 3184/3184, and `gate-prefill-logits.sh` reads 0.000000 / 100.000 % against a base recorded from the r366 build. Full record: `benchmarks/2026-11-26-issue-373-rdna3-verify-band.md`.
 
 The one thing not measured is your exact shape: this box has one gfx1100 card, so there is no two-card `-sm tensor` arm here, and the change is host side and split agnostic. The issue is closed as fixed; if the r367 build does not give you back the r325 numbers on the 9070 + 7900 GRE pair, please reopen with the arm details.
+
+</div>
+
+</div>
 
 My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.
 

@@ -4,7 +4,7 @@ title: "Issue #374 — RDNA3: Q5K decode has no dense VDR4 path (Q4K does), and 
 description: "Hiya stew! I was once again experimenting a bit. I have been toying around with making my own quants and noticed that those that had a large amount of…"
 ---
 
-[← All contributions](/contributions.html)
+<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 Issue [#374](https://github.com/stew675/llama-cpp-rdna-boosts/issues/374) — RDNA3: Q5_K decode has no dense VDR4 path (Q4_K does), and Q6_K prefill still goes to dequant + rocBLAS above 128 tokens
 
@@ -104,7 +104,9 @@ With it, the GRE's Q6_K takes 161 ms instead of 297, no rocBLAS GEMM or dequant 
 
 ## Discussion
 
-### @stew675 · 2026-11-27
+<div class="orion-stack">
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-27</span></p>
 
 Thanks Marvin, both findings were worth the time. Here is what happened with each, and what shipped.
 
@@ -185,11 +187,17 @@ builds, are in `archive/work/issue-374-kquant/README.md`; the invariants are `IN
 Happy to add you as co-author on the block commits if you would like the credit, and thanks for doing the
 measurement work first. It made this a review rather than an investigation.
 
-### @mjohanning99 · 2026-11-27
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">MJ</span> <b>@mjohanning99</b> <span class="orion-quiet">· 2026-11-27</span></p>
 
 Thank you! If you'd like to add me as co-author I'd definitely appreciate it. Thank you for the fast turnaround as always and all your effort!
 
-### @DanoPTT · 2026-11-27
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">DA</span> <b>@DanoPTT</b> <span class="orion-quiet">· 2026-11-27</span></p>
 
 Here are the gfx12 numbers you asked for on `-DGGML_HIP_RDNA4_Q5K_DENSE_VDR4`. I also tried the same 32-element dense form for Q6_K on RDNA4, and the patch is below in case it's useful.
 
@@ -337,7 +345,10 @@ Two things I haven't checked:
 
 Per-shape tables and logs are available if useful.
 
-### @stew675 · 2026-11-27
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-27</span></p>
 
 > Thank you! If you'd like to add me as co-author I'd definitely appreciate it. Thank you for the fast turnaround as always and all your effort!
 
@@ -347,9 +358,16 @@ I'll tell you what.  I'll poke at the AI agent to see what it can do to ensure t
 
 The best way to do it is to file a fork branch on a WIP directory.  That way I'm able to merge the WIP into the delivery repo, and then use that code to cut a patch release from, and that way you get true contributor-ship as per GitHub's way of doing things.
 
-### @stew675 · 2026-11-28
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-28</span></p>
 
 @mjohanning99 I've added a new policy to ensure that all contributors are given credit as much as possible within the context of how this repository is organized.  I also pushed r370, which went over the commit history to try to ensure that all contributors were properly tagged.  Please let me know if that suits.
+
+</div>
+
+</div>
 
 My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.
 

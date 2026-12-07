@@ -4,7 +4,7 @@ title: "Issue #422 — [feature] Per-Model Environment in llama-server's config.
 description: "User Story Self-hosted llama.cpp users may want to switch behind a variety of different models, particularly those with better prose vs. coding skill…"
 ---
 
-[← All contributions](/contributions.html)
+<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 Issue [#422](https://github.com/stew675/llama-cpp-rdna-boosts/issues/422) — [feature] Per-Model Environment in llama-server's config.ini
 
@@ -96,7 +96,9 @@ Coded against r400, recut to r418.
 
 ## Discussion
 
-### @stew675 · 2026-12-05
+<div class="orion-stack">
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-12-05</span></p>
 
 Landed in **r431** (`v18-81a22ceb7-r431`), thank you both. It went in as an amendment to an existing block, block
 `0017` (the CLI/args surface and the generated docs), so no new block and no renumbering: the apply order a consumer
@@ -130,13 +132,20 @@ patch set at that tag, or just clone the `rdna-boosts` branch of the fork.
 
 Closing this one as shipped. If you spot anything in the docs wording, reopen or send a patch.
 
-### @stew675 · 2026-12-05
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-12-05</span></p>
 
 Fixed in r431 (v18-81a22ceb7-r431).
 
+</div>
+
+</div>
+
 ## The patch
 
-```diff
+~~~diff
 From d7a3b39b6d632bdbb6934cff3e540691c82a25cf Mon Sep 17 00:00:00 2001
 From: rdna-boosts recut <recut@local>
 Date: Sun, 29 Nov 2026 23:47:56 -0600
@@ -1742,5 +1751,5 @@ index fa5322ad8..7374be8f2 100644
 -- 
 2.56.1
 
-```
+~~~
 

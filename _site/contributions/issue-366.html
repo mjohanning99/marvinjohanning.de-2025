@@ -23,7 +23,7 @@
 
 
 			<main class="orion-page">
-				<p><a href="/contributions.html">← All contributions</a></p>
+				<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 <p>Issue <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/366">#366</a> — common_sampler: any presence/repeat penalty disables the exact top-k fast path (−5.7 % MTP decode on qwen35 27B); penalties could be handled like logit bias</p>
 
@@ -90,35 +90,41 @@
 
 <h2 id="discussion">Discussion</h2>
 
-<h3 id="stew675--2026-11-25">@stew675 · 2026-11-25</h3>
+<div class="orion-stack">
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-25</span></p>
 
-<p>Thanks for the excellent report, and your agent’s analysis was exactly right: <code class="language-plaintext highlighter-rouge">common_sampler_fast_topk_k()</code> returned 0 for any non-trivial penalties sampler, so every profile with a presence, frequency or repeat penalty sampled from a full-vocabulary candidate array (an array build plus a <code class="language-plaintext highlighter-rouge">token_count</code> hash lookup per candidate), for every sampled token, and MTP samples several per step.</p>
+    <p>Thanks for the excellent report, and your agent’s analysis was exactly right: <code class="language-plaintext highlighter-rouge">common_sampler_fast_topk_k()</code> returned 0 for any non-trivial penalties sampler, so every profile with a presence, frequency or repeat penalty sampled from a full-vocabulary candidate array (an array build plus a <code class="language-plaintext highlighter-rouge">token_count</code> hash lookup per candidate), for every sampled token, and MTP samples several per step.</p>
 
-<p>I reproduced it here before changing anything. On 3x R9700 (gfx1201, <code class="language-plaintext highlighter-rouge">-sm tensor</code>, Qwen3.8-27B UD-Q4_K_M, <code class="language-plaintext highlighter-rouge">--spec-type draft-mtp</code>, <code class="language-plaintext highlighter-rouge">top-k 20</code>), forcing the fast path off with the same sampler settings gives 75.00 t/s against 78.26 t/s with it on, so 4.3% on this box against your 5.7%, with byte-identical text between the two arms.</p>
+    <p>I reproduced it here before changing anything. On 3x R9700 (gfx1201, <code class="language-plaintext highlighter-rouge">-sm tensor</code>, Qwen3.8-27B UD-Q4_K_M, <code class="language-plaintext highlighter-rouge">--spec-type draft-mtp</code>, <code class="language-plaintext highlighter-rouge">top-k 20</code>), forcing the fast path off with the same sampler settings gives 75.00 t/s against 78.26 t/s with it on, so 4.3% on this box against your 5.7%, with byte-identical text between the two arms.</p>
 
-<p>Fixed in <strong>v18-919794500-r361</strong> as a block 12 amendment, and yes, a penalty is now handled exactly like the logit bias, which is what you suggested:</p>
+    <p>Fixed in <strong>v18-919794500-r361</strong> as a block 12 amendment, and yes, a penalty is now handled exactly like the logit bias, which is what you suggested:</p>
 
-<ul>
-  <li>A penalty only moves the tokens in its last-n window, so the affected set is the logit bias set plus that window (at most 256 distinct tokens). The raw top <code class="language-plaintext highlighter-rouge">k + 1 + |affected|</code> still contains the top <code class="language-plaintext highlighter-rouge">k + 1</code> of the untouched tokens, so nothing else has to be scanned.</li>
-  <li>Each affected token’s adjusted logit is computed from its RAW logit with <code class="language-plaintext highlighter-rouge">llama_sampler_penalties_apply()</code>’s own arithmetic, in the chain’s order (the logit-bias sampler runs first, so the penalty applies to the biased value), and that is what the ranking uses.</li>
-  <li>The <code class="language-plaintext highlighter-rouge">k</code> tokens handed to the chain still carry their raw logits, so the chain re-applies the bias and the penalty itself. Only the candidate array is smaller, which is why the result stays bit-identical rather than merely close.</li>
-  <li>Two read-only accessors (<code class="language-plaintext highlighter-rouge">llama_sampler_penalties_get_params()</code> and <code class="language-plaintext highlighter-rouge">llama_sampler_penalties_get_window()</code>) expose the sampler’s parameters and its window, so the fast path reads the chain’s own state instead of keeping a second copy of the map.</li>
-</ul>
+    <ul>
+      <li>A penalty only moves the tokens in its last-n window, so the affected set is the logit bias set plus that window (at most 256 distinct tokens). The raw top <code class="language-plaintext highlighter-rouge">k + 1 + |affected|</code> still contains the top <code class="language-plaintext highlighter-rouge">k + 1</code> of the untouched tokens, so nothing else has to be scanned.</li>
+      <li>Each affected token’s adjusted logit is computed from its RAW logit with <code class="language-plaintext highlighter-rouge">llama_sampler_penalties_apply()</code>’s own arithmetic, in the chain’s order (the logit-bias sampler runs first, so the penalty applies to the biased value), and that is what the ranking uses.</li>
+      <li>The <code class="language-plaintext highlighter-rouge">k</code> tokens handed to the chain still carry their raw logits, so the chain re-applies the bias and the penalty itself. Only the candidate array is smaller, which is why the result stays bit-identical rather than merely close.</li>
+      <li>Two read-only accessors (<code class="language-plaintext highlighter-rouge">llama_sampler_penalties_get_params()</code> and <code class="language-plaintext highlighter-rouge">llama_sampler_penalties_get_window()</code>) expose the sampler’s parameters and its window, so the fast path reads the chain’s own state instead of keeping a second copy of the map.</li>
+    </ul>
 
-<p>Everything else that moves a logit ahead of top-k still stands the fast path down (DRY, top-n-sigma, an unknown sampler, two penalties samplers in one chain), and a penalty that runs after top-k is deliberately not reproduced, since it changes a set the fast path never saw.</p>
+    <p>Everything else that moves a logit ahead of top-k still stands the fast path down (DRY, top-n-sigma, an unknown sampler, two penalties samplers in one chain), and a penalty that runs after top-k is deliberately not reproduced, since it changes a set the fast path never saw.</p>
 
-<p>Exactness is the claim, so it is gated rather than assumed. <code class="language-plaintext highlighter-rouge">scripts/gate-fast-topk-penalties.sh</code> uses <code class="language-plaintext highlighter-rouge">GGML_LF_FAST_TOPK=0</code> (the full-vocabulary path) as the oracle: presence, repeat, frequency, all three together, a penalty combined with a logit bias, no penalty, and a second model on one GPU all read identical text. The strongest single check: 27B on 3 GPUs with MTP and <code class="language-plaintext highlighter-rouge">--presence-penalty 0.15</code> reads <code class="language-plaintext highlighter-rouge">3651d4d825b9</code> on the r360 build (which ran the full path) and on r361 (which runs the fast path). Two new diagnostics make the arms checkable: <code class="language-plaintext highlighter-rouge">GGML_LF_FAST_TOPK_CENSUS=1</code> reports how many samples took the fast path, how many carried a penalty window and how many fell back, and <code class="language-plaintext highlighter-rouge">GGML_LF_FAST_TOPK_SELFCHECK=1</code> scores the whole vocabulary the way the chain would and compares it with the fast path’s <code class="language-plaintext highlighter-rouge">k</code> on every sample (its <code class="language-plaintext highlighter-rouge">=2</code> control swaps two tokens, which must fire and must move the text).</p>
+    <p>Exactness is the claim, so it is gated rather than assumed. <code class="language-plaintext highlighter-rouge">scripts/gate-fast-topk-penalties.sh</code> uses <code class="language-plaintext highlighter-rouge">GGML_LF_FAST_TOPK=0</code> (the full-vocabulary path) as the oracle: presence, repeat, frequency, all three together, a penalty combined with a logit bias, no penalty, and a second model on one GPU all read identical text. The strongest single check: 27B on 3 GPUs with MTP and <code class="language-plaintext highlighter-rouge">--presence-penalty 0.15</code> reads <code class="language-plaintext highlighter-rouge">3651d4d825b9</code> on the r360 build (which ran the full path) and on r361 (which runs the fast path). Two new diagnostics make the arms checkable: <code class="language-plaintext highlighter-rouge">GGML_LF_FAST_TOPK_CENSUS=1</code> reports how many samples took the fast path, how many carried a penalty window and how many fell back, and <code class="language-plaintext highlighter-rouge">GGML_LF_FAST_TOPK_SELFCHECK=1</code> scores the whole vocabulary the way the chain would and compares it with the fast path’s <code class="language-plaintext highlighter-rouge">k</code> on every sample (its <code class="language-plaintext highlighter-rouge">=2</code> control swaps two tokens, which must fire and must move the text).</p>
 
-<p>Two honest caveats:</p>
+    <p>Two honest caveats:</p>
 
-<ul>
-  <li>A window past 256 distinct tokens (a very large <code class="language-plaintext highlighter-rouge">--repeat-last-n</code>, not the default 64) falls back to the full path per sample. It moves no token, it just costs what it used to. That is documented in <code class="language-plaintext highlighter-rouge">ENVIRONMENT.md</code> section 27 and <code class="language-plaintext highlighter-rouge">DIAGNOSTIC.md</code> section 27.</li>
-  <li>An adaptive speculator cannot be gated for text, because its draft depth follows the measured rate and differs between two arms, so the gate pins <code class="language-plaintext highlighter-rouge">--spec-type draft-mtp</code>. Your <code class="language-plaintext highlighter-rouge">draft-mtp-adaptive,ngram-mod</code> numbers stand on their own.</li>
-</ul>
+    <ul>
+      <li>A window past 256 distinct tokens (a very large <code class="language-plaintext highlighter-rouge">--repeat-last-n</code>, not the default 64) falls back to the full path per sample. It moves no token, it just costs what it used to. That is documented in <code class="language-plaintext highlighter-rouge">ENVIRONMENT.md</code> section 27 and <code class="language-plaintext highlighter-rouge">DIAGNOSTIC.md</code> section 27.</li>
+      <li>An adaptive speculator cannot be gated for text, because its draft depth follows the measured rate and differs between two arms, so the gate pins <code class="language-plaintext highlighter-rouge">--spec-type draft-mtp</code>. Your <code class="language-plaintext highlighter-rouge">draft-mtp-adaptive,ngram-mod</code> numbers stand on their own.</li>
+    </ul>
 
-<p>Getting it: the release is at https://github.com/stew675/llama-cpp-rdna-boosts/releases/tag/v18-919794500-r361 and the personal fork’s <code class="language-plaintext highlighter-rouge">rdna-boosts</code> branch is refreshed to the same tree (<code class="language-plaintext highlighter-rouge">c7a4f0b6c</code>), so a pull and rebuild is enough. If you get a chance to re-run your harness on the mixed gfx1100 + gfx1201 pair with <code class="language-plaintext highlighter-rouge">presence_penalty 1.5</code> (Qwen’s non-thinking recommendation), I would be glad to hear whether the gap is gone there too. A number that regresses is more useful to me than one that agrees.</p>
+    <p>Getting it: the release is at https://github.com/stew675/llama-cpp-rdna-boosts/releases/tag/v18-919794500-r361 and the personal fork’s <code class="language-plaintext highlighter-rouge">rdna-boosts</code> branch is refreshed to the same tree (<code class="language-plaintext highlighter-rouge">c7a4f0b6c</code>), so a pull and rebuild is enough. If you get a chance to re-run your harness on the mixed gfx1100 + gfx1201 pair with <code class="language-plaintext highlighter-rouge">presence_penalty 1.5</code> (Qwen’s non-thinking recommendation), I would be glad to hear whether the gap is gone there too. A number that regresses is more useful to me than one that agrees.</p>
 
-<p>Closing this as fixed. If anything still looks off, reopen or file a new issue and I will pick it up.</p>
+    <p>Closing this as fixed. If anything still looks off, reopen or file a new issue and I will pick it up.</p>
+
+  </div>
+
+</div>
 
 <p>My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.</p>
 

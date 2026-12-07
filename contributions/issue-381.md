@@ -4,7 +4,7 @@ title: "Issue #381 — Prefill on a mixed RDNA3 + RDNA4 tensor split: ggml-org/l
 description: "Hi stew! I was once again doing some experimenting and I stumbled across an open PR for RDNA 3 in upstream llama.cpp which hasn't been merged there ye…"
 ---
 
-[← All contributions](/contributions.html)
+<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 Issue [#381](https://github.com/stew675/llama-cpp-rdna-boosts/issues/381) — Prefill on a mixed RDNA3 + RDNA4 tensor split: ggml-org/llama.cpp#31746 for RDNA3 plus no GQA padding on RDNA4 (+4.7 % at 32k, +7.2 % at 82k)
 
@@ -98,7 +98,9 @@ Raw logs and scripts are available if useful.
 
 ## Discussion
 
-### @stew675 · 2026-11-28
+<div class="orion-stack">
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-28</span></p>
 
 Thanks Marvin, this was a good report and both halves are now in the delivery as **r372** (`v18-919794500-r372`, tag pushed, fork branch refreshed to `5e844cbc6`).
 
@@ -135,6 +137,10 @@ What I did not do: force the stock rule wholesale for every GQA ratio. It is neu
 Credit is in the patch, not just in the docs: the block 05 commit carries `Co-authored-by: ravel7524` for #31746 and `Co-authored-by: Marvin Johanning` for the switch and the diagnosis, and `CONTRIBUTORS.md` has a row for each.
 
 If you get a chance to run r372 on the 9070 + 7900 GRE pair, I would like the confirmation numbers, especially at 32k and beyond, since that is the shape where the two halves stack. Details are in `patches/README.md` (block 05), `INVARIANTS.md` r372 and `DIAGNOSTIC.md` / `ENVIRONMENT.md` section 33. Closing this as fixed; reopen or comment if the pair reads anything unexpected.
+
+</div>
+
+</div>
 
 My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.
 

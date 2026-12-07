@@ -1,4 +1,4 @@
-<p><a href="/contributions.html">← All contributions</a></p>
+<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 <p>Issue <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/297">#297</a> — MTP draft KV window: image (mtmd) chunk past ~51k context fails with “failed to find a memory slot” → HTTP 500</p>
 
@@ -132,39 +132,44 @@ that chunk instead of failing the request. A draft-only failure shouldn’t be a
 
 <h2 id="discussion">Discussion</h2>
 
-<h3 id="danoptt--2026-11-10">@DanoPTT · 2026-11-10</h3>
+<div class="orion-stack">
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">DA</span> <b>@DanoPTT</b> <span class="orion-quiet">· 2026-11-10</span></p>
 
-<p>Another data point for the window: in #293 we see a decode slowdown on dense Qwen3.8-27B (draft-mtp, <code class="language-plaintext highlighter-rouge">-np 2 --kv-unified -c 262144</code>, Windows) that starts exactly when the drafter’s ring wraps. It’s −12 to −13 % past 65,536 tokens on r236+ (moving to ~32k at <code class="language-plaintext highlighter-rouge">-c 131072</code>) and grows with the size of the draft cache. <code class="language-plaintext highlighter-rouge">LLAMA_SPEC_DRAFT_WINDOW=0</code> removes it completely, the same workaround as here. Our production also runs with <code class="language-plaintext highlighter-rouge">--mmproj</code>, so we’ve switched to <code class="language-plaintext highlighter-rouge">WINDOW=0</code> for both reasons.</p>
+    <p>Another data point for the window: in #293 we see a decode slowdown on dense Qwen3.8-27B (draft-mtp, <code class="language-plaintext highlighter-rouge">-np 2 --kv-unified -c 262144</code>, Windows) that starts exactly when the drafter’s ring wraps. It’s −12 to −13 % past 65,536 tokens on r236+ (moving to ~32k at <code class="language-plaintext highlighter-rouge">-c 131072</code>) and grows with the size of the draft cache. <code class="language-plaintext highlighter-rouge">LLAMA_SPEC_DRAFT_WINDOW=0</code> removes it completely, the same workaround as here. Our production also runs with <code class="language-plaintext highlighter-rouge">--mmproj</code>, so we’ve switched to <code class="language-plaintext highlighter-rouge">WINDOW=0</code> for both reasons.</p>
 
-<p>Question for @stew675: could both issues come from the same place, i.e. how the windowed draft cache reuses cells by position after the wrap? Here it fails outright when the position stops advancing; in #293 every draft step afterwards seems to work over more of the cache than the window.</p>
+    <p>Question for @stew675: could both issues come from the same place, i.e. how the windowed draft cache reuses cells by position after the wrap? Here it fails outright when the position stops advancing; in #293 every draft step afterwards seems to work over more of the cache than the window.</p>
 
-<h3 id="stew675--2026-11-10">@stew675 · 2026-11-10</h3>
+  </div>
 
-<p>Thanks for this report, it was precise enough to reproduce directly, and your analysis was right on all three
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-10</span></p>
+
+    <p>Thanks for this report, it was precise enough to reproduce directly, and your analysis was right on all three
 counts. Fixed in <strong>r248</strong> (<code class="language-plaintext highlighter-rouge">v16-a691b2345-r248</code>, tag and fork branch <code class="language-plaintext highlighter-rouge">rdna-boosts</code> are both current).</p>
 
-<h2 id="reproduced">Reproduced</h2>
+    <h2 id="reproduced">Reproduced</h2>
 
-<p>Your log signature came back verbatim on a stock Qwen3.8-27B + its own projector (<code class="language-plaintext highlighter-rouge">-c 8192</code>,
+    <p>Your log signature came back verbatim on a stock Qwen3.8-27B + its own projector (<code class="language-plaintext highlighter-rouge">-c 8192</code>,
 <code class="language-plaintext highlighter-rouge">--spec-draft-kv-window 2048</code>, a ~1500 token text prompt then a 1024 token image), and again at your own
 geometry (<code class="language-plaintext highlighter-rouge">-c 131072</code> with <code class="language-plaintext highlighter-rouge">auto</code> granting 65536 cells, a 69k token prompt, a 1024 token image):</p>
 
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>I decoding image batch 1/1, n_tokens_batch = 1024
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>I decoding image batch 1/1, n_tokens_batch = 1024
 W decode: failed to find a memory slot for batch of size 1024
 E spec      process: llama_process(ctx_dft) head=0 failed rc=1 (pos=6717)
 E post-decode callback failed
-</code></pre></div></div>
+</code></pre></div>    </div>
 
-<p>So yes, your reading of the mechanism is exactly right: <code class="language-plaintext highlighter-rouge">find_slot</code> reclaims a cell by its <strong>position</strong>
+    <p>So yes, your reading of the mechanism is exactly right: <code class="language-plaintext highlighter-rouge">find_slot</code> reclaims a cell by its <strong>position</strong>
 (<code class="language-plaintext highlighter-rouge">n_swa</code> test), that is a complete ring for text, and an M-RoPE image puts every row on one temporal
 position (<code class="language-plaintext highlighter-rouge">mtmd_image_tokens_get_decoder_pos()</code> gives them all <code class="language-plaintext highlighter-rouge">pos.t = pos_0</code>), so <code class="language-plaintext highlighter-rouge">seq_pos_max</code> does not
 move while the batch eats cells, nothing new becomes reclaimable, and the <code class="language-plaintext highlighter-rouge">win + n_ubatch</code> spare room runs
 out mid-chunk. A window of W positions really does hold more than W cells whenever images sit inside it.</p>
 
-<h2 id="what-r248-changes">What r248 changes</h2>
+    <h2 id="what-r248-changes">What r248 changes</h2>
 
-<ol>
-  <li><strong>The windowed draft cache is a true ring now</strong> (your suggestion 1). <code class="language-plaintext highlighter-rouge">find_slot</code> gets a second pass that
+    <ol>
+      <li><strong>The windowed draft cache is a true ring now</strong> (your suggestion 1). <code class="language-plaintext highlighter-rouge">find_slot</code> gets a second pass that
 only a truncating window cache takes: when position-based reclaim cannot place the batch, it evicts the
 sequence’s oldest cells, exactly as many as the batch needs. Only cells strictly <em>below</em> every position
 the batch writes are eligible, so the overwrite purge can never reach a freshly written cell, which also
@@ -172,34 +177,38 @@ makes it safe on a re-decode. A model’s own sliding-window attention never tak
 inside the window is still attended). It logs one INFO line the first time it happens. It is inert for
 text: a 42k token run past an 8192-cell window reports zero evictions, so nothing changes on the path
 the r247 measurement covered.</li>
-  <li><strong>A draft-only failure can no longer fail a request</strong> (your suggestion 2). A failed draft decode drops the
+      <li><strong>A draft-only failure can no longer fail a request</strong> (your suggestion 2). A failed draft decode drops the
 draft KV and retries once (a batch is always placeable in an empty cache); if it still fails, that
 sequence just stops drafting until the next request. The target decodes the tokens itself. I verified
 this separately by disabling the ring: the same request then answers 200 with byte-identical text instead
 of 500.</li>
-  <li><strong>The <code class="language-plaintext highlighter-rouge">n_ubatch</code> disagreement is gone</strong> (your suggestion 3). <code class="language-plaintext highlighter-rouge">common_draft_reserve_derive()</code> read the
+      <li><strong>The <code class="language-plaintext highlighter-rouge">n_ubatch</code> disagreement is gone</strong> (your suggestion 3). <code class="language-plaintext highlighter-rouge">common_draft_reserve_derive()</code> read the
 target’s <code class="language-plaintext highlighter-rouge">-ub</code> while the draft context caps its own with <code class="language-plaintext highlighter-rouge">MTP_DRAFT_N_UBATCH</code> (512), so the reserve and
 <code class="language-plaintext highlighter-rouge">--fit</code> charged <code class="language-plaintext highlighter-rouge">PAD(win + 1024)</code> for a <code class="language-plaintext highlighter-rouge">PAD(win + 512)</code> cache: your <code class="language-plaintext highlighter-rouge">kv cells 52224</code> against
 <code class="language-plaintext highlighter-rouge">draft cache 51712</code>. Both now go through one function, so the two lines agree.</li>
-</ol>
+    </ol>
 
-<h2 id="verification">Verification</h2>
+    <h2 id="verification">Verification</h2>
 
-<p>Your exact request shape now answers 200 with the ring firing on the image sub-batch, and the text is
+    <p>Your exact request shape now answers 200 with the ring firing on the image sub-batch, and the text is
 byte-identical to the same request with <code class="language-plaintext highlighter-rouge">--spec-draft-kv-window 0</code>. <code class="language-plaintext highlighter-rouge">scripts/gate-spec-draft-window.sh</code> grew
 multimodal arms (<code class="language-plaintext highlighter-rouge">mtmd_win</code> / <code class="language-plaintext highlighter-rouge">mtmd_win0</code>) that fail unless the image batch is wider than the spare room, the
 ring was actually needed, and neither arm logs <code class="language-plaintext highlighter-rouge">failed to find a memory slot</code>; it also asserts that the
 reserve estimate and the allocated cache report the same cell count. Defaults are unchanged: the draft window
 is still <code class="language-plaintext highlighter-rouge">0</code> by default (r247), and no new environment variable was added.</p>
 
-<h2 id="on-your-293-question">On your #293 question</h2>
+    <h2 id="on-your-293-question">On your #293 question</h2>
 
-<p>Partly. Both issues live in the same position-keyed window, and this one is a direct consequence of it. But
+    <p>Partly. Both issues live in the same position-keyed window, and this one is a direct consequence of it. But
 the #293 slowdown past the wrap is not this failure: there the text stays correct and the measured cost is a
 lower draft acceptance (0.500 to 0.453) plus a per-step cost past the wrap that grows with the window. The
 ring does not change that cost, so a windowed run is still a deliberate opt-in: if you are running
 <code class="language-plaintext highlighter-rouge">LLAMA_SPEC_DRAFT_WINDOW=0</code> (now <code class="language-plaintext highlighter-rouge">--spec-draft-kv-window 0</code>, the default) for the decode reason, keep doing
 that. If you ever do want the window for VRAM, it will now survive your image at the end of a long prompt.</p>
+
+  </div>
+
+</div>
 
 <p>My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.</p>
 

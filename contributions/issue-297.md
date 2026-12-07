@@ -4,7 +4,7 @@ title: "Issue #297 — MTP draft KV window: image (mtmd) chunk past ~51k context
 description: "Summary With MTP speculative decoding and the default LLAMASPECDRAFTWINDOW (auto), sending an image once the prompt is deeper than the draft window (~…"
 ---
 
-[← All contributions](/contributions.html)
+<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 Issue [#297](https://github.com/stew675/llama-cpp-rdna-boosts/issues/297) — MTP draft KV window: image (mtmd) chunk past ~51k context fails with "failed to find a memory slot" → HTTP 500
 
@@ -102,13 +102,18 @@ of the code. I haven't instrumented cell positions to confirm it:
 
 ## Discussion
 
-### @DanoPTT · 2026-11-10
+<div class="orion-stack">
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">DA</span> <b>@DanoPTT</b> <span class="orion-quiet">· 2026-11-10</span></p>
 
 Another data point for the window: in #293 we see a decode slowdown on dense Qwen3.8-27B (draft-mtp, `-np 2 --kv-unified -c 262144`, Windows) that starts exactly when the drafter's ring wraps. It's −12 to −13 % past 65,536 tokens on r236+ (moving to ~32k at `-c 131072`) and grows with the size of the draft cache. `LLAMA_SPEC_DRAFT_WINDOW=0` removes it completely, the same workaround as here. Our production also runs with `--mmproj`, so we've switched to `WINDOW=0` for both reasons.
 
 Question for @stew675: could both issues come from the same place, i.e. how the windowed draft cache reuses cells by position after the wrap? Here it fails outright when the position stops advancing; in #293 every draft step afterwards seems to work over more of the cache than the window.
 
-### @stew675 · 2026-11-10
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-10</span></p>
 
 Thanks for this report, it was precise enough to reproduce directly, and your analysis was right on all three
 counts. Fixed in **r248** (`v16-a691b2345-r248`, tag and fork branch `rdna-boosts` are both current).
@@ -169,6 +174,10 @@ lower draft acceptance (0.500 to 0.453) plus a per-step cost past the wrap that 
 ring does not change that cost, so a windowed run is still a deliberate opt-in: if you are running
 `LLAMA_SPEC_DRAFT_WINDOW=0` (now `--spec-draft-kv-window 0`, the default) for the decode reason, keep doing
 that. If you ever do want the window for VRAM, it will now survive your image at the end of a long prompt.
+
+</div>
+
+</div>
 
 My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.
 

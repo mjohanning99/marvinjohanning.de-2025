@@ -23,7 +23,7 @@
 
 
 			<main class="orion-page">
-				<p><a href="/contributions.html">← All contributions</a></p>
+				<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 <p>Issue <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/422">#422</a> — [feature] Per-Model Environment in llama-server’s config.ini</p>
 
@@ -116,45 +116,54 @@ can manage multiple non-overlapping environment sets at the same time.</p>
 
 <h2 id="discussion">Discussion</h2>
 
-<h3 id="stew675--2026-12-05">@stew675 · 2026-12-05</h3>
+<div class="orion-stack">
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-12-05</span></p>
 
-<p>Landed in <strong>r431</strong> (<code class="language-plaintext highlighter-rouge">v18-81a22ceb7-r431</code>), thank you both. It went in as an amendment to an existing block, block
+    <p>Landed in <strong>r431</strong> (<code class="language-plaintext highlighter-rouge">v18-81a22ceb7-r431</code>), thank you both. It went in as an amendment to an existing block, block
 <code class="language-plaintext highlighter-rouge">0017</code> (the CLI/args surface and the generated docs), so no new block and no renumbering: the apply order a consumer
 sees is unchanged.</p>
 
-<p>What ships is your patches as written, plus three small things the delivery needed:</p>
+    <p>What ships is your patches as written, plus three small things the delivery needed:</p>
 
-<ul>
-  <li>an <code class="language-plaintext highlighter-rouge">env</code> line that reaches a program which cannot re-exec itself (single-model mode, or a <code class="language-plaintext highlighter-rouge">[default]</code> section in the
+    <ul>
+      <li>an <code class="language-plaintext highlighter-rouge">env</code> line that reaches a program which cannot re-exec itself (single-model mode, or a <code class="language-plaintext highlighter-rouge">[default]</code> section in the
 system <code class="language-plaintext highlighter-rouge">config.ini</code>) is now ignored with a <code class="language-plaintext highlighter-rouge">WARN</code> instead of silently doing nothing;</li>
-  <li><code class="language-plaintext highlighter-rouge">tools/server/README.md</code> documents the option (syntax, the per-variable cascade, the security rule) in the preset
+      <li><code class="language-plaintext highlighter-rouge">tools/server/README.md</code> documents the option (syntax, the per-variable cascade, the security rule) in the preset
 section, where a consumer will look for it;</li>
-  <li><code class="language-plaintext highlighter-rouge">tests/test-preset.cpp</code> is wired into <code class="language-plaintext highlighter-rouge">ctest</code>, and it is green.</li>
-</ul>
+      <li><code class="language-plaintext highlighter-rouge">tests/test-preset.cpp</code> is wired into <code class="language-plaintext highlighter-rouge">ctest</code>, and it is green.</li>
+    </ul>
 
-<p>The behaviour, for the record: <code class="language-plaintext highlighter-rouge">env = NAME=VALUE</code> may be repeated, <code class="language-plaintext highlighter-rouge">env = !NAME</code> removes an inherited variable,
+    <p>The behaviour, for the record: <code class="language-plaintext highlighter-rouge">env = NAME=VALUE</code> may be repeated, <code class="language-plaintext highlighter-rouge">env = !NAME</code> removes an inherited variable,
 <code class="language-plaintext highlighter-rouge">env = NAME=</code> sets an empty value, <code class="language-plaintext highlighter-rouge">[*]</code> and a model section merge per variable with the model winning, malformed
 names and the router’s own <code class="language-plaintext highlighter-rouge">LLAMA_SERVER_ROUTER_PORT</code>/<code class="language-plaintext highlighter-rouge">LLAMA_SERVER_ROLE</code> are refused at load, every other option
 stays single-valued, the environment reaches the memory-measure child as well as the instance, and a <code class="language-plaintext highlighter-rouge">preset.ini</code>
 that came from an HF repo may not carry <code class="language-plaintext highlighter-rouge">env</code> at all.</p>
 
-<p>Verified end to end here (gfx1201, ROCm 10.2): a three-section preset on a live router, checking the child’s
+    <p>Verified end to end here (gfx1201, ROCm 10.2): a three-section preset on a live router, checking the child’s
 <code class="language-plaintext highlighter-rouge">/proc/&lt;pid&gt;/environ</code> carries the global value, the model’s override and the empty value, and has the <code class="language-plaintext highlighter-rouge">!NAME</code>
 variable removed. <code class="language-plaintext highlighter-rouge">check-gen-docs.sh</code> is clean (preset-only keys are not in the generated tables).</p>
 
-<p>One caution worth putting in the docs, and it is in mine now: the entries are part of the preset, so <code class="language-plaintext highlighter-rouge">GET /models</code>
+    <p>One caution worth putting in the docs, and it is in mine now: the entries are part of the preset, so <code class="language-plaintext highlighter-rouge">GET /models</code>
 echoes them. Do not put secrets (HF tokens, cloud credentials) in an <code class="language-plaintext highlighter-rouge">env</code> line; the router’s model list is
 readable by any client that can reach it.</p>
 
-<p>Credit is recorded in <code class="language-plaintext highlighter-rouge">CONTRIBUTORS.md</code>: @mjohanning99 for the implementation end to end, @kapitalmouse for the
+    <p>Credit is recorded in <code class="language-plaintext highlighter-rouge">CONTRIBUTORS.md</code>: @mjohanning99 for the implementation end to end, @kapitalmouse for the
 validation, the bug fix and the downloaded-preset guard. The full record is <code class="language-plaintext highlighter-rouge">WORKLOG.md</code> 261204.017. Get it from the
 patch set at that tag, or just clone the <code class="language-plaintext highlighter-rouge">rdna-boosts</code> branch of the fork.</p>
 
-<p>Closing this one as shipped. If you spot anything in the docs wording, reopen or send a patch.</p>
+    <p>Closing this one as shipped. If you spot anything in the docs wording, reopen or send a patch.</p>
 
-<h3 id="stew675--2026-12-05-1">@stew675 · 2026-12-05</h3>
+  </div>
 
-<p>Fixed in r431 (v18-81a22ceb7-r431).</p>
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-12-05</span></p>
+
+    <p>Fixed in r431 (v18-81a22ceb7-r431).</p>
+
+  </div>
+
+</div>
 
 <h2 id="the-patch">The patch</h2>
 
@@ -970,1213 +979,800 @@ index 3cd77046d..84ca366cf 100644
 </span><span class="p">@@ -287,7 +287,7 @@</span> Use exactly one of these options:
  ### General Speculative Parameters
  
-</code></pre></div></div>
-<p>—spec-type [none|draft-simple|draft-eagle3|draft-dflash|draft-dflash2|draft-dspark|draft-lilicorr|draft-mtp|ngram-cache|ngram-simple|ngram-map-k|ngram-map-k4v|ngram-mod]
-+–spec-type [none|draft-simple|draft-eagle3|draft-mtp|draft-mtp-adaptive|draft-dflash|draft-dspark|draft-dflash2|draft-lilicorr|ngram-simple|ngram-map-k|ngram-map-k4v|ngram-mod|ngram-cache]
-                                         comma-separated list of types of speculative decoding to use
+ ```
+<span class="gd">---spec-type [none|draft-simple|draft-eagle3|draft-dflash|draft-dflash2|draft-dspark|draft-lilicorr|draft-mtp|ngram-cache|ngram-simple|ngram-map-k|ngram-map-k4v|ngram-mod]
+</span><span class="gi">+--spec-type [none|draft-simple|draft-eagle3|draft-mtp|draft-mtp-adaptive|draft-dflash|draft-dspark|draft-dflash2|draft-lilicorr|ngram-simple|ngram-map-k|ngram-map-k4v|ngram-mod|ngram-cache]
+</span>                                         comma-separated list of types of speculative decoding to use
                                          (default: none)
                                          (env: LLAMA_ARG_SPEC_TYPE)
-@@ -313,6 +313,12 @@ Use exactly one of these options:
- –spec-draft-n-ubatch                   N
-                                         physical maximum batch size of the draft context, use a smaller value to spare VRAM (default: 0 - same as –n-ubatch)
+<span class="p">@@ -313,6 +313,12 @@</span> Use exactly one of these options:
+ --spec-draft-n-ubatch                   N
+                                         physical maximum batch size of the draft context, use a smaller value to spare VRAM (default: 0 - same as --n-ubatch)
                                          (env: LLAMA_ARG_SPEC_DRAFT_N_UBATCH)
-+–spec-draft-n-min-adaptive                     N</p>
-<ul>
-  <li>minimum adaptive MTP draft depth; the depth never drops below it (the default cold start is three steps below –spec-draft-n-max, bounded by this floor) (default: 3)</li>
-  <li>(env: LLAMA_ARG_SPEC_DRAFT_N_MIN_ADAPTIVE)
-+–spec-draft-n-start                    N</li>
-  <li>initial adaptive MTP draft depth: the first verify round of each generation starts here instead of the default cold start.  Clamped to [–spec-draft-n-min-adaptive, –spec-draft-n-max].  Use it to start deeper when the workload settles high (e.g. verbatim recall) or shallower for a short generation at a deep context, where a wide verify batch costs more.  Unset: three steps below the ceiling, bounded by the floor.</li>
-  <li>(env: LLAMA_ARG_SPEC_DRAFT_N_START)
- –spec-draft-p-split, –draft-p-split   P
-speculative decoding split probability (default: 0.10)
-(env: LLAMA_ARG_SPEC_DRAFT_P_SPLIT)
-@@ -435,6 +441,7 @@ Specifies a comma-separated list of speculative decoding types to use.
- | <code class="language-plaintext highlighter-rouge">draft-dspark</code> | Use a DSpark draft model (DFlash backbone + semi-autoregressive Markov head) |
- | <code class="language-plaintext highlighter-rouge">draft-lilicorr</code> | Use a LiliCorr draft model (DFlash + candidate scorer conditioned on the target’s hidden state) |
- | <code class="language-plaintext highlighter-rouge">draft-mtp</code> | Use Multi Token Prediction (MTP) heads from the main model |</li>
-  <li>
-    <p>| <code class="language-plaintext highlighter-rouge">draft-mtp-adaptive</code> | Use MTP heads from the main model with an adaptive draft depth that tracks the current acceptance rate |
-| <code class="language-plaintext highlighter-rouge">ngram-cache</code> | Use n-gram cache lookup |
-| <code class="language-plaintext highlighter-rouge">ngram-simple</code> | Use simple n-gram pattern matching |
-| <code class="language-plaintext highlighter-rouge">ngram-map-k</code> | Use n-gram pattern matching with n-gram-keys |
-diff –git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+<span class="gi">+--spec-draft-n-min-adaptive                     N
++                                        minimum adaptive MTP draft depth; the depth never drops below it (the default cold start is three steps below --spec-draft-n-max, bounded by this floor) (default: 3)
++                                        (env: LLAMA_ARG_SPEC_DRAFT_N_MIN_ADAPTIVE)
++--spec-draft-n-start                    N
++                                        initial adaptive MTP draft depth: the first verify round of each generation starts here instead of the default cold start.  Clamped to [--spec-draft-n-min-adaptive, --spec-draft-n-max].  Use it to start deeper when the workload settles high (e.g. verbatim recall) or shallower for a short generation at a deep context, where a wide verify batch costs more.  Unset: three steps below the ceiling, bounded by the floor.
++                                        (env: LLAMA_ARG_SPEC_DRAFT_N_START)
+</span> --spec-draft-p-split, --draft-p-split   P
+                                         speculative decoding split probability (default: 0.10)
+                                         (env: LLAMA_ARG_SPEC_DRAFT_P_SPLIT)
+<span class="p">@@ -435,6 +441,7 @@</span> Specifies a comma-separated list of speculative decoding types to use.
+ | `draft-dspark` | Use a DSpark draft model (DFlash backbone + semi-autoregressive Markov head) |
+ | `draft-lilicorr` | Use a LiliCorr draft model (DFlash + candidate scorer conditioned on the target's hidden state) |
+ | `draft-mtp` | Use Multi Token Prediction (MTP) heads from the main model |
+<span class="gi">+| `draft-mtp-adaptive` | Use MTP heads from the main model with an adaptive draft depth that tracks the current acceptance rate |
+</span> | `ngram-cache` | Use n-gram cache lookup |
+ | `ngram-simple` | Use simple n-gram pattern matching |
+ | `ngram-map-k` | Use n-gram pattern matching with n-gram-keys |
+<span class="gh">diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
 index 62d73d255..9b94181f4 100644
-— a/tests/CMakeLists.txt
-+++ b/tests/CMakeLists.txt
-@@ -383,6 +383,7 @@ llama_build_and_test(test-thread-safety.cpp  LABEL “main backend”  ARGS -m “${MO
-set_tests_properties(test-thread-safety PROPERTIES FIXTURES_REQUIRED test-download-model)</p>
-
-    <p>llama_build_and_test(test-arg-parser.cpp  LABEL behavior)
-+llama_build_and_test(test-preset.cpp  LABEL behavior)
-llama_build_and_test(test-speculative-adaptive.cpp)
-llama_build_and_test(test-spec-type-exclusion.cpp  LABEL behavior)
-llama_build_and_test(test-quantize-target.cpp  LABEL “main behavior backend”  LINK llama)
-diff –git a/tests/test-preset.cpp b/tests/test-preset.cpp
-new file mode 100644
-index 000000000..11ef9f8c4
-— /dev/null
-+++ b/tests/test-preset.cpp
-@@ -0,0 +1,100 @@
-+// the preset-only “env” option: repeated keys, per-variable cascade, INI output
-+#include “preset.h”
+</span><span class="gd">--- a/tests/CMakeLists.txt
+</span><span class="gi">+++ b/tests/CMakeLists.txt
+</span><span class="p">@@ -383,6 +383,7 @@</span> llama_build_and_test(test-thread-safety.cpp  LABEL "main backend"  ARGS -m "${MO
+ set_tests_properties(test-thread-safety PROPERTIES FIXTURES_REQUIRED test-download-model)
+ 
+ llama_build_and_test(test-arg-parser.cpp  LABEL behavior)
+<span class="gi">+llama_build_and_test(test-preset.cpp  LABEL behavior)
+</span> llama_build_and_test(test-speculative-adaptive.cpp)
+ llama_build_and_test(test-spec-type-exclusion.cpp  LABEL behavior)
+ llama_build_and_test(test-quantize-target.cpp  LABEL "main behavior backend"  LINK llama)
+<span class="gh">diff --git a/tests/test-preset.cpp b/tests/test-preset.cpp
+</span><span class="p">new file mode 100644
+</span><span class="gh">index 000000000..11ef9f8c4
+</span><span class="gd">--- /dev/null
+</span><span class="gi">+++ b/tests/test-preset.cpp
+</span><span class="p">@@ -0,0 +1,100 @@</span>
+<span class="gi">+// the preset-only "env" option: repeated keys, per-variable cascade, INI output
++#include "preset.h"
 +
 +#undef NDEBUG
-+#include <cassert>
-+#include <cstdio>
-+#include <filesystem>
-+#include <fstream>
-+#include <string>
-+#include <vector>
++#include &lt;cassert&gt;
++#include &lt;cstdio&gt;
++#include &lt;filesystem&gt;
++#include &lt;fstream&gt;
++#include &lt;string&gt;
++#include &lt;vector&gt;
 +
-+static std::filesystem::path write_ini(const std::string &amp; name, const std::string &amp; contents) {</vector></string></fstream></filesystem></cstdio></cassert></p>
-  </li>
-  <li>const auto path = std::filesystem::temp_directory_path() / name;</li>
-  <li>std::ofstream(path) « contents;</li>
-  <li>return path;
++static std::filesystem::path write_ini(const std::string &amp; name, const std::string &amp; contents) {
++    const auto path = std::filesystem::temp_directory_path() / name;
++    std::ofstream(path) &lt;&lt; contents;
++    return path;
 +}
 +
-+static bool throws_on_load(const common_preset_context &amp; ctx, const std::string &amp; contents) {</li>
-  <li>const auto path = write_ini(“test-preset-bad.ini”, contents);</li>
-  <li>common_preset global;</li>
-  <li>bool threw = false;</li>
-  <li>try {</li>
-  <li>ctx.load_from_ini(path, global);</li>
-  <li>} catch (const std::exception &amp;) {</li>
-  <li>threw = true;</li>
-  <li>}</li>
-  <li>std::filesystem::remove(path);</li>
-  <li>return threw;
++static bool throws_on_load(const common_preset_context &amp; ctx, const std::string &amp; contents) {
++    const auto path = write_ini("test-preset-bad.ini", contents);
++    common_preset global;
++    bool threw = false;
++    try {
++        ctx.load_from_ini(path, global);
++    } catch (const std::exception &amp;) {
++        threw = true;
++    }
++    std::filesystem::remove(path);
++    return threw;
 +}
 +
-+int main() {</li>
-  <li>common_preset_context ctx(LLAMA_EXAMPLE_SERVER);
-+</li>
-  <li>const auto path = write_ini(“test-preset-env.ini”,</li>
-  <li>”[*]\n”</li>
-  <li>“env = GGML_A=global\n”</li>
-  <li>“env = GGML_B=global\n”</li>
-  <li>“\n”</li>
-  <li>“[dense]\n”</li>
-  <li>“env = GGML_A=q8ce\n”</li>
-  <li>“env = GGML_C=0\n”</li>
-  <li>“env = GGML_C=1\n”</li>
-  <li>“ctk = q8_0\n”</li>
-  <li>“\n”</li>
-  <li>“[moe]\n”</li>
-  <li>“env = !GGML_B\n”</li>
-  <li>“env = GGML_D=x=y\n”</li>
-  <li>“\n”</li>
-  <li>“[plain]\n”</li>
-  <li>“ctk = f16\n”);
-+</li>
-  <li>common_preset global;</li>
-  <li>common_presets presets = ctx.load_from_ini(path, global);</li>
-  <li>std::filesystem::remove(path);
-+</li>
-  <li>// repeated keys are kept, a repeated name keeps the last value</li>
-  <li>assert(global.get_env_entries() == std::vector&lt;std::string&gt;({“GGML_A=global”, “GGML_B=global”}));</li>
-  <li>assert(presets.at(“dense”).get_env_entries() == std::vector&lt;std::string&gt;({“GGML_A=q8ce”, “GGML_C=1”}));
-+</li>
-  <li>// other options are untouched</li>
-  <li>std::string val;</li>
-  <li>assert(presets.at(“dense”).get_option(“LLAMA_ARG_CACHE_TYPE_K”, val) &amp;&amp; val == “q8_0”);
-+</li>
-  <li>// the global section is merged per variable, the model wins</li>
-  <li>presets = ctx.cascade(global, presets);</li>
-  <li>assert(presets.at(“dense”).get_env_entries() == std::vector&lt;std::string&gt;({“GGML_A=q8ce”, “GGML_B=global”, “GGML_C=1”}));</li>
-  <li>assert(presets.at(“moe”).get_env_entries() == std::vector&lt;std::string&gt;({“GGML_A=global”, “!GGML_B”, “GGML_D=x=y”}));</li>
-  <li>assert(presets.at(“plain”).get_env_entries() == std::vector&lt;std::string&gt;({“GGML_A=global”, “GGML_B=global”}));
-+</li>
-  <li>// env never becomes a command-line argument</li>
-  <li>for (const auto &amp; arg : presets.at(“dense”).to_args()) {</li>
-  <li>assert(arg.find(“GGML_”) == std::string::npos);</li>
-  <li>}
-+</li>
-  <li>// one INI line per entry, and the INI reads back the same</li>
-  <li>const std::string ini = presets.at(“dense”).to_ini();</li>
-  <li>assert(ini.find(“env = GGML_A=q8ce\nenv = GGML_B=global\nenv = GGML_C=1\n”) != std::string::npos);</li>
-  <li>const auto path2 = write_ini(“test-preset-roundtrip.ini”, ini);</li>
-  <li>common_preset global2;</li>
-  <li>const common_presets back = ctx.load_from_ini(path2, global2);</li>
-  <li>std::filesystem::remove(path2);</li>
-  <li>assert(back.at(“dense”).get_env_entries() == presets.at(“dense”).get_env_entries());
-+</li>
-  <li>// malformed entries are refused</li>
-  <li>assert(throws_on_load(ctx, “[m]\nenv = NOEQUALS\n”));</li>
-  <li>assert(throws_on_load(ctx, “[m]\nenv = =value\n”));</li>
-  <li>assert(throws_on_load(ctx, “[m]\nenv = 1BAD=x\n”));</li>
-  <li>assert(throws_on_load(ctx, “[m]\nenv = BAD-NAME=x\n”));</li>
-  <li>assert(throws_on_load(ctx, “[m]\nenv = !NAME=x\n”));</li>
-  <li>assert(!throws_on_load(ctx, “[m]\nenv = EMPTY=\n”));
-+</li>
-  <li>// “env” is the only option that may be defined repeatedly in a section</li>
-  <li>assert(throws_on_load(ctx, “[m]\nctk = f16\nctk = q8_0\n”));</li>
-  <li>assert(throws_on_load(ctx, “[m]\nctx-size = 4096\nLLAMA_ARG_CTX_SIZE = 8192\n”));</li>
-  <li>assert(!throws_on_load(ctx, “[*]\nctk = f16\n[m]\nctk = q8_0\n”)); // different sections are fine</li>
-  <li>assert(!throws_on_load(ctx, “[m]\nversion = 1\nversion = 2\n”));   // version is skipped
-+</li>
-  <li>printf(“test-preset: ok\n”);</li>
-  <li>return 0;
++int main() {
++    common_preset_context ctx(LLAMA_EXAMPLE_SERVER);
++
++    const auto path = write_ini("test-preset-env.ini",
++        "[*]\n"
++        "env = GGML_A=global\n"
++        "env = GGML_B=global\n"
++        "\n"
++        "[dense]\n"
++        "env = GGML_A=q8ce\n"
++        "env = GGML_C=0\n"
++        "env = GGML_C=1\n"
++        "ctk = q8_0\n"
++        "\n"
++        "[moe]\n"
++        "env = !GGML_B\n"
++        "env = GGML_D=x=y\n"
++        "\n"
++        "[plain]\n"
++        "ctk = f16\n");
++
++    common_preset global;
++    common_presets presets = ctx.load_from_ini(path, global);
++    std::filesystem::remove(path);
++
++    // repeated keys are kept, a repeated name keeps the last value
++    assert(global.get_env_entries() == std::vector&lt;std::string&gt;({"GGML_A=global", "GGML_B=global"}));
++    assert(presets.at("dense").get_env_entries() == std::vector&lt;std::string&gt;({"GGML_A=q8ce", "GGML_C=1"}));
++
++    // other options are untouched
++    std::string val;
++    assert(presets.at("dense").get_option("LLAMA_ARG_CACHE_TYPE_K", val) &amp;&amp; val == "q8_0");
++
++    // the global section is merged per variable, the model wins
++    presets = ctx.cascade(global, presets);
++    assert(presets.at("dense").get_env_entries() == std::vector&lt;std::string&gt;({"GGML_A=q8ce", "GGML_B=global", "GGML_C=1"}));
++    assert(presets.at("moe").get_env_entries() == std::vector&lt;std::string&gt;({"GGML_A=global", "!GGML_B", "GGML_D=x=y"}));
++    assert(presets.at("plain").get_env_entries() == std::vector&lt;std::string&gt;({"GGML_A=global", "GGML_B=global"}));
++
++    // env never becomes a command-line argument
++    for (const auto &amp; arg : presets.at("dense").to_args()) {
++        assert(arg.find("GGML_") == std::string::npos);
++    }
++
++    // one INI line per entry, and the INI reads back the same
++    const std::string ini = presets.at("dense").to_ini();
++    assert(ini.find("env = GGML_A=q8ce\nenv = GGML_B=global\nenv = GGML_C=1\n") != std::string::npos);
++    const auto path2 = write_ini("test-preset-roundtrip.ini", ini);
++    common_preset global2;
++    const common_presets back = ctx.load_from_ini(path2, global2);
++    std::filesystem::remove(path2);
++    assert(back.at("dense").get_env_entries() == presets.at("dense").get_env_entries());
++
++    // malformed entries are refused
++    assert(throws_on_load(ctx, "[m]\nenv = NOEQUALS\n"));
++    assert(throws_on_load(ctx, "[m]\nenv = =value\n"));
++    assert(throws_on_load(ctx, "[m]\nenv = 1BAD=x\n"));
++    assert(throws_on_load(ctx, "[m]\nenv = BAD-NAME=x\n"));
++    assert(throws_on_load(ctx, "[m]\nenv = !NAME=x\n"));
++    assert(!throws_on_load(ctx, "[m]\nenv = EMPTY=\n"));
++
++    // "env" is the only option that may be defined repeatedly in a section
++    assert(throws_on_load(ctx, "[m]\nctk = f16\nctk = q8_0\n"));
++    assert(throws_on_load(ctx, "[m]\nctx-size = 4096\nLLAMA_ARG_CTX_SIZE = 8192\n"));
++    assert(!throws_on_load(ctx, "[*]\nctk = f16\n[m]\nctk = q8_0\n")); // different sections are fine
++    assert(!throws_on_load(ctx, "[m]\nversion = 1\nversion = 2\n"));   // version is skipped
++
++    printf("test-preset: ok\n");
++    return 0;
 +}
-diff –git a/tools/cli/README.md b/tools/cli/README.md
+</span><span class="gh">diff --git a/tools/cli/README.md b/tools/cli/README.md
 index 1dc83ee81..97e505f97 100644
-— a/tools/cli/README.md
-+++ b/tools/cli/README.md
-@@ -13,6 +13,7 @@
- | <code class="language-plaintext highlighter-rouge">-h, --help, --usage</code> | print usage and exit |
- | <code class="language-plaintext highlighter-rouge">--version</code> | show version and build info |
- | <code class="language-plaintext highlighter-rouge">-cl, --cache-list</code> | show list of models in cache |</li>
-  <li>| <code class="language-plaintext highlighter-rouge">-of, --optional-features TAG[,TAG...]</code> | enable OPT-IN delivery features by tag, comma-separated (default: none).  A tag names a feature that is OFF by default and has no first-class option yet; it sets the switch the feature already reads, so the documented environment variable keeps working on its own.  Every tag ENABLES – there is no ‘off’ form, drop the tag, and a tag wins over a switch given at the same time.  Run with ‘list’ to print the tags and what each one does<br />(env: LLAMA_ARG_OPTIONAL_FEATURES) |
-| <code class="language-plaintext highlighter-rouge">--completion-bash</code> | print source-able bash completion script for llama.cpp |
-| <code class="language-plaintext highlighter-rouge">-t, --threads N</code> | number of CPU threads to use during generation (default: -1)<br />(env: LLAMA_ARG_THREADS) |
-| <code class="language-plaintext highlighter-rouge">-tb, --threads-batch N</code> | number of threads to use during batch and prompt processing (default: same as –threads) |
-@@ -32,6 +33,8 @@
-| <code class="language-plaintext highlighter-rouge">-ub, --ubatch-size N</code> | physical maximum batch size (default: 512)<br />(env: LLAMA_ARG_UBATCH) |
-| <code class="language-plaintext highlighter-rouge">--keep N</code> | number of tokens to keep from the initial prompt (default: 0, -1 = all) |
-| <code class="language-plaintext highlighter-rouge">--swa-full</code> | use full-size SWA cache (default: false)<br /><a href="https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055">(more info)</a><br />(env: LLAMA_ARG_SWA_FULL) |</li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--kv-window [auto\|N]</code></td>
-          <td>the RESIDENT WINDOW of the attention KV, in cells: ‘auto’, ‘0’ (off: fully resident), or N cells (default: 0).  The newest N cells stay in VRAM and everything older moves to pinned system RAM inside the SAME reservation – one copy, no page table, no kernel change.  LOSSLESS and model-agnostic: nothing is dropped, a spilled cell is just read over the PCIe link, and that read costs decode in proportion to the depth past the window – a window at or above the run depth costs nothing.  ‘auto’ is sized by –fit; without –fit the cache declines it and says so.  OFF by default: a placement this consequential is an opt-in.  NOT the attendance pool (which keeps a device CACHE of a host-authoritative copy) and NOT the draft window (which TRUNCATES the drafter’s cache).  LLAMA_KV_RESIDENT_CELLS is this option’s deprecated alias<br />(env: LLAMA_ARG_KV_WINDOW)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>| <code class="language-plaintext highlighter-rouge">--kv-region-pool, --kv-attendance-pool [on\|off]</code> | take the ATTENDANCE POOL for the attention KV: <bool> = on/off (default: off).  The KV's AUTHORITATIVE copy moves to a pinned host mirror and the device keeps a compact pool of indexer pages plus a page table, which the sparse QSA decode resolves through (a miss is one DMA fill, then it hits).  Only a qwen4exp trunk can take it (a uniform indexer-block geometry, one stream, device-offloaded K/V); it declines everywhere else, on an integrated GPU, and while the resident window is active -- the two are ALTERNATIVES for the same bytes (cache-and-fill vs spill-and-read), never layers.  It buys VRAM (a ~204 MiB pool instead of a 1.6-2.4 GiB KV) but costs prompt throughput on a KV that fits (~48 % of pp32K), so it is a fittability feature and OFF by default.  The pool's SIZE is derived from the model (one decode band of the indexer working set); a legacy numeric size or 'auto' is accepted for compatibility and IGNORED<br />(env: LLAMA_ARG_KV_REGION_POOL) |
-| `-fa, --flash-attn [on\|off\|auto]` | set Flash Attention use ('on', 'off', or 'auto', default: 'auto')<br />(env: LLAMA_ARG_FLASH_ATTN) |
-| `-p, --prompt PROMPT` | prompt to start generation with; for system message, use -sys |
-| `--perf, --no-perf` | whether to enable internal libllama performance timings (default: false)<br />(env: LLAMA_ARG_PERF) |
-@@ -50,23 +53,26 @@
-| `-kvo, --kv-offload, -nkvo, --no-kv-offload` | whether to enable KV cache offloading (default: enabled)<br />(env: LLAMA_ARG_KV_OFFLOAD) |
-| `--repack, -nr, --no-repack` | whether to enable weight repacking (default: enabled)<br />(env: LLAMA_ARG_REPACK) |
-| `--no-host` | bypass host buffer allowing extra buffers to be used<br />(env: LLAMA_ARG_NO_HOST) |</bool></li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--wmma-verify off\|auto\|N</code></td>
-          <td>run the dense matvecs of a speculative verify batch (N..8 columns) on the RDNA4 WMMA iu8 kernel<br />family: each weight is dequantized once for all the verified columns, so the cost is nearly flat in<br />the column count where the K-split kernel becomes instruction bound<br />default: off (the delivery’s own kernels); <code class="language-plaintext highlighter-rouge">auto</code> = the measured per-type floor (5 columns for Q4_K<br />and Q5_K, 8 for Q6_K, IQ4_XS and Q8_0), N = that floor for every type (see ENVIRONMENT.md)<br />WARNING: opt-in and width-split by design – 1 column always keeps the K-split kernel, so while this<br />is on the byte-identical greedy/verify contract does NOT hold (see GREEDY-PURITY.md)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ctk, --cache-type-k TYPE</code></td>
-          <td>KV cache data type for K<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: f16)<br />(env: LLAMA_ARG_CACHE_TYPE_K)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ctv, --cache-type-v TYPE</code></td>
-          <td>KV cache data type for V<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: f16)<br />(env: LLAMA_ARG_CACHE_TYPE_V)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-np, --parallel N</code></td>
-          <td>number of parallel sequences to decode (default: 1)<br />(env: LLAMA_ARG_N_PARALLEL)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--rpc SERVERS</code></td>
-          <td>comma-separated list of RPC servers (host:port)<br />(env: LLAMA_ARG_RPC)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-lm, --load-mode MODE</code></td>
-          <td>model loading mode (default: auto)<br />- auto: mmap, unless a device does not support it<br />- none: no special loading mode<br />- mmap: memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock)<br />- mlock: force system to keep model in RAM rather than swapping or compressing<br />- mmap+mlock: mmap + force system to keep model in RAM rather than swapping or compressing<br />- dio: use DirectIO if available<br /><br />(env: LLAMA_ARG_LOAD_MODE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-lzm, --lazy-mode MODE</code></td>
-          <td>on-demand reading of certain tensors, for example per-layer embeddings (default: auto)<br />- on: read the rows of such tensors from disk on demand instead of keeping them resident (requires mmap)<br />- auto: on, but only for tensors larger than 4 GiB<br />- off: always keep them resident<br />(env: LLAMA_ARG_LAZY_MODE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-lm, --load-mode MODE</code></td>
-          <td>model loading mode (default: auto)<br />- auto: mmap, unless a device does not support it<br />- none: no special loading mode<br />- mmap: memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock)<br />- mlock: force system to keep model in RAM rather than swapping or compressing<br />- mmap+mlock: mmap + force system to keep model in RAM rather than swapping or compressing<br />  (mlock is a RESIDENCY request for the tensors the CPU reads – a CPU-only or partly CPU-offloaded<br />  model – and for the load itself; it is not a read transport.  A fully offloaded model has nothing<br />  left to keep resident, and host-resident MoE experts (–n-cpu-moe/-lme) are pinned by the expert<br />  tier whatever this flag says, because an RDNA GPU has no XNACK)<br />- dio: use DirectIO if available<br />- buffered: mmap the model, but read host weights with buffered reads (a <code class="language-plaintext highlighter-rouge">pread</code> through the page<br />  cache) instead of faulting them out of the mapping<br /><br />(env: LLAMA_ARG_LOAD_MODE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--host-experts MODE</code></td>
-          <td>how to back host-resident MoE expert weights (–n-cpu-moe/–cpu-moe) (default: pinned)<br />- pinned / auto: the device’s pinned host buffer (ROCm_Host) - the only host master a no-XNACK GPU can read in place<br />- pool: NO full pinned master - the weights stay in the read-only model mapping and every GPU read goes<br />        through a bounded pinned host pool (MOE_HOST_POOL_MIB/FRAC, default MOE_HOST_POOL_FRAC=80% of<br />        the host expert bytes, capped by MOE_HOST_POOL_RAM_PCT of MemAvailable).<br />        Bounds the non-swappable footprint to the pool (the rest is reclaimable page cache) so a host<br />        expert set larger than RAM can stream from disk; costs some prefill bandwidth.<br />- mmap: removed on RDNA (a pageable host master faults; issue #116)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-lme, --limit-host-experts auto\|mirror\|N</code></td>
-          <td>cap the NON-SWAPPABLE memory spent on MoE experts that are not in VRAM (default: auto)<br />On a discrete GPU (host-resident experts, –n-cpu-moe/-ncmoe):<br />- auto: pin the whole host expert set when it fits MOE_HOST_LIMIT_FRAC (default 80%) of the available<br />        memory; otherwise no pinned master – the experts stay in the read-only model mapping and the<br />        bounded pinned pool (MOE_HOST_POOL_MIB/MOE_HOST_POOL_FRAC) serves the reads.  It is decided at<br />        load, before any tensor is placed, and logged once.<br />- N:    pin N GiB of host experts, spent on WHOLE tensors in descending hotness order (the persisted<br />        expert heat map ranks them, so the bytes that are actually read are the ones that are pinned).<br />        The rest stays in the model mapping.  An explicit N is honoured EXACTLY: the pool’s<br />        MOE_HOST_POOL_RAM_PCT ceiling scales only a DERIVED budget, never a number you typed.<br />        N is refused only at or above 100% of the memory currently available (that memory cannot be<br />        swapped out); between 85% and 100% it is accepted with a warning, and if headroom runs out the<br />        pool’s prewarm stops placing and the rest grows on demand.<br />- mirror: the WHOLE host expert set, explicitly – a covering pool, every expert resident (h=1.0000).<br />        This is what <code class="language-plaintext highlighter-rouge">auto</code> resolves to on a box with memory to spare, but stated as a request instead of<br />        inferred: neither MOE_HOST_LIMIT_FRAC nor MOE_HOST_POOL_RAM_PCT may scale it, and it is not<br />        refused for exceeding the memory available – an explicit mirror that does not fit is the<br />        operator’s call, not something to second-guess.<br />On an integrated GPU (APU, one shared host/device memory pool) this is the SIZE OF THE REGISTERED GTT<br />EXPERT STORE: a registered, huge-page region of host memory that the GPU reads in place, sliced into<br />per-(tensor, expert) slots.  No -ncmoe is needed (host-expert offload is refused there), and the same<br />budget and the same heat ranking apply – N GiB spent on the hottest expert tables, the rest stays<br />on its layer’s device buffer:<br />- auto: the whole expert set when it fits MOE_HOST_LIMIT_FRAC of MemAvailable (then nothing is ever<br />        evicted), otherwise that ceiling as a bounded hot subset.<br />- N:    exactly N GiB of registered GTT store (capped at the set).  N is refused only at or above 100%<br />        of the memory currently available, for the same reason as above.<br />- mirror: the whole expert set, explicitly (the physical lock/budget ceilings still apply to the<br />        registered region, because it must be lockable to be a reservation).<br />The store must be LOCKED to be a reservation: a registered-but-unlocked region is reclaimable under<br />memory pressure (pages swapped, huge pages split, the next read 12-37x slower – measured).  So the<br />extent is clamped to RLIMIT_MEMLOCK (<code class="language-plaintext highlighter-rouge">ulimit -l</code>), and a model that only fits because of the store is<br />REFUSED when it cannot be locked at all, rather than silently degrading.  <code class="language-plaintext highlighter-rouge">-lme auto</code> sizes to whatever<br />the limit allows.  MOE_EXPERT_GTT=0 disables the store on an APU; MOE_EXPERT_GTT_MLOCK=0 leaves it<br />unlocked (diagnostic: reclaimable by design).  (–host-experts pinned|pool are deprecated shorthands<br />for the same budget.)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-lzm, --lazy-mode MODE</code></td>
-          <td>on-demand reading of certain tensors, for example per-layer embeddings (default: auto)<br />- on: read the rows of such tensors from disk on demand instead of keeping them resident (requires mmap)<br />- auto: on, but only for tensors larger than 4 GiB; the optional managed host-arena<br />        PLE reader is enabled with LLAMA_LAZY_BUF_MB=<MiB><br />- off: always keep them resident, even with a mapped load (--load-mode mmap):<br />       the tensors are read into host RAM instead of being served from the mapping<br />- mlock: on, and every row of such a tensor is also pulled into the page cache and<br />         pinned there (mlock) at load, so it can never be reclaimed; the pages are read<br />         from the mapping on demand exactly as in on, and the pin is released when the<br />         process exits (the pages then go back to being ordinary reclaimable cache)<br />- mlockr: mlock, but the pin is released as soon as loading is done (munlock, nothing is<br />          dropped): the tables are populated and stay hot in the page cache, and are<br />          reclaimable again.  Prefer this over mlock when something else also wants the<br />          RAM during the run -- an auto-sized expert arena, for one, where an unevictable<br />          multi-GiB table leaves the model mapping as the only memory the kernel can take<br />          back, so host-expert misses intermittently come from disk<br />(env: LLAMA_ARG_LAZY_MODE)</MiB></td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--numa TYPE</code></td>
-          <td>attempt optimizations that help on some NUMA systems<br />- distribute: spread execution evenly over all nodes<br />- isolate: only spawn threads on CPUs on the node that execution started on<br />- numactl: use the CPU map provided by numactl<br />if run without this previously, it is recommended to drop the system page cache before using this<br />see https://github.com/ggml-org/llama.cpp/issues/1437<br />(env: LLAMA_ARG_NUMA)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-dev, --device &lt;dev1,dev2,..&gt;</code></td>
-          <td>comma-separated list of devices to use for offloading (none = don’t offload)<br />use –list-devices to see a list of available devices<br />(env: LLAMA_ARG_DEVICE)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--list-devices</code></td>
-          <td>print list of available devices and exit</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ot, --override-tensor &lt;tensor name pattern&gt;=&lt;buffer type&gt;,...</code></td>
-          <td>override tensor buffer type<br />(env: LLAMA_ARG_OVERRIDE_TENSOR)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-cmoe, --cpu-moe</code></td>
-          <td>keep all Mixture of Experts (MoE) weights in the CPU<br />(env: LLAMA_ARG_CPU_MOE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ncmoe, --n-cpu-moe N</code></td>
-          <td>keep the Mixture of Experts (MoE) weights of the first N layers in the CPU<br />(env: LLAMA_ARG_N_CPU_MOE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ncmoe, --n-cpu-moe N</code></td>
-          <td>keep the Mixture of Experts (MoE) weights of the LAST N trunk layers in the CPU (set<br />LLAMA_HOST_EXPERTS_FROM_END=0 to restore the historical first-N placement)<br />(env: LLAMA_ARG_N_CPU_MOE)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--moe-cache-mib N</code></td>
-          <td>GPU cache size in MiB for the MoE experts kept in the CPU. with multiple GPUs, it is split among them like the layers (–tensor-split) (default: 0, disabled)<br />(env: LLAMA_ARG_MOE_CACHE_MIB)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--moe-cache-cpu-share F</code></td>
-          <td>share of the MoE cache misses that the CPU computes from the host experts instead of uploading them to the GPU once the cache is full, from 0 to 1 (default: 0.00)<br />(env: LLAMA_ARG_MOE_CACHE_CPU_SHARE)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ncffn, --n-cpu-ffn N</code></td>
-          <td>keep the dense FFN weights of the first N layers in the CPU<br />(dense models; for MoE expert weights use –n-cpu-moe)<br />(env: LLAMA_ARG_N_CPU_FFN)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ngl, --gpu-layers, --n-gpu-layers N</code></td>
-          <td>max. number of layers to store in VRAM, either an exact number, ‘auto’, or ‘all’ (default: auto)<br />(env: LLAMA_ARG_N_GPU_LAYERS)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-sm, --split-mode {none,layer,row,tensor}</code></td>
-          <td>how to split the model across multiple GPUs, one of:<br />- none: use one GPU only<br />- layer (default): split layers and KV across GPUs (pipelined)<br />- row: split weight across GPUs by rows (parallelized)<br />- tensor: split weights and KV across GPUs (parallelized, EXPERIMENTAL)<br />(env: LLAMA_ARG_SPLIT_MODE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>| <code class="language-plaintext highlighter-rouge">-sm, --split-mode {none,layer,row,tensor,relaxed-tensor}</code> | how to split the model across multiple GPUs, one of:<br />- none: use one GPU only<br />- layer (default): split layers and KV across GPUs (pipelined)<br />- row: split weight across GPUs by rows (parallelized)<br />- tensor: split weights and KV across GPUs (parallelized, EXPERIMENTAL)<br />- relaxed-tensor: tensor split that also admits a replicated tensor whose values differ per GPU<br />  (a per-device scalar, undone per GPU before the reduction). Not bit-identical to a single GPU<br />  on backends whose src1 rescale is non-linear; needed for the MoE amax arches (flint, mellum,<br />  mistral4), which plain tensor split refuses<br />(env: LLAMA_ARG_SPLIT_MODE) |
-| <code class="language-plaintext highlighter-rouge">-ts, --tensor-split N0,N1,N2,...</code> | fraction of the model to offload to each GPU, comma-separated list of proportions, e.g. 3,1<br />(env: LLAMA_ARG_TENSOR_SPLIT) |
-| <code class="language-plaintext highlighter-rouge">-mg, --main-gpu INDEX</code> | the GPU to use for the model (with split-mode = none), or for intermediate results and KV (with split-mode = row) (default: 0)<br />(env: LLAMA_ARG_MAIN_GPU) |
-| <code class="language-plaintext highlighter-rouge">-fit, --fit [on\|off]</code> | whether to adjust unset arguments to fit in device memory (‘on’ or ‘off’, default: ‘on’)<br />(env: LLAMA_ARG_FIT) |
-@@ -96,8 +102,8 @@
-| <code class="language-plaintext highlighter-rouge">-lv, --verbosity, --log-verbosity N</code> | Set the verbosity threshold. Messages with a higher verbosity will be ignored. Values:<br /> - 0: generic output<br /> - 1: error<br /> - 2: warning<br /> - 3: info<br /> - 4: trace (more info)<br /> - 5: debug<br />(default: 3)<br /><br />(env: LLAMA_ARG_LOG_VERBOSITY) |
-| <code class="language-plaintext highlighter-rouge">--log-prefix, --no-log-prefix</code> | Enable prefix in log messages<br />(env: LLAMA_ARG_LOG_PREFIX) |
-| <code class="language-plaintext highlighter-rouge">--log-timestamps, --no-log-timestamps</code> | Enable timestamps in log messages<br />(env: LLAMA_ARG_LOG_TIMESTAMPS) |</li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-type-k, -ctkd, --cache-type-k-draft TYPE</code></td>
-          <td>KV cache data type for K for the draft model<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: f16)<br />(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_K)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-type-v, -ctvd, --cache-type-v-draft TYPE</code></td>
-          <td>KV cache data type for V for the draft model<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: f16)<br />(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_V)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-type-k, -ctkd, --cache-type-k-draft TYPE</code></td>
-          <td>KV cache data type for K for the draft model<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: follows the main model’s –cache-type-k, so lowering the main KV type for VRAM takes the draft with it; set this to pin the draft’s own type)<br />(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_K)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-type-v, -ctvd, --cache-type-v-draft TYPE</code></td>
-          <td>KV cache data type for V for the draft model<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: follows the main model’s –cache-type-v, so lowering the main KV type for VRAM takes the draft with it; set this to pin the draft’s own type)<br />(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_V)</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <h3 id="sampling-params">Sampling params</h3>
-    <p>@@ -198,10 +204,14 @@
-| <code class="language-plaintext highlighter-rouge">--spec-draft-poll-batch, --poll-batch-draft &lt;0\|1&gt;</code> | Use polling to wait for draft model work (default: –poll-draft) |
-| <code class="language-plaintext highlighter-rouge">--spec-draft-override-tensor, -otd, --override-tensor-draft &lt;tensor name pattern&gt;=&lt;buffer type&gt;,...</code> | override tensor buffer type for draft model |
-| <code class="language-plaintext highlighter-rouge">--spec-draft-cpu-moe, -cmoed, --cpu-moe-draft</code> | keep all Mixture of Experts (MoE) weights in the CPU for the draft model<br />(env: LLAMA_ARG_SPEC_DRAFT_CPU_MOE) |</p>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-n-cpu-moe, --spec-draft-ncmoe, -ncmoed, --n-cpu-moe-draft N</code></td>
-          <td>keep the Mixture of Experts (MoE) weights of the first N layers in the CPU for the draft model<br />(env: LLAMA_ARG_SPEC_DRAFT_N_CPU_MOE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-n-max N</code></td>
-          <td>number of tokens to draft for speculative decoding (default: 3)<br />(env: LLAMA_ARG_SPEC_DRAFT_N_MAX)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-n-cpu-moe, --spec-draft-ncmoe, -ncmoed, --n-cpu-moe-draft N</code></td>
-          <td>keep the Mixture of Experts (MoE) weights of the LAST N trunk layers in the CPU for the draft model<br />(env: LLAMA_ARG_SPEC_DRAFT_N_CPU_MOE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-n-max N</code></td>
-          <td>number of tokens to draft for speculative decoding (default: 3, max: 15)<br />(env: LLAMA_ARG_SPEC_DRAFT_N_MAX)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-mtp-vocab N</code></td>
-          <td>MTP: compute draft logits over token ids &lt; N plus control tokens only; verification is unchanged (0 = full vocabulary, default: 0)<br />(env: LLAMA_ARG_SPEC_DRAFT_MTP_VOCAB)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-n-min N</code></td>
-          <td>minimum number of draft tokens to use for speculative decoding (default: 0)<br />(env: LLAMA_ARG_SPEC_DRAFT_N_MIN)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-n-ubatch N</code></td>
-          <td>physical maximum batch size of the draft context, use a smaller value to spare VRAM (default: 0 - same as –n-ubatch)<br />(env: LLAMA_ARG_SPEC_DRAFT_N_UBATCH)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-kv-window [auto\|N]</code></td>
-          <td>MTP only: the draft context’s own KV window, in cells per sequence – ‘auto’, ‘0’ (a full <code class="language-plaintext highlighter-rouge">-c</code> draft cache, the DEFAULT), or N cells (default: 0).  The draft context carries a KV of its own, sized <code class="language-plaintext highlighter-rouge">-c</code> (one draft layer: 256 MiB of a 27B at <code class="language-plaintext highlighter-rouge">-c 65536</code>, 1 GiB at <code class="language-plaintext highlighter-rouge">-c 262144</code>), although the drafter only reads its recent prefix; a window makes it a ring instead.  This is an APPROXIMATION the target verifies: a truncated draft is a slower run, never a wrong answer.  ‘auto’ is THE CAP OR NOTHING – 65536 cells, or no window at all when 65536 would not leave a batch of room below every sequence’s own context.  OFF by default since r247: a window the request outgrows costs draft acceptance AND a per-step cost past the ring wrap (measured -9.7 % of MTP decode on a tensor split at 105k tokens; benchmarks/mtp-draft-window-depth.md), so ‘auto’ and N are a conscious opt-in.  Formerly the LLAMA_SPEC_DRAFT_WINDOW env var<br />(env: LLAMA_ARG_SPEC_DRAFT_KV_WINDOW)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-n-min-adaptive N</code></td>
-          <td>minimum adaptive MTP draft depth; the depth never drops below it (the default cold start is three steps below –spec-draft-n-max, bounded by this floor) (default: 3)<br />(env: LLAMA_ARG_SPEC_DRAFT_N_MIN_ADAPTIVE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>| <code class="language-plaintext highlighter-rouge">--spec-draft-n-start N</code> | initial adaptive MTP draft depth: the first verify round of each generation starts here instead of the default cold start.  Clamped to [–spec-draft-n-min-adaptive, –spec-draft-n-max].  Use it to start deeper when the workload settles high (e.g. verbatim recall) or shallower for a short generation at a deep context, where a wide verify batch costs more.  Unset: three steps below the ceiling, bounded by the floor.<br />(env: LLAMA_ARG_SPEC_DRAFT_N_START) |
-| <code class="language-plaintext highlighter-rouge">--spec-synth-len L</code> | target mean synthetic acceptance length, including the target token (benchmarking only)<br />(env: LLAMA_ARG_SPEC_SYNTH_LEN) |
-| <code class="language-plaintext highlighter-rouge">--spec-synth-rates P0,P1,...</code> | comma-separated unconditional per-position synthetic acceptance probabilities (benchmarking only)<br />(env: LLAMA_ARG_SPEC_SYNTH_RATES) |
-| <code class="language-plaintext highlighter-rouge">--spec-draft-p-split, --draft-p-split P</code> | speculative decoding split probability (default: 0.10)<br />(env: LLAMA_ARG_SPEC_DRAFT_P_SPLIT) |
-@@ -211,7 +221,7 @@
-| <code class="language-plaintext highlighter-rouge">--spec-draft-device, -devd, --device-draft &lt;dev1,dev2,..&gt;</code> | comma-separated list of devices to use for offloading the draft model (none = don’t offload, default: follows –device)<br />use –list-devices to see a list of available devices |
-| <code class="language-plaintext highlighter-rouge">--spec-draft-ngl, -ngld, --gpu-layers-draft, --n-gpu-layers-draft N</code> | max. number of draft model layers to store in VRAM, either an exact number, ‘auto’, or ‘all’ (default: auto)<br />(env: LLAMA_ARG_N_GPU_LAYERS_DRAFT) |
-| <code class="language-plaintext highlighter-rouge">--spec-draft-model, -md, --model-draft FNAME</code> | draft model for speculative decoding (default: unused)<br />(env: LLAMA_ARG_SPEC_DRAFT_MODEL) |</li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-type none,draft-simple,draft-eagle3,draft-mtp,draft-dflash,draft-dspark,draft-dflash2,draft-lilicorr,ngram-simple,ngram-map-k,ngram-map-k4v,ngram-mod,ngram-cache</code></td>
-          <td>comma-separated list of types of speculative decoding to use (default: none)<br /><br />(env: LLAMA_ARG_SPEC_TYPE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>| <code class="language-plaintext highlighter-rouge">--spec-type none,draft-simple,draft-eagle3,draft-mtp,draft-mtp-adaptive,draft-dflash,draft-dspark,draft-dflash2,draft-lilicorr,ngram-simple,ngram-map-k,ngram-map-k4v,ngram-mod,ngram-cache</code> | comma-separated list of types of speculative decoding to use (default: none)<br /><br />(env: LLAMA_ARG_SPEC_TYPE) |
-| <code class="language-plaintext highlighter-rouge">--spec-ngram-mod-n-min N</code> | minimum number of ngram tokens to use for ngram-based speculative decoding (default: 48) |
-| <code class="language-plaintext highlighter-rouge">--spec-ngram-mod-n-max N</code> | maximum number of ngram tokens to use for ngram-based speculative decoding (default: 64) |
-| <code class="language-plaintext highlighter-rouge">--spec-ngram-mod-n-match N</code> | ngram-mod lookup length (default: 24) |
-diff –git a/tools/completion/README.md b/tools/completion/README.md
+</span><span class="gd">--- a/tools/cli/README.md
+</span><span class="gi">+++ b/tools/cli/README.md
+</span><span class="p">@@ -13,6 +13,7 @@</span>
+ | `-h, --help, --usage` | print usage and exit |
+ | `--version` | show version and build info |
+ | `-cl, --cache-list` | show list of models in cache |
+<span class="gi">+| `-of, --optional-features TAG[,TAG...]` | enable OPT-IN delivery features by tag, comma-separated (default: none).  A tag names a feature that is OFF by default and has no first-class option yet; it sets the switch the feature already reads, so the documented environment variable keeps working on its own.  Every tag ENABLES -- there is no 'off' form, drop the tag, and a tag wins over a switch given at the same time.  Run with 'list' to print the tags and what each one does&lt;br/&gt;(env: LLAMA_ARG_OPTIONAL_FEATURES) |
+</span> | `--completion-bash` | print source-able bash completion script for llama.cpp |
+ | `-t, --threads N` | number of CPU threads to use during generation (default: -1)&lt;br/&gt;(env: LLAMA_ARG_THREADS) |
+ | `-tb, --threads-batch N` | number of threads to use during batch and prompt processing (default: same as --threads) |
+<span class="p">@@ -32,6 +33,8 @@</span>
+ | `-ub, --ubatch-size N` | physical maximum batch size (default: 512)&lt;br/&gt;(env: LLAMA_ARG_UBATCH) |
+ | `--keep N` | number of tokens to keep from the initial prompt (default: 0, -1 = all) |
+ | `--swa-full` | use full-size SWA cache (default: false)&lt;br/&gt;[(more info)](https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)&lt;br/&gt;(env: LLAMA_ARG_SWA_FULL) |
+<span class="gi">+| `--kv-window [auto\|N]` | the RESIDENT WINDOW of the attention KV, in cells: 'auto', '0' (off: fully resident), or N cells (default: 0).  The newest N cells stay in VRAM and everything older moves to pinned system RAM inside the SAME reservation -- one copy, no page table, no kernel change.  LOSSLESS and model-agnostic: nothing is dropped, a spilled cell is just read over the PCIe link, and that read costs decode in proportion to the depth past the window -- a window at or above the run depth costs nothing.  'auto' is sized by --fit; without --fit the cache declines it and says so.  OFF by default: a placement this consequential is an opt-in.  NOT the attendance pool (which keeps a device CACHE of a host-authoritative copy) and NOT the draft window (which TRUNCATES the drafter's cache).  LLAMA_KV_RESIDENT_CELLS is this option's deprecated alias&lt;br/&gt;(env: LLAMA_ARG_KV_WINDOW) |
++| `--kv-region-pool, --kv-attendance-pool [on\|off]` | take the ATTENDANCE POOL for the attention KV: &lt;bool&gt; = on/off (default: off).  The KV's AUTHORITATIVE copy moves to a pinned host mirror and the device keeps a compact pool of indexer pages plus a page table, which the sparse QSA decode resolves through (a miss is one DMA fill, then it hits).  Only a qwen4exp trunk can take it (a uniform indexer-block geometry, one stream, device-offloaded K/V); it declines everywhere else, on an integrated GPU, and while the resident window is active -- the two are ALTERNATIVES for the same bytes (cache-and-fill vs spill-and-read), never layers.  It buys VRAM (a ~204 MiB pool instead of a 1.6-2.4 GiB KV) but costs prompt throughput on a KV that fits (~48 % of pp32K), so it is a fittability feature and OFF by default.  The pool's SIZE is derived from the model (one decode band of the indexer working set); a legacy numeric size or 'auto' is accepted for compatibility and IGNORED&lt;br/&gt;(env: LLAMA_ARG_KV_REGION_POOL) |
+</span> | `-fa, --flash-attn [on\|off\|auto]` | set Flash Attention use ('on', 'off', or 'auto', default: 'auto')&lt;br/&gt;(env: LLAMA_ARG_FLASH_ATTN) |
+ | `-p, --prompt PROMPT` | prompt to start generation with; for system message, use -sys |
+ | `--perf, --no-perf` | whether to enable internal libllama performance timings (default: false)&lt;br/&gt;(env: LLAMA_ARG_PERF) |
+<span class="p">@@ -50,23 +53,26 @@</span>
+ | `-kvo, --kv-offload, -nkvo, --no-kv-offload` | whether to enable KV cache offloading (default: enabled)&lt;br/&gt;(env: LLAMA_ARG_KV_OFFLOAD) |
+ | `--repack, -nr, --no-repack` | whether to enable weight repacking (default: enabled)&lt;br/&gt;(env: LLAMA_ARG_REPACK) |
+ | `--no-host` | bypass host buffer allowing extra buffers to be used&lt;br/&gt;(env: LLAMA_ARG_NO_HOST) |
+<span class="gi">+| `--wmma-verify off\|auto\|N` | run the dense matvecs of a speculative verify batch (N..8 columns) on the RDNA4 WMMA iu8 kernel&lt;br/&gt;family: each weight is dequantized once for all the verified columns, so the cost is nearly flat in&lt;br/&gt;the column count where the K-split kernel becomes instruction bound&lt;br/&gt;default: off (the delivery's own kernels); `auto` = the measured per-type floor (5 columns for Q4_K&lt;br/&gt;and Q5_K, 8 for Q6_K, IQ4_XS and Q8_0), N = that floor for every type (see ENVIRONMENT.md)&lt;br/&gt;WARNING: opt-in and width-split by design -- 1 column always keeps the K-split kernel, so while this&lt;br/&gt;is on the byte-identical greedy/verify contract does NOT hold (see GREEDY-PURITY.md) |
+</span> | `-ctk, --cache-type-k TYPE` | KV cache data type for K&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: f16)&lt;br/&gt;(env: LLAMA_ARG_CACHE_TYPE_K) |
+ | `-ctv, --cache-type-v TYPE` | KV cache data type for V&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: f16)&lt;br/&gt;(env: LLAMA_ARG_CACHE_TYPE_V) |
+ | `-np, --parallel N` | number of parallel sequences to decode (default: 1)&lt;br/&gt;(env: LLAMA_ARG_N_PARALLEL) |
+ | `--rpc SERVERS` | comma-separated list of RPC servers (host:port)&lt;br/&gt;(env: LLAMA_ARG_RPC) |
+<span class="gd">-| `-lm, --load-mode MODE` | model loading mode (default: auto)&lt;br/&gt;- auto: mmap, unless a device does not support it&lt;br/&gt;- none: no special loading mode&lt;br/&gt;- mmap: memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock)&lt;br/&gt;- mlock: force system to keep model in RAM rather than swapping or compressing&lt;br/&gt;- mmap+mlock: mmap + force system to keep model in RAM rather than swapping or compressing&lt;br/&gt;- dio: use DirectIO if available&lt;br/&gt;&lt;br/&gt;(env: LLAMA_ARG_LOAD_MODE) |
+-| `-lzm, --lazy-mode MODE` | on-demand reading of certain tensors, for example per-layer embeddings (default: auto)&lt;br/&gt;- on: read the rows of such tensors from disk on demand instead of keeping them resident (requires mmap)&lt;br/&gt;- auto: on, but only for tensors larger than 4 GiB&lt;br/&gt;- off: always keep them resident&lt;br/&gt;(env: LLAMA_ARG_LAZY_MODE) |
+</span><span class="gi">+| `-lm, --load-mode MODE` | model loading mode (default: auto)&lt;br/&gt;- auto: mmap, unless a device does not support it&lt;br/&gt;- none: no special loading mode&lt;br/&gt;- mmap: memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock)&lt;br/&gt;- mlock: force system to keep model in RAM rather than swapping or compressing&lt;br/&gt;- mmap+mlock: mmap + force system to keep model in RAM rather than swapping or compressing&lt;br/&gt;  (mlock is a RESIDENCY request for the tensors the CPU reads -- a CPU-only or partly CPU-offloaded&lt;br/&gt;  model -- and for the load itself; it is not a read transport.  A fully offloaded model has nothing&lt;br/&gt;  left to keep resident, and host-resident MoE experts (--n-cpu-moe/-lme) are pinned by the expert&lt;br/&gt;  tier whatever this flag says, because an RDNA GPU has no XNACK)&lt;br/&gt;- dio: use DirectIO if available&lt;br/&gt;- buffered: mmap the model, but read host weights with buffered reads (a `pread` through the page&lt;br/&gt;  cache) instead of faulting them out of the mapping&lt;br/&gt;&lt;br/&gt;(env: LLAMA_ARG_LOAD_MODE) |
++| `--host-experts MODE` | how to back host-resident MoE expert weights (--n-cpu-moe/--cpu-moe) (default: pinned)&lt;br/&gt;- pinned / auto: the device's pinned host buffer (ROCm_Host) - the only host master a no-XNACK GPU can read in place&lt;br/&gt;- pool: NO full pinned master - the weights stay in the read-only model mapping and every GPU read goes&lt;br/&gt;        through a bounded pinned host pool (MOE_HOST_POOL_MIB/FRAC, default MOE_HOST_POOL_FRAC=80% of&lt;br/&gt;        the host expert bytes, capped by MOE_HOST_POOL_RAM_PCT of MemAvailable).&lt;br/&gt;        Bounds the non-swappable footprint to the pool (the rest is reclaimable page cache) so a host&lt;br/&gt;        expert set larger than RAM can stream from disk; costs some prefill bandwidth.&lt;br/&gt;- mmap: removed on RDNA (a pageable host master faults; issue #116) |
++| `-lme, --limit-host-experts auto\|mirror\|N` | cap the NON-SWAPPABLE memory spent on MoE experts that are not in VRAM (default: auto)&lt;br/&gt;On a discrete GPU (host-resident experts, --n-cpu-moe/-ncmoe):&lt;br/&gt;- auto: pin the whole host expert set when it fits MOE_HOST_LIMIT_FRAC (default 80%) of the available&lt;br/&gt;        memory; otherwise no pinned master -- the experts stay in the read-only model mapping and the&lt;br/&gt;        bounded pinned pool (MOE_HOST_POOL_MIB/MOE_HOST_POOL_FRAC) serves the reads.  It is decided at&lt;br/&gt;        load, before any tensor is placed, and logged once.&lt;br/&gt;- N:    pin N GiB of host experts, spent on WHOLE tensors in descending hotness order (the persisted&lt;br/&gt;        expert heat map ranks them, so the bytes that are actually read are the ones that are pinned).&lt;br/&gt;        The rest stays in the model mapping.  An explicit N is honoured EXACTLY: the pool's&lt;br/&gt;        MOE_HOST_POOL_RAM_PCT ceiling scales only a DERIVED budget, never a number you typed.&lt;br/&gt;        N is refused only at or above 100% of the memory currently available (that memory cannot be&lt;br/&gt;        swapped out); between 85% and 100% it is accepted with a warning, and if headroom runs out the&lt;br/&gt;        pool's prewarm stops placing and the rest grows on demand.&lt;br/&gt;- mirror: the WHOLE host expert set, explicitly -- a covering pool, every expert resident (h=1.0000).&lt;br/&gt;        This is what `auto` resolves to on a box with memory to spare, but stated as a request instead of&lt;br/&gt;        inferred: neither MOE_HOST_LIMIT_FRAC nor MOE_HOST_POOL_RAM_PCT may scale it, and it is not&lt;br/&gt;        refused for exceeding the memory available -- an explicit mirror that does not fit is the&lt;br/&gt;        operator's call, not something to second-guess.&lt;br/&gt;On an integrated GPU (APU, one shared host/device memory pool) this is the SIZE OF THE REGISTERED GTT&lt;br/&gt;EXPERT STORE: a registered, huge-page region of host memory that the GPU reads in place, sliced into&lt;br/&gt;per-(tensor, expert) slots.  No -ncmoe is needed (host-expert offload is refused there), and the same&lt;br/&gt;budget and the same heat ranking apply -- N GiB spent on the hottest expert tables, the rest stays&lt;br/&gt;on its layer's device buffer:&lt;br/&gt;- auto: the whole expert set when it fits MOE_HOST_LIMIT_FRAC of MemAvailable (then nothing is ever&lt;br/&gt;        evicted), otherwise that ceiling as a bounded hot subset.&lt;br/&gt;- N:    exactly N GiB of registered GTT store (capped at the set).  N is refused only at or above 100%&lt;br/&gt;        of the memory currently available, for the same reason as above.&lt;br/&gt;- mirror: the whole expert set, explicitly (the physical lock/budget ceilings still apply to the&lt;br/&gt;        registered region, because it must be lockable to be a reservation).&lt;br/&gt;The store must be LOCKED to be a reservation: a registered-but-unlocked region is reclaimable under&lt;br/&gt;memory pressure (pages swapped, huge pages split, the next read 12-37x slower -- measured).  So the&lt;br/&gt;extent is clamped to RLIMIT_MEMLOCK (`ulimit -l`), and a model that only fits because of the store is&lt;br/&gt;REFUSED when it cannot be locked at all, rather than silently degrading.  `-lme auto` sizes to whatever&lt;br/&gt;the limit allows.  MOE_EXPERT_GTT=0 disables the store on an APU; MOE_EXPERT_GTT_MLOCK=0 leaves it&lt;br/&gt;unlocked (diagnostic: reclaimable by design).  (--host-experts pinned\|pool are deprecated shorthands&lt;br/&gt;for the same budget.) |
++| `-lzm, --lazy-mode MODE` | on-demand reading of certain tensors, for example per-layer embeddings (default: auto)&lt;br/&gt;- on: read the rows of such tensors from disk on demand instead of keeping them resident (requires mmap)&lt;br/&gt;- auto: on, but only for tensors larger than 4 GiB; the optional managed host-arena&lt;br/&gt;        PLE reader is enabled with LLAMA_LAZY_BUF_MB=&lt;MiB&gt;&lt;br/&gt;- off: always keep them resident, even with a mapped load (--load-mode mmap):&lt;br/&gt;       the tensors are read into host RAM instead of being served from the mapping&lt;br/&gt;- mlock: on, and every row of such a tensor is also pulled into the page cache and&lt;br/&gt;         pinned there (mlock) at load, so it can never be reclaimed; the pages are read&lt;br/&gt;         from the mapping on demand exactly as in on, and the pin is released when the&lt;br/&gt;         process exits (the pages then go back to being ordinary reclaimable cache)&lt;br/&gt;- mlockr: mlock, but the pin is released as soon as loading is done (munlock, nothing is&lt;br/&gt;          dropped): the tables are populated and stay hot in the page cache, and are&lt;br/&gt;          reclaimable again.  Prefer this over mlock when something else also wants the&lt;br/&gt;          RAM during the run -- an auto-sized expert arena, for one, where an unevictable&lt;br/&gt;          multi-GiB table leaves the model mapping as the only memory the kernel can take&lt;br/&gt;          back, so host-expert misses intermittently come from disk&lt;br/&gt;(env: LLAMA_ARG_LAZY_MODE) |
+</span> | `--numa TYPE` | attempt optimizations that help on some NUMA systems&lt;br/&gt;- distribute: spread execution evenly over all nodes&lt;br/&gt;- isolate: only spawn threads on CPUs on the node that execution started on&lt;br/&gt;- numactl: use the CPU map provided by numactl&lt;br/&gt;if run without this previously, it is recommended to drop the system page cache before using this&lt;br/&gt;see https://github.com/ggml-org/llama.cpp/issues/1437&lt;br/&gt;(env: LLAMA_ARG_NUMA) |
+ | `-dev, --device &lt;dev1,dev2,..&gt;` | comma-separated list of devices to use for offloading (none = don't offload)&lt;br/&gt;use --list-devices to see a list of available devices&lt;br/&gt;(env: LLAMA_ARG_DEVICE) |
+ | `--list-devices` | print list of available devices and exit |
+ | `-ot, --override-tensor &lt;tensor name pattern&gt;=&lt;buffer type&gt;,...` | override tensor buffer type&lt;br/&gt;(env: LLAMA_ARG_OVERRIDE_TENSOR) |
+ | `-cmoe, --cpu-moe` | keep all Mixture of Experts (MoE) weights in the CPU&lt;br/&gt;(env: LLAMA_ARG_CPU_MOE) |
+<span class="gd">-| `-ncmoe, --n-cpu-moe N` | keep the Mixture of Experts (MoE) weights of the first N layers in the CPU&lt;br/&gt;(env: LLAMA_ARG_N_CPU_MOE) |
+</span><span class="gi">+| `-ncmoe, --n-cpu-moe N` | keep the Mixture of Experts (MoE) weights of the LAST N trunk layers in the CPU (set&lt;br/&gt;LLAMA_HOST_EXPERTS_FROM_END=0 to restore the historical first-N placement)&lt;br/&gt;(env: LLAMA_ARG_N_CPU_MOE) |
+</span> | `--moe-cache-mib N` | GPU cache size in MiB for the MoE experts kept in the CPU. with multiple GPUs, it is split among them like the layers (--tensor-split) (default: 0, disabled)&lt;br/&gt;(env: LLAMA_ARG_MOE_CACHE_MIB) |
+ | `--moe-cache-cpu-share F` | share of the MoE cache misses that the CPU computes from the host experts instead of uploading them to the GPU once the cache is full, from 0 to 1 (default: 0.00)&lt;br/&gt;(env: LLAMA_ARG_MOE_CACHE_CPU_SHARE) |
+ | `-ncffn, --n-cpu-ffn N` | keep the dense FFN weights of the first N layers in the CPU&lt;br/&gt;(dense models; for MoE expert weights use --n-cpu-moe)&lt;br/&gt;(env: LLAMA_ARG_N_CPU_FFN) |
+ | `-ngl, --gpu-layers, --n-gpu-layers N` | max. number of layers to store in VRAM, either an exact number, 'auto', or 'all' (default: auto)&lt;br/&gt;(env: LLAMA_ARG_N_GPU_LAYERS) |
+<span class="gd">-| `-sm, --split-mode {none,layer,row,tensor}` | how to split the model across multiple GPUs, one of:&lt;br/&gt;- none: use one GPU only&lt;br/&gt;- layer (default): split layers and KV across GPUs (pipelined)&lt;br/&gt;- row: split weight across GPUs by rows (parallelized)&lt;br/&gt;- tensor: split weights and KV across GPUs (parallelized, EXPERIMENTAL)&lt;br/&gt;(env: LLAMA_ARG_SPLIT_MODE) |
+</span><span class="gi">+| `-sm, --split-mode {none,layer,row,tensor,relaxed-tensor}` | how to split the model across multiple GPUs, one of:&lt;br/&gt;- none: use one GPU only&lt;br/&gt;- layer (default): split layers and KV across GPUs (pipelined)&lt;br/&gt;- row: split weight across GPUs by rows (parallelized)&lt;br/&gt;- tensor: split weights and KV across GPUs (parallelized, EXPERIMENTAL)&lt;br/&gt;- relaxed-tensor: tensor split that also admits a replicated tensor whose values differ per GPU&lt;br/&gt;  (a per-device scalar, undone per GPU before the reduction). Not bit-identical to a single GPU&lt;br/&gt;  on backends whose src1 rescale is non-linear; needed for the MoE amax arches (flint, mellum,&lt;br/&gt;  mistral4), which plain tensor split refuses&lt;br/&gt;(env: LLAMA_ARG_SPLIT_MODE) |
+</span> | `-ts, --tensor-split N0,N1,N2,...` | fraction of the model to offload to each GPU, comma-separated list of proportions, e.g. 3,1&lt;br/&gt;(env: LLAMA_ARG_TENSOR_SPLIT) |
+ | `-mg, --main-gpu INDEX` | the GPU to use for the model (with split-mode = none), or for intermediate results and KV (with split-mode = row) (default: 0)&lt;br/&gt;(env: LLAMA_ARG_MAIN_GPU) |
+ | `-fit, --fit [on\|off]` | whether to adjust unset arguments to fit in device memory ('on' or 'off', default: 'on')&lt;br/&gt;(env: LLAMA_ARG_FIT) |
+<span class="p">@@ -96,8 +102,8 @@</span>
+ | `-lv, --verbosity, --log-verbosity N` | Set the verbosity threshold. Messages with a higher verbosity will be ignored. Values:&lt;br/&gt; - 0: generic output&lt;br/&gt; - 1: error&lt;br/&gt; - 2: warning&lt;br/&gt; - 3: info&lt;br/&gt; - 4: trace (more info)&lt;br/&gt; - 5: debug&lt;br/&gt;(default: 3)&lt;br/&gt;&lt;br/&gt;(env: LLAMA_ARG_LOG_VERBOSITY) |
+ | `--log-prefix, --no-log-prefix` | Enable prefix in log messages&lt;br/&gt;(env: LLAMA_ARG_LOG_PREFIX) |
+ | `--log-timestamps, --no-log-timestamps` | Enable timestamps in log messages&lt;br/&gt;(env: LLAMA_ARG_LOG_TIMESTAMPS) |
+<span class="gd">-| `--spec-draft-type-k, -ctkd, --cache-type-k-draft TYPE` | KV cache data type for K for the draft model&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: f16)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_K) |
+-| `--spec-draft-type-v, -ctvd, --cache-type-v-draft TYPE` | KV cache data type for V for the draft model&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: f16)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_V) |
+</span><span class="gi">+| `--spec-draft-type-k, -ctkd, --cache-type-k-draft TYPE` | KV cache data type for K for the draft model&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: follows the main model's --cache-type-k, so lowering the main KV type for VRAM takes the draft with it; set this to pin the draft's own type)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_K) |
++| `--spec-draft-type-v, -ctvd, --cache-type-v-draft TYPE` | KV cache data type for V for the draft model&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: follows the main model's --cache-type-v, so lowering the main KV type for VRAM takes the draft with it; set this to pin the draft's own type)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_V) |
+</span> 
+ 
+ ### Sampling params
+<span class="p">@@ -198,10 +204,14 @@</span>
+ | `--spec-draft-poll-batch, --poll-batch-draft &lt;0\|1&gt;` | Use polling to wait for draft model work (default: --poll-draft) |
+ | `--spec-draft-override-tensor, -otd, --override-tensor-draft &lt;tensor name pattern&gt;=&lt;buffer type&gt;,...` | override tensor buffer type for draft model |
+ | `--spec-draft-cpu-moe, -cmoed, --cpu-moe-draft` | keep all Mixture of Experts (MoE) weights in the CPU for the draft model&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_CPU_MOE) |
+<span class="gd">-| `--spec-draft-n-cpu-moe, --spec-draft-ncmoe, -ncmoed, --n-cpu-moe-draft N` | keep the Mixture of Experts (MoE) weights of the first N layers in the CPU for the draft model&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_N_CPU_MOE) |
+-| `--spec-draft-n-max N` | number of tokens to draft for speculative decoding (default: 3)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_N_MAX) |
+</span><span class="gi">+| `--spec-draft-n-cpu-moe, --spec-draft-ncmoe, -ncmoed, --n-cpu-moe-draft N` | keep the Mixture of Experts (MoE) weights of the LAST N trunk layers in the CPU for the draft model&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_N_CPU_MOE) |
++| `--spec-draft-n-max N` | number of tokens to draft for speculative decoding (default: 3, max: 15)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_N_MAX) |
++| `--spec-draft-mtp-vocab N` | MTP: compute draft logits over token ids &lt; N plus control tokens only; verification is unchanged (0 = full vocabulary, default: 0)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_MTP_VOCAB) |
+</span> | `--spec-draft-n-min N` | minimum number of draft tokens to use for speculative decoding (default: 0)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_N_MIN) |
+ | `--spec-draft-n-ubatch N` | physical maximum batch size of the draft context, use a smaller value to spare VRAM (default: 0 - same as --n-ubatch)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_N_UBATCH) |
+<span class="gi">+| `--spec-draft-kv-window [auto\|N]` | MTP only: the draft context's own KV window, in cells per sequence -- 'auto', '0' (a full `-c` draft cache, the DEFAULT), or N cells (default: 0).  The draft context carries a KV of its own, sized `-c` (one draft layer: 256 MiB of a 27B at `-c 65536`, 1 GiB at `-c 262144`), although the drafter only reads its recent prefix; a window makes it a ring instead.  This is an APPROXIMATION the target verifies: a truncated draft is a slower run, never a wrong answer.  'auto' is THE CAP OR NOTHING -- 65536 cells, or no window at all when 65536 would not leave a batch of room below every sequence's own context.  OFF by default since r247: a window the request outgrows costs draft acceptance AND a per-step cost past the ring wrap (measured -9.7 % of MTP decode on a tensor split at 105k tokens; benchmarks/mtp-draft-window-depth.md), so 'auto' and N are a conscious opt-in.  Formerly the LLAMA_SPEC_DRAFT_WINDOW env var&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_KV_WINDOW) |
++| `--spec-draft-n-min-adaptive N` | minimum adaptive MTP draft depth; the depth never drops below it (the default cold start is three steps below --spec-draft-n-max, bounded by this floor) (default: 3)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_N_MIN_ADAPTIVE) |
++| `--spec-draft-n-start N` | initial adaptive MTP draft depth: the first verify round of each generation starts here instead of the default cold start.  Clamped to [--spec-draft-n-min-adaptive, --spec-draft-n-max].  Use it to start deeper when the workload settles high (e.g. verbatim recall) or shallower for a short generation at a deep context, where a wide verify batch costs more.  Unset: three steps below the ceiling, bounded by the floor.&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_N_START) |
+</span> | `--spec-synth-len L` | target mean synthetic acceptance length, including the target token (benchmarking only)&lt;br/&gt;(env: LLAMA_ARG_SPEC_SYNTH_LEN) |
+ | `--spec-synth-rates P0,P1,...` | comma-separated unconditional per-position synthetic acceptance probabilities (benchmarking only)&lt;br/&gt;(env: LLAMA_ARG_SPEC_SYNTH_RATES) |
+ | `--spec-draft-p-split, --draft-p-split P` | speculative decoding split probability (default: 0.10)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_P_SPLIT) |
+<span class="p">@@ -211,7 +221,7 @@</span>
+ | `--spec-draft-device, -devd, --device-draft &lt;dev1,dev2,..&gt;` | comma-separated list of devices to use for offloading the draft model (none = don't offload, default: follows --device)&lt;br/&gt;use --list-devices to see a list of available devices |
+ | `--spec-draft-ngl, -ngld, --gpu-layers-draft, --n-gpu-layers-draft N` | max. number of draft model layers to store in VRAM, either an exact number, 'auto', or 'all' (default: auto)&lt;br/&gt;(env: LLAMA_ARG_N_GPU_LAYERS_DRAFT) |
+ | `--spec-draft-model, -md, --model-draft FNAME` | draft model for speculative decoding (default: unused)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_MODEL) |
+<span class="gd">-| `--spec-type none,draft-simple,draft-eagle3,draft-mtp,draft-dflash,draft-dspark,draft-dflash2,draft-lilicorr,ngram-simple,ngram-map-k,ngram-map-k4v,ngram-mod,ngram-cache` | comma-separated list of types of speculative decoding to use (default: none)&lt;br/&gt;&lt;br/&gt;(env: LLAMA_ARG_SPEC_TYPE) |
+</span><span class="gi">+| `--spec-type none,draft-simple,draft-eagle3,draft-mtp,draft-mtp-adaptive,draft-dflash,draft-dspark,draft-dflash2,draft-lilicorr,ngram-simple,ngram-map-k,ngram-map-k4v,ngram-mod,ngram-cache` | comma-separated list of types of speculative decoding to use (default: none)&lt;br/&gt;&lt;br/&gt;(env: LLAMA_ARG_SPEC_TYPE) |
+</span> | `--spec-ngram-mod-n-min N` | minimum number of ngram tokens to use for ngram-based speculative decoding (default: 48) |
+ | `--spec-ngram-mod-n-max N` | maximum number of ngram tokens to use for ngram-based speculative decoding (default: 64) |
+ | `--spec-ngram-mod-n-match N` | ngram-mod lookup length (default: 24) |
+<span class="gh">diff --git a/tools/completion/README.md b/tools/completion/README.md
 index cc6aae3d0..317f9ea49 100644
-— a/tools/completion/README.md
-+++ b/tools/completion/README.md
-@@ -96,6 +96,7 @@ llama-completion.exe -m models\gemma-1.1-7b-it.Q4_K_M.gguf –ignore-eos -n -1
-| <code class="language-plaintext highlighter-rouge">-h, --help, --usage</code> | print usage and exit |
-| <code class="language-plaintext highlighter-rouge">--version</code> | show version and build info |
-| <code class="language-plaintext highlighter-rouge">-cl, --cache-list</code> | show list of models in cache |</li>
-  <li>| <code class="language-plaintext highlighter-rouge">-of, --optional-features TAG[,TAG...]</code> | enable OPT-IN delivery features by tag, comma-separated (default: none).  A tag names a feature that is OFF by default and has no first-class option yet; it sets the switch the feature already reads, so the documented environment variable keeps working on its own.  Every tag ENABLES – there is no ‘off’ form, drop the tag, and a tag wins over a switch given at the same time.  Run with ‘list’ to print the tags and what each one does<br />(env: LLAMA_ARG_OPTIONAL_FEATURES) |
-| <code class="language-plaintext highlighter-rouge">--completion-bash</code> | print source-able bash completion script for llama.cpp |
-| <code class="language-plaintext highlighter-rouge">-t, --threads N</code> | number of CPU threads to use during generation (default: -1)<br />(env: LLAMA_ARG_THREADS) |
-| <code class="language-plaintext highlighter-rouge">-tb, --threads-batch N</code> | number of threads to use during batch and prompt processing (default: same as –threads) |
-@@ -115,6 +116,8 @@ llama-completion.exe -m models\gemma-1.1-7b-it.Q4_K_M.gguf –ignore-eos -n -1
-| <code class="language-plaintext highlighter-rouge">-ub, --ubatch-size N</code> | physical maximum batch size (default: 512)<br />(env: LLAMA_ARG_UBATCH) |
-| <code class="language-plaintext highlighter-rouge">--keep N</code> | number of tokens to keep from the initial prompt (default: 0, -1 = all) |
-| <code class="language-plaintext highlighter-rouge">--swa-full</code> | use full-size SWA cache (default: false)<br /><a href="https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055">(more info)</a><br />(env: LLAMA_ARG_SWA_FULL) |</li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--kv-window [auto\|N]</code></td>
-          <td>the RESIDENT WINDOW of the attention KV, in cells: ‘auto’, ‘0’ (off: fully resident), or N cells (default: 0).  The newest N cells stay in VRAM and everything older moves to pinned system RAM inside the SAME reservation – one copy, no page table, no kernel change.  LOSSLESS and model-agnostic: nothing is dropped, a spilled cell is just read over the PCIe link, and that read costs decode in proportion to the depth past the window – a window at or above the run depth costs nothing.  ‘auto’ is sized by –fit; without –fit the cache declines it and says so.  OFF by default: a placement this consequential is an opt-in.  NOT the attendance pool (which keeps a device CACHE of a host-authoritative copy) and NOT the draft window (which TRUNCATES the drafter’s cache).  LLAMA_KV_RESIDENT_CELLS is this option’s deprecated alias<br />(env: LLAMA_ARG_KV_WINDOW)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>| <code class="language-plaintext highlighter-rouge">--kv-region-pool, --kv-attendance-pool [on\|off]</code> | take the ATTENDANCE POOL for the attention KV: <bool> = on/off (default: off).  The KV's AUTHORITATIVE copy moves to a pinned host mirror and the device keeps a compact pool of indexer pages plus a page table, which the sparse QSA decode resolves through (a miss is one DMA fill, then it hits).  Only a qwen4exp trunk can take it (a uniform indexer-block geometry, one stream, device-offloaded K/V); it declines everywhere else, on an integrated GPU, and while the resident window is active -- the two are ALTERNATIVES for the same bytes (cache-and-fill vs spill-and-read), never layers.  It buys VRAM (a ~204 MiB pool instead of a 1.6-2.4 GiB KV) but costs prompt throughput on a KV that fits (~48 % of pp32K), so it is a fittability feature and OFF by default.  The pool's SIZE is derived from the model (one decode band of the indexer working set); a legacy numeric size or 'auto' is accepted for compatibility and IGNORED<br />(env: LLAMA_ARG_KV_REGION_POOL) |
-| `-fa, --flash-attn [on\|off\|auto]` | set Flash Attention use ('on', 'off', or 'auto', default: 'auto')<br />(env: LLAMA_ARG_FLASH_ATTN) |
-| `-p, --prompt PROMPT` | prompt to start generation with; for system message, use -sys |
-| `--perf, --no-perf` | whether to enable internal libllama performance timings (default: false)<br />(env: LLAMA_ARG_PERF) |
-@@ -133,23 +136,26 @@ llama-completion.exe -m models\gemma-1.1-7b-it.Q4_K_M.gguf --ignore-eos -n -1
-| `-kvo, --kv-offload, -nkvo, --no-kv-offload` | whether to enable KV cache offloading (default: enabled)<br />(env: LLAMA_ARG_KV_OFFLOAD) |
-| `--repack, -nr, --no-repack` | whether to enable weight repacking (default: enabled)<br />(env: LLAMA_ARG_REPACK) |
-| `--no-host` | bypass host buffer allowing extra buffers to be used<br />(env: LLAMA_ARG_NO_HOST) |</bool></li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--wmma-verify off\|auto\|N</code></td>
-          <td>run the dense matvecs of a speculative verify batch (N..8 columns) on the RDNA4 WMMA iu8 kernel<br />family: each weight is dequantized once for all the verified columns, so the cost is nearly flat in<br />the column count where the K-split kernel becomes instruction bound<br />default: off (the delivery’s own kernels); <code class="language-plaintext highlighter-rouge">auto</code> = the measured per-type floor (5 columns for Q4_K<br />and Q5_K, 8 for Q6_K, IQ4_XS and Q8_0), N = that floor for every type (see ENVIRONMENT.md)<br />WARNING: opt-in and width-split by design – 1 column always keeps the K-split kernel, so while this<br />is on the byte-identical greedy/verify contract does NOT hold (see GREEDY-PURITY.md)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ctk, --cache-type-k TYPE</code></td>
-          <td>KV cache data type for K<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: f16)<br />(env: LLAMA_ARG_CACHE_TYPE_K)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ctv, --cache-type-v TYPE</code></td>
-          <td>KV cache data type for V<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: f16)<br />(env: LLAMA_ARG_CACHE_TYPE_V)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-np, --parallel N</code></td>
-          <td>number of parallel sequences to decode (default: 1)<br />(env: LLAMA_ARG_N_PARALLEL)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--rpc SERVERS</code></td>
-          <td>comma-separated list of RPC servers (host:port)<br />(env: LLAMA_ARG_RPC)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-lm, --load-mode MODE</code></td>
-          <td>model loading mode (default: auto)<br />- auto: mmap, unless a device does not support it<br />- none: no special loading mode<br />- mmap: memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock)<br />- mlock: force system to keep model in RAM rather than swapping or compressing<br />- mmap+mlock: mmap + force system to keep model in RAM rather than swapping or compressing<br />- dio: use DirectIO if available<br /><br />(env: LLAMA_ARG_LOAD_MODE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-lzm, --lazy-mode MODE</code></td>
-          <td>on-demand reading of certain tensors, for example per-layer embeddings (default: auto)<br />- on: read the rows of such tensors from disk on demand instead of keeping them resident (requires mmap)<br />- auto: on, but only for tensors larger than 4 GiB<br />- off: always keep them resident<br />(env: LLAMA_ARG_LAZY_MODE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-lm, --load-mode MODE</code></td>
-          <td>model loading mode (default: auto)<br />- auto: mmap, unless a device does not support it<br />- none: no special loading mode<br />- mmap: memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock)<br />- mlock: force system to keep model in RAM rather than swapping or compressing<br />- mmap+mlock: mmap + force system to keep model in RAM rather than swapping or compressing<br />  (mlock is a RESIDENCY request for the tensors the CPU reads – a CPU-only or partly CPU-offloaded<br />  model – and for the load itself; it is not a read transport.  A fully offloaded model has nothing<br />  left to keep resident, and host-resident MoE experts (–n-cpu-moe/-lme) are pinned by the expert<br />  tier whatever this flag says, because an RDNA GPU has no XNACK)<br />- dio: use DirectIO if available<br />- buffered: mmap the model, but read host weights with buffered reads (a <code class="language-plaintext highlighter-rouge">pread</code> through the page<br />  cache) instead of faulting them out of the mapping<br /><br />(env: LLAMA_ARG_LOAD_MODE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--host-experts MODE</code></td>
-          <td>how to back host-resident MoE expert weights (–n-cpu-moe/–cpu-moe) (default: pinned)<br />- pinned / auto: the device’s pinned host buffer (ROCm_Host) - the only host master a no-XNACK GPU can read in place<br />- pool: NO full pinned master - the weights stay in the read-only model mapping and every GPU read goes<br />        through a bounded pinned host pool (MOE_HOST_POOL_MIB/FRAC, default MOE_HOST_POOL_FRAC=80% of<br />        the host expert bytes, capped by MOE_HOST_POOL_RAM_PCT of MemAvailable).<br />        Bounds the non-swappable footprint to the pool (the rest is reclaimable page cache) so a host<br />        expert set larger than RAM can stream from disk; costs some prefill bandwidth.<br />- mmap: removed on RDNA (a pageable host master faults; issue #116)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-lme, --limit-host-experts auto\|mirror\|N</code></td>
-          <td>cap the NON-SWAPPABLE memory spent on MoE experts that are not in VRAM (default: auto)<br />On a discrete GPU (host-resident experts, –n-cpu-moe/-ncmoe):<br />- auto: pin the whole host expert set when it fits MOE_HOST_LIMIT_FRAC (default 80%) of the available<br />        memory; otherwise no pinned master – the experts stay in the read-only model mapping and the<br />        bounded pinned pool (MOE_HOST_POOL_MIB/MOE_HOST_POOL_FRAC) serves the reads.  It is decided at<br />        load, before any tensor is placed, and logged once.<br />- N:    pin N GiB of host experts, spent on WHOLE tensors in descending hotness order (the persisted<br />        expert heat map ranks them, so the bytes that are actually read are the ones that are pinned).<br />        The rest stays in the model mapping.  An explicit N is honoured EXACTLY: the pool’s<br />        MOE_HOST_POOL_RAM_PCT ceiling scales only a DERIVED budget, never a number you typed.<br />        N is refused only at or above 100% of the memory currently available (that memory cannot be<br />        swapped out); between 85% and 100% it is accepted with a warning, and if headroom runs out the<br />        pool’s prewarm stops placing and the rest grows on demand.<br />- mirror: the WHOLE host expert set, explicitly – a covering pool, every expert resident (h=1.0000).<br />        This is what <code class="language-plaintext highlighter-rouge">auto</code> resolves to on a box with memory to spare, but stated as a request instead of<br />        inferred: neither MOE_HOST_LIMIT_FRAC nor MOE_HOST_POOL_RAM_PCT may scale it, and it is not<br />        refused for exceeding the memory available – an explicit mirror that does not fit is the<br />        operator’s call, not something to second-guess.<br />On an integrated GPU (APU, one shared host/device memory pool) this is the SIZE OF THE REGISTERED GTT<br />EXPERT STORE: a registered, huge-page region of host memory that the GPU reads in place, sliced into<br />per-(tensor, expert) slots.  No -ncmoe is needed (host-expert offload is refused there), and the same<br />budget and the same heat ranking apply – N GiB spent on the hottest expert tables, the rest stays<br />on its layer’s device buffer:<br />- auto: the whole expert set when it fits MOE_HOST_LIMIT_FRAC of MemAvailable (then nothing is ever<br />        evicted), otherwise that ceiling as a bounded hot subset.<br />- N:    exactly N GiB of registered GTT store (capped at the set).  N is refused only at or above 100%<br />        of the memory currently available, for the same reason as above.<br />- mirror: the whole expert set, explicitly (the physical lock/budget ceilings still apply to the<br />        registered region, because it must be lockable to be a reservation).<br />The store must be LOCKED to be a reservation: a registered-but-unlocked region is reclaimable under<br />memory pressure (pages swapped, huge pages split, the next read 12-37x slower – measured).  So the<br />extent is clamped to RLIMIT_MEMLOCK (<code class="language-plaintext highlighter-rouge">ulimit -l</code>), and a model that only fits because of the store is<br />REFUSED when it cannot be locked at all, rather than silently degrading.  <code class="language-plaintext highlighter-rouge">-lme auto</code> sizes to whatever<br />the limit allows.  MOE_EXPERT_GTT=0 disables the store on an APU; MOE_EXPERT_GTT_MLOCK=0 leaves it<br />unlocked (diagnostic: reclaimable by design).  (–host-experts pinned|pool are deprecated shorthands<br />for the same budget.)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-lzm, --lazy-mode MODE</code></td>
-          <td>on-demand reading of certain tensors, for example per-layer embeddings (default: auto)<br />- on: read the rows of such tensors from disk on demand instead of keeping them resident (requires mmap)<br />- auto: on, but only for tensors larger than 4 GiB; the optional managed host-arena<br />        PLE reader is enabled with LLAMA_LAZY_BUF_MB=<MiB><br />- off: always keep them resident, even with a mapped load (--load-mode mmap):<br />       the tensors are read into host RAM instead of being served from the mapping<br />- mlock: on, and every row of such a tensor is also pulled into the page cache and<br />         pinned there (mlock) at load, so it can never be reclaimed; the pages are read<br />         from the mapping on demand exactly as in on, and the pin is released when the<br />         process exits (the pages then go back to being ordinary reclaimable cache)<br />- mlockr: mlock, but the pin is released as soon as loading is done (munlock, nothing is<br />          dropped): the tables are populated and stay hot in the page cache, and are<br />          reclaimable again.  Prefer this over mlock when something else also wants the<br />          RAM during the run -- an auto-sized expert arena, for one, where an unevictable<br />          multi-GiB table leaves the model mapping as the only memory the kernel can take<br />          back, so host-expert misses intermittently come from disk<br />(env: LLAMA_ARG_LAZY_MODE)</MiB></td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--numa TYPE</code></td>
-          <td>attempt optimizations that help on some NUMA systems<br />- distribute: spread execution evenly over all nodes<br />- isolate: only spawn threads on CPUs on the node that execution started on<br />- numactl: use the CPU map provided by numactl<br />if run without this previously, it is recommended to drop the system page cache before using this<br />see https://github.com/ggml-org/llama.cpp/issues/1437<br />(env: LLAMA_ARG_NUMA)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-dev, --device &lt;dev1,dev2,..&gt;</code></td>
-          <td>comma-separated list of devices to use for offloading (none = don’t offload)<br />use –list-devices to see a list of available devices<br />(env: LLAMA_ARG_DEVICE)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--list-devices</code></td>
-          <td>print list of available devices and exit</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ot, --override-tensor &lt;tensor name pattern&gt;=&lt;buffer type&gt;,...</code></td>
-          <td>override tensor buffer type<br />(env: LLAMA_ARG_OVERRIDE_TENSOR)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-cmoe, --cpu-moe</code></td>
-          <td>keep all Mixture of Experts (MoE) weights in the CPU<br />(env: LLAMA_ARG_CPU_MOE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ncmoe, --n-cpu-moe N</code></td>
-          <td>keep the Mixture of Experts (MoE) weights of the first N layers in the CPU<br />(env: LLAMA_ARG_N_CPU_MOE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ncmoe, --n-cpu-moe N</code></td>
-          <td>keep the Mixture of Experts (MoE) weights of the LAST N trunk layers in the CPU (set<br />LLAMA_HOST_EXPERTS_FROM_END=0 to restore the historical first-N placement)<br />(env: LLAMA_ARG_N_CPU_MOE)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--moe-cache-mib N</code></td>
-          <td>GPU cache size in MiB for the MoE experts kept in the CPU. with multiple GPUs, it is split among them like the layers (–tensor-split) (default: 0, disabled)<br />(env: LLAMA_ARG_MOE_CACHE_MIB)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--moe-cache-cpu-share F</code></td>
-          <td>share of the MoE cache misses that the CPU computes from the host experts instead of uploading them to the GPU once the cache is full, from 0 to 1 (default: 0.00)<br />(env: LLAMA_ARG_MOE_CACHE_CPU_SHARE)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ncffn, --n-cpu-ffn N</code></td>
-          <td>keep the dense FFN weights of the first N layers in the CPU<br />(dense models; for MoE expert weights use –n-cpu-moe)<br />(env: LLAMA_ARG_N_CPU_FFN)</td>
-        </tr>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-ngl, --gpu-layers, --n-gpu-layers N</code></td>
-          <td>max. number of layers to store in VRAM, either an exact number, ‘auto’, or ‘all’ (default: auto)<br />(env: LLAMA_ARG_N_GPU_LAYERS)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">-sm, --split-mode {none,layer,row,tensor}</code></td>
-          <td>how to split the model across multiple GPUs, one of:<br />- none: use one GPU only<br />- layer (default): split layers and KV across GPUs (pipelined)<br />- row: split weight across GPUs by rows (parallelized)<br />- tensor: split weights and KV across GPUs (parallelized, EXPERIMENTAL)<br />(env: LLAMA_ARG_SPLIT_MODE)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>| <code class="language-plaintext highlighter-rouge">-sm, --split-mode {none,layer,row,tensor,relaxed-tensor}</code> | how to split the model across multiple GPUs, one of:<br />- none: use one GPU only<br />- layer (default): split layers and KV across GPUs (pipelined)<br />- row: split weight across GPUs by rows (parallelized)<br />- tensor: split weights and KV across GPUs (parallelized, EXPERIMENTAL)<br />- relaxed-tensor: tensor split that also admits a replicated tensor whose values differ per GPU<br />  (a per-device scalar, undone per GPU before the reduction). Not bit-identical to a single GPU<br />  on backends whose src1 rescale is non-linear; needed for the MoE amax arches (flint, mellum,<br />  mistral4), which plain tensor split refuses<br />(env: LLAMA_ARG_SPLIT_MODE) |
-| <code class="language-plaintext highlighter-rouge">-ts, --tensor-split N0,N1,N2,...</code> | fraction of the model to offload to each GPU, comma-separated list of proportions, e.g. 3,1<br />(env: LLAMA_ARG_TENSOR_SPLIT) |
-| <code class="language-plaintext highlighter-rouge">-mg, --main-gpu INDEX</code> | the GPU to use for the model (with split-mode = none), or for intermediate results and KV (with split-mode = row) (default: 0)<br />(env: LLAMA_ARG_MAIN_GPU) |
-| <code class="language-plaintext highlighter-rouge">-fit, --fit [on\|off]</code> | whether to adjust unset arguments to fit in device memory (‘on’ or ‘off’, default: ‘on’)<br />(env: LLAMA_ARG_FIT) |
-@@ -179,8 +185,8 @@ llama-completion.exe -m models\gemma-1.1-7b-it.Q4_K_M.gguf –ignore-eos -n -1
-| <code class="language-plaintext highlighter-rouge">-lv, --verbosity, --log-verbosity N</code> | Set the verbosity threshold. Messages with a higher verbosity will be ignored. Values:<br /> - 0: generic output<br /> - 1: error<br /> - 2: warning<br /> - 3: info<br /> - 4: trace (more info)<br /> - 5: debug<br />(default: 3)<br /><br />(env: LLAMA_ARG_LOG_VERBOSITY) |
-| <code class="language-plaintext highlighter-rouge">--log-prefix, --no-log-prefix</code> | Enable prefix in log messages<br />(env: LLAMA_ARG_LOG_PREFIX) |
-| <code class="language-plaintext highlighter-rouge">--log-timestamps, --no-log-timestamps</code> | Enable timestamps in log messages<br />(env: LLAMA_ARG_LOG_TIMESTAMPS) |</li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-type-k, -ctkd, --cache-type-k-draft TYPE</code></td>
-          <td>KV cache data type for K for the draft model<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: f16)<br />(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_K)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-type-v, -ctvd, --cache-type-v-draft TYPE</code></td>
-          <td>KV cache data type for V for the draft model<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: f16)<br />(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_V)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-type-k, -ctkd, --cache-type-k-draft TYPE</code></td>
-          <td>KV cache data type for K for the draft model<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: follows the main model’s –cache-type-k, so lowering the main KV type for VRAM takes the draft with it; set this to pin the draft’s own type)<br />(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_K)</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td><code class="language-plaintext highlighter-rouge">--spec-draft-type-v, -ctvd, --cache-type-v-draft TYPE</code></td>
-          <td>KV cache data type for V for the draft model<br />allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1<br />(default: follows the main model’s –cache-type-v, so lowering the main KV type for VRAM takes the draft with it; set this to pin the draft’s own type)<br />(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_V)</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <h3 id="sampling-params-1">Sampling params</h3>
-    <p>diff –git a/tools/llama-bench/llama-bench.cpp b/tools/llama-bench/llama-bench.cpp
+</span><span class="gd">--- a/tools/completion/README.md
+</span><span class="gi">+++ b/tools/completion/README.md
+</span><span class="p">@@ -96,6 +96,7 @@</span> llama-completion.exe -m models\gemma-1.1-7b-it.Q4_K_M.gguf --ignore-eos -n -1
+ | `-h, --help, --usage` | print usage and exit |
+ | `--version` | show version and build info |
+ | `-cl, --cache-list` | show list of models in cache |
+<span class="gi">+| `-of, --optional-features TAG[,TAG...]` | enable OPT-IN delivery features by tag, comma-separated (default: none).  A tag names a feature that is OFF by default and has no first-class option yet; it sets the switch the feature already reads, so the documented environment variable keeps working on its own.  Every tag ENABLES -- there is no 'off' form, drop the tag, and a tag wins over a switch given at the same time.  Run with 'list' to print the tags and what each one does&lt;br/&gt;(env: LLAMA_ARG_OPTIONAL_FEATURES) |
+</span> | `--completion-bash` | print source-able bash completion script for llama.cpp |
+ | `-t, --threads N` | number of CPU threads to use during generation (default: -1)&lt;br/&gt;(env: LLAMA_ARG_THREADS) |
+ | `-tb, --threads-batch N` | number of threads to use during batch and prompt processing (default: same as --threads) |
+<span class="p">@@ -115,6 +116,8 @@</span> llama-completion.exe -m models\gemma-1.1-7b-it.Q4_K_M.gguf --ignore-eos -n -1
+ | `-ub, --ubatch-size N` | physical maximum batch size (default: 512)&lt;br/&gt;(env: LLAMA_ARG_UBATCH) |
+ | `--keep N` | number of tokens to keep from the initial prompt (default: 0, -1 = all) |
+ | `--swa-full` | use full-size SWA cache (default: false)&lt;br/&gt;[(more info)](https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)&lt;br/&gt;(env: LLAMA_ARG_SWA_FULL) |
+<span class="gi">+| `--kv-window [auto\|N]` | the RESIDENT WINDOW of the attention KV, in cells: 'auto', '0' (off: fully resident), or N cells (default: 0).  The newest N cells stay in VRAM and everything older moves to pinned system RAM inside the SAME reservation -- one copy, no page table, no kernel change.  LOSSLESS and model-agnostic: nothing is dropped, a spilled cell is just read over the PCIe link, and that read costs decode in proportion to the depth past the window -- a window at or above the run depth costs nothing.  'auto' is sized by --fit; without --fit the cache declines it and says so.  OFF by default: a placement this consequential is an opt-in.  NOT the attendance pool (which keeps a device CACHE of a host-authoritative copy) and NOT the draft window (which TRUNCATES the drafter's cache).  LLAMA_KV_RESIDENT_CELLS is this option's deprecated alias&lt;br/&gt;(env: LLAMA_ARG_KV_WINDOW) |
++| `--kv-region-pool, --kv-attendance-pool [on\|off]` | take the ATTENDANCE POOL for the attention KV: &lt;bool&gt; = on/off (default: off).  The KV's AUTHORITATIVE copy moves to a pinned host mirror and the device keeps a compact pool of indexer pages plus a page table, which the sparse QSA decode resolves through (a miss is one DMA fill, then it hits).  Only a qwen4exp trunk can take it (a uniform indexer-block geometry, one stream, device-offloaded K/V); it declines everywhere else, on an integrated GPU, and while the resident window is active -- the two are ALTERNATIVES for the same bytes (cache-and-fill vs spill-and-read), never layers.  It buys VRAM (a ~204 MiB pool instead of a 1.6-2.4 GiB KV) but costs prompt throughput on a KV that fits (~48 % of pp32K), so it is a fittability feature and OFF by default.  The pool's SIZE is derived from the model (one decode band of the indexer working set); a legacy numeric size or 'auto' is accepted for compatibility and IGNORED&lt;br/&gt;(env: LLAMA_ARG_KV_REGION_POOL) |
+</span> | `-fa, --flash-attn [on\|off\|auto]` | set Flash Attention use ('on', 'off', or 'auto', default: 'auto')&lt;br/&gt;(env: LLAMA_ARG_FLASH_ATTN) |
+ | `-p, --prompt PROMPT` | prompt to start generation with; for system message, use -sys |
+ | `--perf, --no-perf` | whether to enable internal libllama performance timings (default: false)&lt;br/&gt;(env: LLAMA_ARG_PERF) |
+<span class="p">@@ -133,23 +136,26 @@</span> llama-completion.exe -m models\gemma-1.1-7b-it.Q4_K_M.gguf --ignore-eos -n -1
+ | `-kvo, --kv-offload, -nkvo, --no-kv-offload` | whether to enable KV cache offloading (default: enabled)&lt;br/&gt;(env: LLAMA_ARG_KV_OFFLOAD) |
+ | `--repack, -nr, --no-repack` | whether to enable weight repacking (default: enabled)&lt;br/&gt;(env: LLAMA_ARG_REPACK) |
+ | `--no-host` | bypass host buffer allowing extra buffers to be used&lt;br/&gt;(env: LLAMA_ARG_NO_HOST) |
+<span class="gi">+| `--wmma-verify off\|auto\|N` | run the dense matvecs of a speculative verify batch (N..8 columns) on the RDNA4 WMMA iu8 kernel&lt;br/&gt;family: each weight is dequantized once for all the verified columns, so the cost is nearly flat in&lt;br/&gt;the column count where the K-split kernel becomes instruction bound&lt;br/&gt;default: off (the delivery's own kernels); `auto` = the measured per-type floor (5 columns for Q4_K&lt;br/&gt;and Q5_K, 8 for Q6_K, IQ4_XS and Q8_0), N = that floor for every type (see ENVIRONMENT.md)&lt;br/&gt;WARNING: opt-in and width-split by design -- 1 column always keeps the K-split kernel, so while this&lt;br/&gt;is on the byte-identical greedy/verify contract does NOT hold (see GREEDY-PURITY.md) |
+</span> | `-ctk, --cache-type-k TYPE` | KV cache data type for K&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: f16)&lt;br/&gt;(env: LLAMA_ARG_CACHE_TYPE_K) |
+ | `-ctv, --cache-type-v TYPE` | KV cache data type for V&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: f16)&lt;br/&gt;(env: LLAMA_ARG_CACHE_TYPE_V) |
+ | `-np, --parallel N` | number of parallel sequences to decode (default: 1)&lt;br/&gt;(env: LLAMA_ARG_N_PARALLEL) |
+ | `--rpc SERVERS` | comma-separated list of RPC servers (host:port)&lt;br/&gt;(env: LLAMA_ARG_RPC) |
+<span class="gd">-| `-lm, --load-mode MODE` | model loading mode (default: auto)&lt;br/&gt;- auto: mmap, unless a device does not support it&lt;br/&gt;- none: no special loading mode&lt;br/&gt;- mmap: memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock)&lt;br/&gt;- mlock: force system to keep model in RAM rather than swapping or compressing&lt;br/&gt;- mmap+mlock: mmap + force system to keep model in RAM rather than swapping or compressing&lt;br/&gt;- dio: use DirectIO if available&lt;br/&gt;&lt;br/&gt;(env: LLAMA_ARG_LOAD_MODE) |
+-| `-lzm, --lazy-mode MODE` | on-demand reading of certain tensors, for example per-layer embeddings (default: auto)&lt;br/&gt;- on: read the rows of such tensors from disk on demand instead of keeping them resident (requires mmap)&lt;br/&gt;- auto: on, but only for tensors larger than 4 GiB&lt;br/&gt;- off: always keep them resident&lt;br/&gt;(env: LLAMA_ARG_LAZY_MODE) |
+</span><span class="gi">+| `-lm, --load-mode MODE` | model loading mode (default: auto)&lt;br/&gt;- auto: mmap, unless a device does not support it&lt;br/&gt;- none: no special loading mode&lt;br/&gt;- mmap: memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock)&lt;br/&gt;- mlock: force system to keep model in RAM rather than swapping or compressing&lt;br/&gt;- mmap+mlock: mmap + force system to keep model in RAM rather than swapping or compressing&lt;br/&gt;  (mlock is a RESIDENCY request for the tensors the CPU reads -- a CPU-only or partly CPU-offloaded&lt;br/&gt;  model -- and for the load itself; it is not a read transport.  A fully offloaded model has nothing&lt;br/&gt;  left to keep resident, and host-resident MoE experts (--n-cpu-moe/-lme) are pinned by the expert&lt;br/&gt;  tier whatever this flag says, because an RDNA GPU has no XNACK)&lt;br/&gt;- dio: use DirectIO if available&lt;br/&gt;- buffered: mmap the model, but read host weights with buffered reads (a `pread` through the page&lt;br/&gt;  cache) instead of faulting them out of the mapping&lt;br/&gt;&lt;br/&gt;(env: LLAMA_ARG_LOAD_MODE) |
++| `--host-experts MODE` | how to back host-resident MoE expert weights (--n-cpu-moe/--cpu-moe) (default: pinned)&lt;br/&gt;- pinned / auto: the device's pinned host buffer (ROCm_Host) - the only host master a no-XNACK GPU can read in place&lt;br/&gt;- pool: NO full pinned master - the weights stay in the read-only model mapping and every GPU read goes&lt;br/&gt;        through a bounded pinned host pool (MOE_HOST_POOL_MIB/FRAC, default MOE_HOST_POOL_FRAC=80% of&lt;br/&gt;        the host expert bytes, capped by MOE_HOST_POOL_RAM_PCT of MemAvailable).&lt;br/&gt;        Bounds the non-swappable footprint to the pool (the rest is reclaimable page cache) so a host&lt;br/&gt;        expert set larger than RAM can stream from disk; costs some prefill bandwidth.&lt;br/&gt;- mmap: removed on RDNA (a pageable host master faults; issue #116) |
++| `-lme, --limit-host-experts auto\|mirror\|N` | cap the NON-SWAPPABLE memory spent on MoE experts that are not in VRAM (default: auto)&lt;br/&gt;On a discrete GPU (host-resident experts, --n-cpu-moe/-ncmoe):&lt;br/&gt;- auto: pin the whole host expert set when it fits MOE_HOST_LIMIT_FRAC (default 80%) of the available&lt;br/&gt;        memory; otherwise no pinned master -- the experts stay in the read-only model mapping and the&lt;br/&gt;        bounded pinned pool (MOE_HOST_POOL_MIB/MOE_HOST_POOL_FRAC) serves the reads.  It is decided at&lt;br/&gt;        load, before any tensor is placed, and logged once.&lt;br/&gt;- N:    pin N GiB of host experts, spent on WHOLE tensors in descending hotness order (the persisted&lt;br/&gt;        expert heat map ranks them, so the bytes that are actually read are the ones that are pinned).&lt;br/&gt;        The rest stays in the model mapping.  An explicit N is honoured EXACTLY: the pool's&lt;br/&gt;        MOE_HOST_POOL_RAM_PCT ceiling scales only a DERIVED budget, never a number you typed.&lt;br/&gt;        N is refused only at or above 100% of the memory currently available (that memory cannot be&lt;br/&gt;        swapped out); between 85% and 100% it is accepted with a warning, and if headroom runs out the&lt;br/&gt;        pool's prewarm stops placing and the rest grows on demand.&lt;br/&gt;- mirror: the WHOLE host expert set, explicitly -- a covering pool, every expert resident (h=1.0000).&lt;br/&gt;        This is what `auto` resolves to on a box with memory to spare, but stated as a request instead of&lt;br/&gt;        inferred: neither MOE_HOST_LIMIT_FRAC nor MOE_HOST_POOL_RAM_PCT may scale it, and it is not&lt;br/&gt;        refused for exceeding the memory available -- an explicit mirror that does not fit is the&lt;br/&gt;        operator's call, not something to second-guess.&lt;br/&gt;On an integrated GPU (APU, one shared host/device memory pool) this is the SIZE OF THE REGISTERED GTT&lt;br/&gt;EXPERT STORE: a registered, huge-page region of host memory that the GPU reads in place, sliced into&lt;br/&gt;per-(tensor, expert) slots.  No -ncmoe is needed (host-expert offload is refused there), and the same&lt;br/&gt;budget and the same heat ranking apply -- N GiB spent on the hottest expert tables, the rest stays&lt;br/&gt;on its layer's device buffer:&lt;br/&gt;- auto: the whole expert set when it fits MOE_HOST_LIMIT_FRAC of MemAvailable (then nothing is ever&lt;br/&gt;        evicted), otherwise that ceiling as a bounded hot subset.&lt;br/&gt;- N:    exactly N GiB of registered GTT store (capped at the set).  N is refused only at or above 100%&lt;br/&gt;        of the memory currently available, for the same reason as above.&lt;br/&gt;- mirror: the whole expert set, explicitly (the physical lock/budget ceilings still apply to the&lt;br/&gt;        registered region, because it must be lockable to be a reservation).&lt;br/&gt;The store must be LOCKED to be a reservation: a registered-but-unlocked region is reclaimable under&lt;br/&gt;memory pressure (pages swapped, huge pages split, the next read 12-37x slower -- measured).  So the&lt;br/&gt;extent is clamped to RLIMIT_MEMLOCK (`ulimit -l`), and a model that only fits because of the store is&lt;br/&gt;REFUSED when it cannot be locked at all, rather than silently degrading.  `-lme auto` sizes to whatever&lt;br/&gt;the limit allows.  MOE_EXPERT_GTT=0 disables the store on an APU; MOE_EXPERT_GTT_MLOCK=0 leaves it&lt;br/&gt;unlocked (diagnostic: reclaimable by design).  (--host-experts pinned\|pool are deprecated shorthands&lt;br/&gt;for the same budget.) |
++| `-lzm, --lazy-mode MODE` | on-demand reading of certain tensors, for example per-layer embeddings (default: auto)&lt;br/&gt;- on: read the rows of such tensors from disk on demand instead of keeping them resident (requires mmap)&lt;br/&gt;- auto: on, but only for tensors larger than 4 GiB; the optional managed host-arena&lt;br/&gt;        PLE reader is enabled with LLAMA_LAZY_BUF_MB=&lt;MiB&gt;&lt;br/&gt;- off: always keep them resident, even with a mapped load (--load-mode mmap):&lt;br/&gt;       the tensors are read into host RAM instead of being served from the mapping&lt;br/&gt;- mlock: on, and every row of such a tensor is also pulled into the page cache and&lt;br/&gt;         pinned there (mlock) at load, so it can never be reclaimed; the pages are read&lt;br/&gt;         from the mapping on demand exactly as in on, and the pin is released when the&lt;br/&gt;         process exits (the pages then go back to being ordinary reclaimable cache)&lt;br/&gt;- mlockr: mlock, but the pin is released as soon as loading is done (munlock, nothing is&lt;br/&gt;          dropped): the tables are populated and stay hot in the page cache, and are&lt;br/&gt;          reclaimable again.  Prefer this over mlock when something else also wants the&lt;br/&gt;          RAM during the run -- an auto-sized expert arena, for one, where an unevictable&lt;br/&gt;          multi-GiB table leaves the model mapping as the only memory the kernel can take&lt;br/&gt;          back, so host-expert misses intermittently come from disk&lt;br/&gt;(env: LLAMA_ARG_LAZY_MODE) |
+</span> | `--numa TYPE` | attempt optimizations that help on some NUMA systems&lt;br/&gt;- distribute: spread execution evenly over all nodes&lt;br/&gt;- isolate: only spawn threads on CPUs on the node that execution started on&lt;br/&gt;- numactl: use the CPU map provided by numactl&lt;br/&gt;if run without this previously, it is recommended to drop the system page cache before using this&lt;br/&gt;see https://github.com/ggml-org/llama.cpp/issues/1437&lt;br/&gt;(env: LLAMA_ARG_NUMA) |
+ | `-dev, --device &lt;dev1,dev2,..&gt;` | comma-separated list of devices to use for offloading (none = don't offload)&lt;br/&gt;use --list-devices to see a list of available devices&lt;br/&gt;(env: LLAMA_ARG_DEVICE) |
+ | `--list-devices` | print list of available devices and exit |
+ | `-ot, --override-tensor &lt;tensor name pattern&gt;=&lt;buffer type&gt;,...` | override tensor buffer type&lt;br/&gt;(env: LLAMA_ARG_OVERRIDE_TENSOR) |
+ | `-cmoe, --cpu-moe` | keep all Mixture of Experts (MoE) weights in the CPU&lt;br/&gt;(env: LLAMA_ARG_CPU_MOE) |
+<span class="gd">-| `-ncmoe, --n-cpu-moe N` | keep the Mixture of Experts (MoE) weights of the first N layers in the CPU&lt;br/&gt;(env: LLAMA_ARG_N_CPU_MOE) |
+</span><span class="gi">+| `-ncmoe, --n-cpu-moe N` | keep the Mixture of Experts (MoE) weights of the LAST N trunk layers in the CPU (set&lt;br/&gt;LLAMA_HOST_EXPERTS_FROM_END=0 to restore the historical first-N placement)&lt;br/&gt;(env: LLAMA_ARG_N_CPU_MOE) |
+</span> | `--moe-cache-mib N` | GPU cache size in MiB for the MoE experts kept in the CPU. with multiple GPUs, it is split among them like the layers (--tensor-split) (default: 0, disabled)&lt;br/&gt;(env: LLAMA_ARG_MOE_CACHE_MIB) |
+ | `--moe-cache-cpu-share F` | share of the MoE cache misses that the CPU computes from the host experts instead of uploading them to the GPU once the cache is full, from 0 to 1 (default: 0.00)&lt;br/&gt;(env: LLAMA_ARG_MOE_CACHE_CPU_SHARE) |
+ | `-ncffn, --n-cpu-ffn N` | keep the dense FFN weights of the first N layers in the CPU&lt;br/&gt;(dense models; for MoE expert weights use --n-cpu-moe)&lt;br/&gt;(env: LLAMA_ARG_N_CPU_FFN) |
+ | `-ngl, --gpu-layers, --n-gpu-layers N` | max. number of layers to store in VRAM, either an exact number, 'auto', or 'all' (default: auto)&lt;br/&gt;(env: LLAMA_ARG_N_GPU_LAYERS) |
+<span class="gd">-| `-sm, --split-mode {none,layer,row,tensor}` | how to split the model across multiple GPUs, one of:&lt;br/&gt;- none: use one GPU only&lt;br/&gt;- layer (default): split layers and KV across GPUs (pipelined)&lt;br/&gt;- row: split weight across GPUs by rows (parallelized)&lt;br/&gt;- tensor: split weights and KV across GPUs (parallelized, EXPERIMENTAL)&lt;br/&gt;(env: LLAMA_ARG_SPLIT_MODE) |
+</span><span class="gi">+| `-sm, --split-mode {none,layer,row,tensor,relaxed-tensor}` | how to split the model across multiple GPUs, one of:&lt;br/&gt;- none: use one GPU only&lt;br/&gt;- layer (default): split layers and KV across GPUs (pipelined)&lt;br/&gt;- row: split weight across GPUs by rows (parallelized)&lt;br/&gt;- tensor: split weights and KV across GPUs (parallelized, EXPERIMENTAL)&lt;br/&gt;- relaxed-tensor: tensor split that also admits a replicated tensor whose values differ per GPU&lt;br/&gt;  (a per-device scalar, undone per GPU before the reduction). Not bit-identical to a single GPU&lt;br/&gt;  on backends whose src1 rescale is non-linear; needed for the MoE amax arches (flint, mellum,&lt;br/&gt;  mistral4), which plain tensor split refuses&lt;br/&gt;(env: LLAMA_ARG_SPLIT_MODE) |
+</span> | `-ts, --tensor-split N0,N1,N2,...` | fraction of the model to offload to each GPU, comma-separated list of proportions, e.g. 3,1&lt;br/&gt;(env: LLAMA_ARG_TENSOR_SPLIT) |
+ | `-mg, --main-gpu INDEX` | the GPU to use for the model (with split-mode = none), or for intermediate results and KV (with split-mode = row) (default: 0)&lt;br/&gt;(env: LLAMA_ARG_MAIN_GPU) |
+ | `-fit, --fit [on\|off]` | whether to adjust unset arguments to fit in device memory ('on' or 'off', default: 'on')&lt;br/&gt;(env: LLAMA_ARG_FIT) |
+<span class="p">@@ -179,8 +185,8 @@</span> llama-completion.exe -m models\gemma-1.1-7b-it.Q4_K_M.gguf --ignore-eos -n -1
+ | `-lv, --verbosity, --log-verbosity N` | Set the verbosity threshold. Messages with a higher verbosity will be ignored. Values:&lt;br/&gt; - 0: generic output&lt;br/&gt; - 1: error&lt;br/&gt; - 2: warning&lt;br/&gt; - 3: info&lt;br/&gt; - 4: trace (more info)&lt;br/&gt; - 5: debug&lt;br/&gt;(default: 3)&lt;br/&gt;&lt;br/&gt;(env: LLAMA_ARG_LOG_VERBOSITY) |
+ | `--log-prefix, --no-log-prefix` | Enable prefix in log messages&lt;br/&gt;(env: LLAMA_ARG_LOG_PREFIX) |
+ | `--log-timestamps, --no-log-timestamps` | Enable timestamps in log messages&lt;br/&gt;(env: LLAMA_ARG_LOG_TIMESTAMPS) |
+<span class="gd">-| `--spec-draft-type-k, -ctkd, --cache-type-k-draft TYPE` | KV cache data type for K for the draft model&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: f16)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_K) |
+-| `--spec-draft-type-v, -ctvd, --cache-type-v-draft TYPE` | KV cache data type for V for the draft model&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: f16)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_V) |
+</span><span class="gi">+| `--spec-draft-type-k, -ctkd, --cache-type-k-draft TYPE` | KV cache data type for K for the draft model&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: follows the main model's --cache-type-k, so lowering the main KV type for VRAM takes the draft with it; set this to pin the draft's own type)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_K) |
++| `--spec-draft-type-v, -ctvd, --cache-type-v-draft TYPE` | KV cache data type for V for the draft model&lt;br/&gt;allowed values: f32, f16, bf16, f8_e4m3, q8_0, q4_0, q4_1, iq4_nl, q5_0, q5_1&lt;br/&gt;(default: follows the main model's --cache-type-v, so lowering the main KV type for VRAM takes the draft with it; set this to pin the draft's own type)&lt;br/&gt;(env: LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_V) |
+</span> 
+ 
+ ### Sampling params
+<span class="gh">diff --git a/tools/llama-bench/llama-bench.cpp b/tools/llama-bench/llama-bench.cpp
 index 1cf2b74d3..ce5cb7aa0 100644
-— a/tools/llama-bench/llama-bench.cpp
-+++ b/tools/llama-bench/llama-bench.cpp
-@@ -266,6 +266,7 @@ static const char * split_mode_str(llama_split_mode mode) {
-            return “row”;
-        case LLAMA_SPLIT_MODE_TENSOR:
-            return “tensor”;</p>
-  </li>
-  <li>case LLAMA_SPLIT_MODE_RELAXED_TENSOR:
-    return “relaxed-tensor”; // block 0300, TEMPORARY
-default:
-    GGML_ABORT(“invalid split mode”);
-@@ -280,9 +281,15 @@ static const char * lazy_mode_str(llama_lazy_mode mode) {
-    return “auto”;
-case LLAMA_LAZY_MODE_ON:
-    return “on”;</li>
-  <li>case LLAMA_LAZY_MODE_MLOCK:</li>
-  <li>return “mlock”;</li>
-  <li>case LLAMA_LAZY_MODE_MLOCKR:</li>
-  <li>return “mlockr”;
+</span><span class="gd">--- a/tools/llama-bench/llama-bench.cpp
+</span><span class="gi">+++ b/tools/llama-bench/llama-bench.cpp
+</span><span class="p">@@ -266,6 +266,7 @@</span> static const char * split_mode_str(llama_split_mode mode) {
+             return "row";
+         case LLAMA_SPLIT_MODE_TENSOR:
+             return "tensor";
+<span class="gi">+        case LLAMA_SPLIT_MODE_RELAXED_TENSOR:
+</span>             return "relaxed-tensor"; // block 0300, TEMPORARY
          default:
-GGML_ABORT(“invalid lazy mode”);</li>
-  <li>}
- }
-+
- static const char * host_experts_mode_str(llama_host_experts_mode mode) {
-switch (mode) {
-    case LLAMA_HOST_EXPERTS_MODE_AUTO:   return “auto”;
-@@ -364,6 +371,7 @@ struct cmd_params {
-std::vector<llama_split_mode>    split_mode;
-std::vector<llama_load_mode>     load_mode;
-std::vector<llama_lazy_mode>     lazy_mode;</llama_lazy_mode></llama_load_mode></llama_split_mode></li>
-  <li>std::vector<llama_host_experts_mode> host_experts_mode;
-std::vector<int>                 main_gpu;
-std::vector<bool>                no_kv_offload;
-std::vector<llama_flash_attn_type> flash_attn;
-@@ -376,6 +384,7 @@ struct cmd_params {
-std::vector<bool>                repack;
-std::vector<size_t>              fit_params_target;
-std::vector<uint32_t>            fit_params_min_ctx;</uint32_t></size_t></bool></llama_flash_attn_type></bool></int></llama_host_experts_mode></li>
-  <li>std::vector<int>                 kv_window;
-ggml_numa_strategy               numa;
-int                              reps;
-ggml_sched_priority              prio;
-@@ -410,6 +419,7 @@ static const cmd_params cmd_params_defaults = {
-/* split_mode           */ { LLAMA_SPLIT_MODE_LAYER },
-/* load_mode            */ { LLAMA_LOAD_MODE_AUTO },
-/* lazy_mode            */ { LLAMA_LAZY_MODE_AUTO },</int></li>
-  <li>/* host_experts_mode    <em>/ { LLAMA_HOST_EXPERTS_MODE_PINNED },
-/</em> main_gpu             <em>/ { 0 },
-/</em> no_kv_offload        <em>/ { false },
-/</em> flash_attn           <em>/ { LLAMA_FLASH_ATTN_TYPE_AUTO },
-@@ -422,6 +432,7 @@ static const cmd_params cmd_params_defaults = {
-/</em> repack               <em>/ { llama_model_default_params().use_extra_bufts },
-/</em> fit_params_target    <em>/ { 0 },
-/</em> fit_params_min_ctx   */ { 0 },</li>
-  <li>/* kv_window            <em>/ { 0 },
-/</em> numa                 <em>/ GGML_NUMA_STRATEGY_DISABLED,
-/</em> reps                 <em>/ 5,
-/</em> prio                 <em>/ GGML_SCHED_PRIO_NORMAL,
-@@ -485,9 +496,13 @@ static void print_usage(int /</em> argc */, char ** argv) {
-printf(“  -mg, –main-gpu <i>                               (default: %s)\n”, join(cmd_params_defaults.main_gpu, “,”).c_str());
-printf(“  -nkvo, –no-kv-offload &lt;0|1&gt;                      (default: %s)\n”, join(cmd_params_defaults.no_kv_offload, “,”).c_str());
-printf(“  -fa, –flash-attn &lt;on|off|auto&gt;                   (default: %s)\n”, join(transform_to_str(cmd_params_defaults.flash_attn, llama_flash_attn_type_name), “,”).c_str());</i></li>
-  <li>printf(“  –kv-window &lt;auto|N&gt;                              the resident window of the attention KV, in cells (auto = –fit sizes it); see llama-server –help (default: %s)\n”, join(cmd_params_defaults.kv_window, “,”).c_str());
-printf(“  -dev, –device &lt;dev0/dev1/…&gt;                    (default: auto)\n”);
-printf(“  -lm, –load-mode &lt;auto|none|mmap|mlock|mmap+mlock|dio&gt; (default: %s)\n”, join(transform_to_str(cmd_params_defaults.load_mode, llama_load_mode_name), “,”).c_str());
-printf(“  -lzm, –lazy-mode &lt;on|auto|off&gt;                   (default: %s)\n”, join(transform_to_str(cmd_params_defaults.lazy_mode, lazy_mode_str), “,”).c_str());</li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td>printf(“  -lm, –load-mode &lt;auto</td>
-          <td>none</td>
-          <td>mmap</td>
-          <td>mlock</td>
-          <td>mmap+mlock</td>
-          <td>dio</td>
-          <td>buffered&gt; (default: %s)\n”, join(transform_to_str(cmd_params_defaults.load_mode, llama_load_mode_name), “,”).c_str());</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td>printf(“  -lzm, –lazy-mode &lt;on</td>
-          <td>auto</td>
-          <td>off</td>
-          <td>mlock&gt;             (default: %s)\n”, join(transform_to_str(cmd_params_defaults.lazy_mode, lazy_mode_str), “,”).c_str());</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>printf(“  –host-experts &lt;pinned|auto|pool&gt;                 (default: %s)\n”, join(transform_to_str(cmd_params_defaults.host_experts_mode, host_experts_mode_str), “,”).c_str());
-printf(“  -embd, –embeddings &lt;0|1&gt;                         (default: %s)\n”, join(cmd_params_defaults.embeddings, “,”).c_str());
-printf(“  -ts, –tensor-split &lt;ts0/ts1/..&gt;                  (default: 0)\n”);
-printf(“  -ot –override-tensor <tensor name="" pattern="">=<buffer type="">;...\n");
-@@ -780,6 +795,8 @@ static cmd_params parse_cmd_params(int argc, char ** argv) {
-                    mode = LLAMA_LOAD_MODE_MMAP_MLOCK;
-                } else if (m == "dio") {
-                    mode = LLAMA_LOAD_MODE_DIRECT_IO;</buffer></tensor></li>
-  <li>} else if (m == “buffered”) {</li>
-  <li>mode = LLAMA_LOAD_MODE_BUFFERED;
-                     } else {
-invalid_param = true;
-break;
-@@ -806,6 +823,10 @@ static cmd_params parse_cmd_params(int argc, char ** argv) {
-mode = LLAMA_LAZY_MODE_AUTO;
-                     } else if (m == “off”) {
-mode = LLAMA_LAZY_MODE_OFF;</li>
-  <li>} else if (m == “mlock”) {</li>
-  <li>mode = LLAMA_LAZY_MODE_MLOCK;</li>
-  <li>} else if (m == “mlockr”) {</li>
-  <li>mode = LLAMA_LAZY_MODE_MLOCKR;
-                     } else {
-invalid_param = true;
-break;
-@@ -816,6 +837,64 @@ static cmd_params parse_cmd_params(int argc, char ** argv) {
+             GGML_ABORT("invalid split mode");
+<span class="p">@@ -280,9 +281,15 @@</span> static const char * lazy_mode_str(llama_lazy_mode mode) {
+             return "auto";
+         case LLAMA_LAZY_MODE_ON:
+             return "on";
+<span class="gi">+        case LLAMA_LAZY_MODE_MLOCK:
++            return "mlock";
++        case LLAMA_LAZY_MODE_MLOCKR:
++            return "mlockr";
+</span>         default:
+             GGML_ABORT("invalid lazy mode");
+<span class="gi">+    }
+</span> }
+<span class="gi">+
+</span> static const char * host_experts_mode_str(llama_host_experts_mode mode) {
+     switch (mode) {
+         case LLAMA_HOST_EXPERTS_MODE_AUTO:   return "auto";
+<span class="p">@@ -364,6 +371,7 @@</span> struct cmd_params {
+     std::vector&lt;llama_split_mode&gt;    split_mode;
+     std::vector&lt;llama_load_mode&gt;     load_mode;
+     std::vector&lt;llama_lazy_mode&gt;     lazy_mode;
+<span class="gi">+    std::vector&lt;llama_host_experts_mode&gt; host_experts_mode;
+</span>     std::vector&lt;int&gt;                 main_gpu;
+     std::vector&lt;bool&gt;                no_kv_offload;
+     std::vector&lt;llama_flash_attn_type&gt; flash_attn;
+<span class="p">@@ -376,6 +384,7 @@</span> struct cmd_params {
+     std::vector&lt;bool&gt;                repack;
+     std::vector&lt;size_t&gt;              fit_params_target;
+     std::vector&lt;uint32_t&gt;            fit_params_min_ctx;
+<span class="gi">+    std::vector&lt;int&gt;                 kv_window;
+</span>     ggml_numa_strategy               numa;
+     int                              reps;
+     ggml_sched_priority              prio;
+<span class="p">@@ -410,6 +419,7 @@</span> static const cmd_params cmd_params_defaults = {
+     /* split_mode           */ { LLAMA_SPLIT_MODE_LAYER },
+     /* load_mode            */ { LLAMA_LOAD_MODE_AUTO },
+     /* lazy_mode            */ { LLAMA_LAZY_MODE_AUTO },
+<span class="gi">+    /* host_experts_mode    */ { LLAMA_HOST_EXPERTS_MODE_PINNED },
+</span>     /* main_gpu             */ { 0 },
+     /* no_kv_offload        */ { false },
+     /* flash_attn           */ { LLAMA_FLASH_ATTN_TYPE_AUTO },
+<span class="p">@@ -422,6 +432,7 @@</span> static const cmd_params cmd_params_defaults = {
+     /* repack               */ { llama_model_default_params().use_extra_bufts },
+     /* fit_params_target    */ { 0 },
+     /* fit_params_min_ctx   */ { 0 },
+<span class="gi">+    /* kv_window            */ { 0 },
+</span>     /* numa                 */ GGML_NUMA_STRATEGY_DISABLED,
+     /* reps                 */ 5,
+     /* prio                 */ GGML_SCHED_PRIO_NORMAL,
+<span class="p">@@ -485,9 +496,13 @@</span> static void print_usage(int /* argc */, char ** argv) {
+     printf("  -mg, --main-gpu &lt;i&gt;                               (default: %s)\n", join(cmd_params_defaults.main_gpu, ",").c_str());
+     printf("  -nkvo, --no-kv-offload &lt;0|1&gt;                      (default: %s)\n", join(cmd_params_defaults.no_kv_offload, ",").c_str());
+     printf("  -fa, --flash-attn &lt;on|off|auto&gt;                   (default: %s)\n", join(transform_to_str(cmd_params_defaults.flash_attn, llama_flash_attn_type_name), ",").c_str());
+<span class="gi">+    printf("  --kv-window &lt;auto|N&gt;                              the resident window of the attention KV, in cells (auto = --fit sizes it); see llama-server --help (default: %s)\n", join(cmd_params_defaults.kv_window, ",").c_str());
+</span>     printf("  -dev, --device &lt;dev0/dev1/...&gt;                    (default: auto)\n");
+     printf("  -lm, --load-mode &lt;auto|none|mmap|mlock|mmap+mlock|dio&gt; (default: %s)\n", join(transform_to_str(cmd_params_defaults.load_mode, llama_load_mode_name), ",").c_str());
+     printf("  -lzm, --lazy-mode &lt;on|auto|off&gt;                   (default: %s)\n", join(transform_to_str(cmd_params_defaults.lazy_mode, lazy_mode_str), ",").c_str());
+<span class="gi">+    printf("  -lm, --load-mode &lt;auto|none|mmap|mlock|mmap+mlock|dio|buffered&gt; (default: %s)\n", join(transform_to_str(cmd_params_defaults.load_mode, llama_load_mode_name), ",").c_str());
++    printf("  -lzm, --lazy-mode &lt;on|auto|off|mlock&gt;             (default: %s)\n", join(transform_to_str(cmd_params_defaults.lazy_mode, lazy_mode_str), ",").c_str());
++    printf("  --host-experts &lt;pinned|auto|pool&gt;                 (default: %s)\n", join(transform_to_str(cmd_params_defaults.host_experts_mode, host_experts_mode_str), ",").c_str());
+</span>     printf("  -embd, --embeddings &lt;0|1&gt;                         (default: %s)\n", join(cmd_params_defaults.embeddings, ",").c_str());
+     printf("  -ts, --tensor-split &lt;ts0/ts1/..&gt;                  (default: 0)\n");
+     printf("  -ot --override-tensor &lt;tensor name pattern&gt;=&lt;buffer type&gt;;...\n");
+<span class="p">@@ -780,6 +795,8 @@</span> static cmd_params parse_cmd_params(int argc, char ** argv) {
+                         mode = LLAMA_LOAD_MODE_MMAP_MLOCK;
+                     } else if (m == "dio") {
+                         mode = LLAMA_LOAD_MODE_DIRECT_IO;
+<span class="gi">+                    } else if (m == "buffered") {
++                        mode = LLAMA_LOAD_MODE_BUFFERED;
+</span>                     } else {
+                         invalid_param = true;
+                         break;
+<span class="p">@@ -806,6 +823,10 @@</span> static cmd_params parse_cmd_params(int argc, char ** argv) {
+                         mode = LLAMA_LAZY_MODE_AUTO;
+                     } else if (m == "off") {
+                         mode = LLAMA_LAZY_MODE_OFF;
+<span class="gi">+                    } else if (m == "mlock") {
++                        mode = LLAMA_LAZY_MODE_MLOCK;
++                    } else if (m == "mlockr") {
++                        mode = LLAMA_LAZY_MODE_MLOCKR;
+</span>                     } else {
+                         invalid_param = true;
+                         break;
+<span class="p">@@ -816,6 +837,64 @@</span> static cmd_params parse_cmd_params(int argc, char ** argv) {
                      break;
                  }
-                 params.lazy_mode.insert(params.lazy_mode.end(), modes.begin(), modes.end());</li>
-  <li>} else if (arg == “–host-experts”) {</li>
-  <li>if (++i &gt;= argc) {</li>
-  <li>invalid_param = true;</li>
-  <li>break;</li>
-  <li>}</li>
-  <li>auto p = string_split&lt;std::string&gt;(argv[i], split_delim);
-+</li>
-  <li>std::vector<llama_host_experts_mode> modes;</llama_host_experts_mode></li>
-  <li>for (const auto &amp; m : p) {</li>
-  <li>llama_host_experts_mode mode;</li>
-  <li>if (m == “auto”) {</li>
-  <li>mode = LLAMA_HOST_EXPERTS_MODE_AUTO;</li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td>} else if (m == “pinned”</td>
-          <td> </td>
-          <td>m == “pin”</td>
-          <td> </td>
-          <td>m == “1”) {</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>mode = LLAMA_HOST_EXPERTS_MODE_PINNED;</li>
-  <li>} else if (m == “pool”) {</li>
-  <li>mode = LLAMA_HOST_EXPERTS_MODE_POOL;</li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td>} else if (m == “mmap”</td>
-          <td> </td>
-          <td>m == “0”) {</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>fprintf(stderr, “error: –host-experts mmap is not supported (pageable host masters fault without XNACK, issue #116)\n”);</li>
-  <li>invalid_param = true;</li>
-  <li>break;</li>
-  <li>} else {</li>
-  <li>invalid_param = true;</li>
-  <li>break;</li>
-  <li>}</li>
-  <li>modes.push_back(mode);</li>
-  <li>}</li>
-  <li>if (invalid_param) {</li>
-  <li>break;</li>
-  <li>}</li>
-  <li>params.host_experts_mode.insert(params.host_experts_mode.end(), modes.begin(), modes.end());</li>
-  <li>} else if (arg == “–kv-window”) {</li>
-  <li>if (++i &gt;= argc) {</li>
-  <li>invalid_param = true;</li>
-  <li>break;</li>
-  <li>}</li>
-  <li>auto p = string_split&lt;std::string&gt;(argv[i], split_delim);</li>
-  <li>std::vector<int> wins;</int></li>
-  <li>for (const auto &amp; w : p) {</li>
-  <li>if (w == “auto”) {</li>
-  <li>wins.push_back(-1);   // –fit owns the number</li>
-  <li>continue;</li>
-  <li>}</li>
-  <li>try {</li>
-  <li>const int v = std::stoi(w);</li>
-  <li>if (v &lt; 0) {</li>
-  <li>invalid_param = true;</li>
-  <li>break;</li>
-  <li>}</li>
-  <li>wins.push_back(v);</li>
-  <li>} catch (…) {</li>
-  <li>invalid_param = true;</li>
-  <li>break;</li>
-  <li>}</li>
-  <li>}</li>
-  <li>if (invalid_param) {</li>
-  <li>break;</li>
-  <li>}</li>
-  <li>params.kv_window.insert(params.kv_window.end(), wins.begin(), wins.end());
-             } else if (arg == “-mg” || arg == “–main-gpu”) {
-if (++i &gt;= argc) {
-    invalid_param = true;
-@@ -1139,6 +1218,9 @@ static cmd_params parse_cmd_params(int argc, char ** argv) {
+                 params.lazy_mode.insert(params.lazy_mode.end(), modes.begin(), modes.end());
+<span class="gi">+            } else if (arg == "--host-experts") {
++                if (++i &gt;= argc) {
++                    invalid_param = true;
++                    break;
++                }
++                auto p = string_split&lt;std::string&gt;(argv[i], split_delim);
++
++                std::vector&lt;llama_host_experts_mode&gt; modes;
++                for (const auto &amp; m : p) {
++                    llama_host_experts_mode mode;
++                    if (m == "auto") {
++                        mode = LLAMA_HOST_EXPERTS_MODE_AUTO;
++                    } else if (m == "pinned" || m == "pin" || m == "1") {
++                        mode = LLAMA_HOST_EXPERTS_MODE_PINNED;
++                    } else if (m == "pool") {
++                        mode = LLAMA_HOST_EXPERTS_MODE_POOL;
++                    } else if (m == "mmap" || m == "0") {
++                        fprintf(stderr, "error: --host-experts mmap is not supported (pageable host masters fault without XNACK, issue #116)\n");
++                        invalid_param = true;
++                        break;
++                    } else {
++                        invalid_param = true;
++                        break;
++                    }
++                    modes.push_back(mode);
++                }
++                if (invalid_param) {
++                    break;
++                }
++                params.host_experts_mode.insert(params.host_experts_mode.end(), modes.begin(), modes.end());
++            } else if (arg == "--kv-window") {
++                if (++i &gt;= argc) {
++                    invalid_param = true;
++                    break;
++                }
++                auto p = string_split&lt;std::string&gt;(argv[i], split_delim);
++                std::vector&lt;int&gt; wins;
++                for (const auto &amp; w : p) {
++                    if (w == "auto") {
++                        wins.push_back(-1);   // --fit owns the number
++                        continue;
++                    }
++                    try {
++                        const int v = std::stoi(w);
++                        if (v &lt; 0) {
++                            invalid_param = true;
++                            break;
++                        }
++                        wins.push_back(v);
++                    } catch (...) {
++                        invalid_param = true;
++                        break;
++                    }
++                }
++                if (invalid_param) {
++                    break;
++                }
++                params.kv_window.insert(params.kv_window.end(), wins.begin(), wins.end());
+</span>             } else if (arg == "-mg" || arg == "--main-gpu") {
+                 if (++i &gt;= argc) {
+                     invalid_param = true;
+<span class="p">@@ -1139,6 +1218,9 @@</span> static cmd_params parse_cmd_params(int argc, char ** argv) {
      if (params.lazy_mode.empty()) {
          params.lazy_mode = cmd_params_defaults.lazy_mode;
-     }</li>
-  <li>if (params.host_experts_mode.empty()) {</li>
-  <li>params.host_experts_mode = cmd_params_defaults.host_experts_mode;</li>
-  <li>}
-if (params.main_gpu.empty()) {
-    params.main_gpu = cmd_params_defaults.main_gpu;
-}
-@@ -1187,6 +1269,9 @@ static cmd_params parse_cmd_params(int argc, char ** argv) {
-if (params.fit_params_min_ctx.empty()) {
-    params.fit_params_min_ctx = cmd_params_defaults.fit_params_min_ctx;
-}</li>
-  <li>if (params.kv_window.empty()) {</li>
-  <li>params.kv_window = cmd_params_defaults.kv_window;</li>
-  <li>
-    <p>}</p>
-
-    <p>return params;
+     }
+<span class="gi">+    if (params.host_experts_mode.empty()) {
++        params.host_experts_mode = cmd_params_defaults.host_experts_mode;
++    }
+</span>     if (params.main_gpu.empty()) {
+         params.main_gpu = cmd_params_defaults.main_gpu;
+     }
+<span class="p">@@ -1187,6 +1269,9 @@</span> static cmd_params parse_cmd_params(int argc, char ** argv) {
+     if (params.fit_params_min_ctx.empty()) {
+         params.fit_params_min_ctx = cmd_params_defaults.fit_params_min_ctx;
+     }
+<span class="gi">+    if (params.kv_window.empty()) {
++        params.kv_window = cmd_params_defaults.kv_window;
++    }
+</span> 
+     return params;
  }
-@@ -1209,6 +1294,7 @@ struct cmd_params_instance {
-llama_split_mode   split_mode;
-llama_load_mode    load_mode;
-llama_lazy_mode    lazy_mode;</p>
-  </li>
-  <li>llama_host_experts_mode host_experts_mode;
-int                main_gpu;
-bool               no_kv_offload;
-llama_flash_attn_type flash_attn;
-@@ -1221,6 +1307,7 @@ struct cmd_params_instance {
-bool               repack;
-size_t             fit_target;
-uint32_t           fit_min_ctx;</li>
-  <li>
-    <p>int                kv_window;</p>
-
-    <p>llama_model_params to_llama_mparams() const {
-    llama_model_params mparams = llama_model_default_params();
-@@ -1232,6 +1319,7 @@ struct cmd_params_instance {
-    mparams.split_mode    = split_mode;
-    mparams.load_mode     = load_mode;
-    mparams.lazy_mode     = lazy_mode;</p>
-  </li>
-  <li>
-    <p>mparams.host_experts_mode = host_experts_mode;
-mparams.main_gpu      = main_gpu;
-mparams.tensor_split  = tensor_split.data();
-mparams.no_host       = no_host;
-@@ -1270,6 +1358,10 @@ struct cmd_params_instance {
-    merged.push_back({ nullptr, nullptr });</p>
-
-    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>mparams.tensor_buft_overrides = merged.data();
-</code></pre></div>    </div>
-  </li>
-  <li>// The loader retargets these forward <code class="language-plaintext highlighter-rouge">blk.&lt;i&gt;</code> patterns to the LAST N trunk layers (the</li>
-  <li>// default; <code class="language-plaintext highlighter-rouge">LLAMA_HOST_EXPERTS_FROM_END=0</code> restores the forward placement).</li>
-  <li>const char * env_from_end = getenv(“LLAMA_HOST_EXPERTS_FROM_END”);</li>
-  <li>mparams.n_cpu_moe_from_end = (env_from_end == nullptr || atoi(env_from_end) != 0) ? n_cpu_moe : 0;
-         }</li>
-</ul>
-
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>     return mparams; @@ -1280,6 +1372,7 @@ struct cmd_params_instance {
-            split_mode == other.split_mode &amp;&amp;
-            main_gpu == other.main_gpu &amp;&amp; tensor_split == other.tensor_split &amp;&amp;
-            load_mode == other.load_mode &amp;&amp; lazy_mode == other.lazy_mode &amp;&amp; +               host_experts_mode == other.host_experts_mode &amp;&amp;
-            devices == other.devices &amp;&amp; no_host == other.no_host &amp;&amp; repack == other.repack &amp;&amp;
-            vec_tensor_buft_override_equal(tensor_buft_overrides, other.tensor_buft_overrides);
- } @@ -1297,6 +1390,9 @@ struct cmd_params_instance {
-     cparams.embeddings      = embeddings;
-     cparams.op_offload      = !no_op_offload;
-     cparams.swa_full        = false; +        // the resident window REQUEST (-1 = `--kv-window auto`, i.e. --fit sizes it); 0 leaves the KV fully +        // resident.  A numeric window needs no fit, so `--kv-window N` measures the streamed KV directly. +        cparams.kv_resident_cells = kv_window;
+<span class="p">@@ -1209,6 +1294,7 @@</span> struct cmd_params_instance {
+     llama_split_mode   split_mode;
+     llama_load_mode    load_mode;
+     llama_lazy_mode    lazy_mode;
+<span class="gi">+    llama_host_experts_mode host_experts_mode;
+</span>     int                main_gpu;
+     bool               no_kv_offload;
+     llama_flash_attn_type flash_attn;
+<span class="p">@@ -1221,6 +1307,7 @@</span> struct cmd_params_instance {
+     bool               repack;
+     size_t             fit_target;
+     uint32_t           fit_min_ctx;
+<span class="gi">+    int                kv_window;
+</span> 
+     llama_model_params to_llama_mparams() const {
+         llama_model_params mparams = llama_model_default_params();
+<span class="p">@@ -1232,6 +1319,7 @@</span> struct cmd_params_instance {
+         mparams.split_mode    = split_mode;
+         mparams.load_mode     = load_mode;
+         mparams.lazy_mode     = lazy_mode;
+<span class="gi">+        mparams.host_experts_mode = host_experts_mode;
+</span>         mparams.main_gpu      = main_gpu;
+         mparams.tensor_split  = tensor_split.data();
+         mparams.no_host       = no_host;
+<span class="p">@@ -1270,6 +1358,10 @@</span> struct cmd_params_instance {
+             merged.push_back({ nullptr, nullptr });
  
-     return cparams;
- } @@ -1310,11 +1406,13 @@ static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
- for (const auto &amp; m : params.model)
- for (const auto &amp; fpt : params.fit_params_target)
- for (const auto &amp; fpc : params.fit_params_min_ctx) +    for (const auto &amp; kw : params.kv_window)
- for (const auto &amp; nl : params.n_gpu_layers)
- for (const auto &amp; ncmoe : params.n_cpu_moe)
- for (const auto &amp; sm : params.split_mode)
- for (const auto &amp; lm : params.load_mode)
- for (const auto &amp; lzm : params.lazy_mode) +    for (const auto &amp; hem : params.host_experts_mode)
- for (const auto &amp; mg : params.main_gpu)
- for (const auto &amp; devs : params.devices)
- for (const auto &amp; ts : params.tensor_split) @@ -1356,6 +1454,7 @@ static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
-             /* .split_mode            = */ sm,
-             /* .load_mode             = */ lm,
-             /* .lazy_mode             = */ lzm, +                /* .host_experts_mode    = */ hem,
-             /* .main_gpu              = */ mg,
-             /* .no_kv_offload         = */ nkvo,
-             /* .flash_attn            = */ fa, @@ -1368,6 +1467,7 @@ static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
-             /* .repack                = */ rpk,
-             /* .fit_target            = */ fpt,
-             /* .fit_min_ctx           = */ fpc, +                /* .kv_window             = */ kw,
-         };
-         instances.push_back(instance);
-     } @@ -1394,6 +1494,7 @@ static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
-             /* .split_mode            = */ sm,
-             /* .load_mode             = */ lm,
-             /* .lazy_mode             = */ lzm, +                /* .host_experts_mode    = */ hem,
-             /* .main_gpu              = */ mg,
-             /* .no_kv_offload         = */ nkvo,
-             /* .flash_attn            = */ fa, @@ -1406,6 +1507,7 @@ static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
-             /* .repack                = */ rpk,
-             /* .fit_target            = */ fpt,
-             /* .fit_min_ctx           = */ fpc, +                /* .kv_window             = */ kw,
-         };
-         instances.push_back(instance);
-     } @@ -1432,6 +1534,7 @@ static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
-             /* .split_mode            = */ sm,
-             /* .load_mode             = */ lm,
-             /* .lazy_mode             = */ lzm, +                /* .host_experts_mode    = */ hem,
-             /* .main_gpu              = */ mg,
-             /* .no_kv_offload         = */ nkvo,
-             /* .flash_attn            = */ fa, @@ -1444,6 +1547,7 @@ static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
-             /* .repack                = */ rpk,
-             /* .fit_target            = */ fpt,
-             /* .fit_min_ctx           = */ fpc, +                /* .kv_window             = */ kw,
-         };
-         instances.push_back(instance);
-     } @@ -1475,6 +1579,7 @@ struct test {
- llama_split_mode         split_mode;
- llama_load_mode          load_mode;
- llama_lazy_mode          lazy_mode; +    llama_host_experts_mode  host_experts_mode;
- int                      main_gpu;
- bool                     no_kv_offload;
- llama_flash_attn_type    flash_attn; @@ -1487,6 +1592,7 @@ struct test {
- bool                     repack;
- size_t                   fit_target;
- uint32_t                 fit_min_ctx; +    int                      kv_window;
- int                      n_prompt;
- int                      n_gen;
- int                      n_depth; @@ -1516,6 +1622,7 @@ struct test {
-     split_mode     = inst.split_mode;
-     load_mode      = inst.load_mode;
-     lazy_mode      = inst.lazy_mode; +        host_experts_mode = inst.host_experts_mode;
-     main_gpu       = inst.main_gpu;
-     no_kv_offload  = inst.no_kv_offload;
-     flash_attn     = inst.flash_attn; @@ -1528,6 +1635,7 @@ struct test {
-     repack         = inst.repack;
-     fit_target     = inst.fit_target;
-     fit_min_ctx    = inst.fit_min_ctx; +        kv_window      = inst.kv_window;
-     n_prompt       = inst.n_prompt;
-     n_gen          = inst.n_gen;
-     n_depth        = inst.n_depth; @@ -1584,10 +1692,10 @@ struct test {
-         "n_ubatch",       "n_threads",      "cpu_mask",      "cpu_strict",     "poll",
-         "type_k",         "type_v",         "n_gpu_layers",  "n_cpu_moe",      "split_mode",
-         "main_gpu",       "no_kv_offload",  "flash_attn",    "devices",        "tensor_split", -            "tensor_buft_overrides",            "load_mode",     "lazy_mode", +            "tensor_buft_overrides",            "load_mode",     "lazy_mode",     "host_experts_mode",
-         "embeddings",
-         "no_op_offload",  "no_host",        "repack",        "fit_target",    "fit_min_ctx", -            "n_prompt",       "n_gen",          "n_depth", +            "n_prompt",       "n_gen",          "n_depth",       "kv_window",
-         "test_time",      "avg_ns",         "stddev_ns",     "avg_ts",         "stddev_ts"
-     };
-     return fields; @@ -1600,7 +1708,7 @@ struct test {
-         field == "poll" || field == "model_size" || field == "model_n_params" || field == "n_gpu_layers" ||
-         field == "main_gpu" || field == "n_prompt" || field == "n_gen" || field == "n_depth" || field == "avg_ns" ||
-         field == "stddev_ns" || field == "no_op_offload" || field == "n_cpu_moe" || -            field == "fit_target" || field == "fit_min_ctx" || field == "flash_attn") { +            field == "fit_target" || field == "fit_min_ctx" || field == "flash_attn" || field == "kv_window") {
-         return INT;
+             mparams.tensor_buft_overrides = merged.data();
+<span class="gi">+            // The loader retargets these forward `blk.&lt;i&gt;` patterns to the LAST N trunk layers (the
++            // default; `LLAMA_HOST_EXPERTS_FROM_END=0` restores the forward placement).
++            const char * env_from_end = getenv("LLAMA_HOST_EXPERTS_FROM_END");
++            mparams.n_cpu_moe_from_end = (env_from_end == nullptr || atoi(env_from_end) != 0) ? n_cpu_moe : 0;
+</span>         }
+ 
+         return mparams;
+<span class="p">@@ -1280,6 +1372,7 @@</span> struct cmd_params_instance {
+                split_mode == other.split_mode &amp;&amp;
+                main_gpu == other.main_gpu &amp;&amp; tensor_split == other.tensor_split &amp;&amp;
+                load_mode == other.load_mode &amp;&amp; lazy_mode == other.lazy_mode &amp;&amp;
+<span class="gi">+               host_experts_mode == other.host_experts_mode &amp;&amp;
+</span>                devices == other.devices &amp;&amp; no_host == other.no_host &amp;&amp; repack == other.repack &amp;&amp;
+                vec_tensor_buft_override_equal(tensor_buft_overrides, other.tensor_buft_overrides);
      }
-     if (field == "f16_kv" || field == "no_kv_offload" || field == "cpu_strict" || @@ -1610,7 +1718,7 @@ struct test {
-     if (field == "avg_ts" || field == "stddev_ts") {
-         return FLOAT;
-     } -        if (field == "load_mode" || field == "lazy_mode") { +        if (field == "load_mode" || field == "lazy_mode" || field == "host_experts_mode") {
+<span class="p">@@ -1297,6 +1390,9 @@</span> struct cmd_params_instance {
+         cparams.embeddings      = embeddings;
+         cparams.op_offload      = !no_op_offload;
+         cparams.swa_full        = false;
+<span class="gi">+        // the resident window REQUEST (-1 = `--kv-window auto`, i.e. --fit sizes it); 0 leaves the KV fully
++        // resident.  A numeric window needs no fit, so `--kv-window N` measures the streamed KV directly.
++        cparams.kv_resident_cells = kv_window;
+</span> 
+         return cparams;
+     }
+<span class="p">@@ -1310,11 +1406,13 @@</span> static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
+     for (const auto &amp; m : params.model)
+     for (const auto &amp; fpt : params.fit_params_target)
+     for (const auto &amp; fpc : params.fit_params_min_ctx)
+<span class="gi">+    for (const auto &amp; kw : params.kv_window)
+</span>     for (const auto &amp; nl : params.n_gpu_layers)
+     for (const auto &amp; ncmoe : params.n_cpu_moe)
+     for (const auto &amp; sm : params.split_mode)
+     for (const auto &amp; lm : params.load_mode)
+     for (const auto &amp; lzm : params.lazy_mode)
+<span class="gi">+    for (const auto &amp; hem : params.host_experts_mode)
+</span>     for (const auto &amp; mg : params.main_gpu)
+     for (const auto &amp; devs : params.devices)
+     for (const auto &amp; ts : params.tensor_split)
+<span class="p">@@ -1356,6 +1454,7 @@</span> static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
+                 /* .split_mode            = */ sm,
+                 /* .load_mode             = */ lm,
+                 /* .lazy_mode             = */ lzm,
+<span class="gi">+                /* .host_experts_mode    = */ hem,
+</span>                 /* .main_gpu              = */ mg,
+                 /* .no_kv_offload         = */ nkvo,
+                 /* .flash_attn            = */ fa,
+<span class="p">@@ -1368,6 +1467,7 @@</span> static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
+                 /* .repack                = */ rpk,
+                 /* .fit_target            = */ fpt,
+                 /* .fit_min_ctx           = */ fpc,
+<span class="gi">+                /* .kv_window             = */ kw,
+</span>             };
+             instances.push_back(instance);
+         }
+<span class="p">@@ -1394,6 +1494,7 @@</span> static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
+                 /* .split_mode            = */ sm,
+                 /* .load_mode             = */ lm,
+                 /* .lazy_mode             = */ lzm,
+<span class="gi">+                /* .host_experts_mode    = */ hem,
+</span>                 /* .main_gpu              = */ mg,
+                 /* .no_kv_offload         = */ nkvo,
+                 /* .flash_attn            = */ fa,
+<span class="p">@@ -1406,6 +1507,7 @@</span> static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
+                 /* .repack                = */ rpk,
+                 /* .fit_target            = */ fpt,
+                 /* .fit_min_ctx           = */ fpc,
+<span class="gi">+                /* .kv_window             = */ kw,
+</span>             };
+             instances.push_back(instance);
+         }
+<span class="p">@@ -1432,6 +1534,7 @@</span> static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
+                 /* .split_mode            = */ sm,
+                 /* .load_mode             = */ lm,
+                 /* .lazy_mode             = */ lzm,
+<span class="gi">+                /* .host_experts_mode    = */ hem,
+</span>                 /* .main_gpu              = */ mg,
+                 /* .no_kv_offload         = */ nkvo,
+                 /* .flash_attn            = */ fa,
+<span class="p">@@ -1444,6 +1547,7 @@</span> static std::vector&lt;cmd_params_instance&gt; get_cmd_params_instances(const cmd_param
+                 /* .repack                = */ rpk,
+                 /* .fit_target            = */ fpt,
+                 /* .fit_min_ctx           = */ fpc,
+<span class="gi">+                /* .kv_window             = */ kw,
+</span>             };
+             instances.push_back(instance);
+         }
+<span class="p">@@ -1475,6 +1579,7 @@</span> struct test {
+     llama_split_mode         split_mode;
+     llama_load_mode          load_mode;
+     llama_lazy_mode          lazy_mode;
+<span class="gi">+    llama_host_experts_mode  host_experts_mode;
+</span>     int                      main_gpu;
+     bool                     no_kv_offload;
+     llama_flash_attn_type    flash_attn;
+<span class="p">@@ -1487,6 +1592,7 @@</span> struct test {
+     bool                     repack;
+     size_t                   fit_target;
+     uint32_t                 fit_min_ctx;
+<span class="gi">+    int                      kv_window;
+</span>     int                      n_prompt;
+     int                      n_gen;
+     int                      n_depth;
+<span class="p">@@ -1516,6 +1622,7 @@</span> struct test {
+         split_mode     = inst.split_mode;
+         load_mode      = inst.load_mode;
+         lazy_mode      = inst.lazy_mode;
+<span class="gi">+        host_experts_mode = inst.host_experts_mode;
+</span>         main_gpu       = inst.main_gpu;
+         no_kv_offload  = inst.no_kv_offload;
+         flash_attn     = inst.flash_attn;
+<span class="p">@@ -1528,6 +1635,7 @@</span> struct test {
+         repack         = inst.repack;
+         fit_target     = inst.fit_target;
+         fit_min_ctx    = inst.fit_min_ctx;
+<span class="gi">+        kv_window      = inst.kv_window;
+</span>         n_prompt       = inst.n_prompt;
+         n_gen          = inst.n_gen;
+         n_depth        = inst.n_depth;
+<span class="p">@@ -1584,10 +1692,10 @@</span> struct test {
+             "n_ubatch",       "n_threads",      "cpu_mask",      "cpu_strict",     "poll",
+             "type_k",         "type_v",         "n_gpu_layers",  "n_cpu_moe",      "split_mode",
+             "main_gpu",       "no_kv_offload",  "flash_attn",    "devices",        "tensor_split",
+<span class="gd">-            "tensor_buft_overrides",            "load_mode",     "lazy_mode",
+</span><span class="gi">+            "tensor_buft_overrides",            "load_mode",     "lazy_mode",     "host_experts_mode",
+</span>             "embeddings",
+             "no_op_offload",  "no_host",        "repack",        "fit_target",    "fit_min_ctx",
+<span class="gd">-            "n_prompt",       "n_gen",          "n_depth",
+</span><span class="gi">+            "n_prompt",       "n_gen",          "n_depth",       "kv_window",
+</span>             "test_time",      "avg_ns",         "stddev_ns",     "avg_ts",         "stddev_ts"
+         };
+         return fields;
+<span class="p">@@ -1600,7 +1708,7 @@</span> struct test {
+             field == "poll" || field == "model_size" || field == "model_n_params" || field == "n_gpu_layers" ||
+             field == "main_gpu" || field == "n_prompt" || field == "n_gen" || field == "n_depth" || field == "avg_ns" ||
+             field == "stddev_ns" || field == "no_op_offload" || field == "n_cpu_moe" ||
+<span class="gd">-            field == "fit_target" || field == "fit_min_ctx" || field == "flash_attn") {
+</span><span class="gi">+            field == "fit_target" || field == "fit_min_ctx" || field == "flash_attn" || field == "kv_window") {
+</span>             return INT;
+         }
+         if (field == "f16_kv" || field == "no_kv_offload" || field == "cpu_strict" ||
+<span class="p">@@ -1610,7 +1718,7 @@</span> struct test {
+         if (field == "avg_ts" || field == "stddev_ts") {
+             return FLOAT;
+         }
+<span class="gd">-        if (field == "load_mode" || field == "lazy_mode") {
+</span><span class="gi">+        if (field == "load_mode" || field == "lazy_mode" || field == "host_experts_mode") {
+</span>             return STRING;
+         }
          return STRING;
-     }
-     return STRING; @@ -1681,6 +1789,7 @@ struct test {
-                                         tensor_buft_overrides_str,
-                                         llama_load_mode_name(load_mode),
-                                         lazy_mode_str(lazy_mode), +                                            host_experts_mode_str(host_experts_mode),
-                                         std::to_string(embeddings),
-                                         std::to_string(no_op_offload),
-                                         std::to_string(no_host), @@ -1690,6 +1799,7 @@ struct test {
-                                         std::to_string(n_prompt),
-                                         std::to_string(n_gen),
-                                         std::to_string(n_depth), +                                            std::to_string(kv_window),
-                                         test_time,
-                                         std::to_string(avg_ns()),
-                                         std::to_string(stdev_ns()), @@ -2023,6 +2133,8 @@ struct markdown_printer : public printer {
-     if (params.fit_params_min_ctx.size() &gt; 1 || params.fit_params_min_ctx != cmd_params_defaults.fit_params_min_ctx) {
-         fields.emplace_back("fit_min_ctx");
-     } +        if (params.kv_window.size() &gt; 1 || params.kv_window != cmd_params_defaults.kv_window) { +            fields.emplace_back("kv_window");
-     }
-     fields.emplace_back("test");
-     fields.emplace_back("t/s"); diff --git a/tools/server/README.md b/tools/server/README.md index 86102e102..2b25f15ae 100644 --- a/tools/server/README.md +++ b/tools/server/README.md @@ -2204,6 +2204,23 @@ We also offer additional options that are exclusive to presets (these aren't tre  - `load-on-startup` (boolean): Controls whether the model loads automatically when the server starts. Only applies at startup: if the model list is reloaded later (for example after editing the preset file), a newly added model is listed but not loaded  - `stop-timeout` (int, seconds): After requested unload, wait for this many seconds before forcing termination (default: 10)  - `dedup-cache-models` (boolean): When the preset uses `hf-repo` pointing to a model that is already downloaded, hide the corresponding cached model entry from `GET /models` (the preset entry remains visible). Set it in the `[*]` section to apply to all presets. +- `env` (may be repeated): an environment variable for the child process that serves this model. `env = NAME=VALUE` sets it, `env = NAME=` sets it to the empty string, and `env = !NAME` removes a variable inherited from the router. Entries accumulate instead of overriding each other, and the `[*]` section's entries are merged per variable with the model's own (a model section wins). The variables are applied before the child starts, so a model can run with a different set of `GGML_*` settings, and they reach the child the router spawns to measure a model's memory as well as the instance itself. + +  ```ini +  [*] +  env = GGML_CUDA_ALLREDUCE=hybrid + +  [Qwen3.8-27B] +  hf = some/repo:Q4_K_XL +  env = GGML_CUDA_ALLREDUCE=q8ce   ; override the global value for this model only +  ctk = q8_0 +  ctv = q8_0 + +  [Qwen3.6-35B-A3B] +  env = !GGML_CUDA_ALLREDUCE      ; inherit nothing, i.e. the built-in default +  ``` + +  `env` is preset-only: it is not a command-line argument, and a single-model server cannot apply it to itself (a warning is logged if it appears in a config file that is read by anything other than the router). The router's own `LLAMA_SERVER_ROUTER_PORT`/`LLAMA_SERVER_ROLE` variables are reserved and are refused. A `preset.ini` downloaded from a Hugging Face repo (the `--models-preset` form of `-hf repo`) may not carry `env` at all: a remote preset could otherwise set `LD_PRELOAD` in every child. Note that the entries are part of the preset, so they are visible in the `GET /models` output; do not put secrets in them.
-</code></pre></div></div>
-
-<p>### Routing requests</p>
-
-<p>diff –git a/tools/server/server-models-sched.cpp b/tools/server/server-models-sched.cpp
+<span class="p">@@ -1681,6 +1789,7 @@</span> struct test {
+                                             tensor_buft_overrides_str,
+                                             llama_load_mode_name(load_mode),
+                                             lazy_mode_str(lazy_mode),
+<span class="gi">+                                            host_experts_mode_str(host_experts_mode),
+</span>                                             std::to_string(embeddings),
+                                             std::to_string(no_op_offload),
+                                             std::to_string(no_host),
+<span class="p">@@ -1690,6 +1799,7 @@</span> struct test {
+                                             std::to_string(n_prompt),
+                                             std::to_string(n_gen),
+                                             std::to_string(n_depth),
+<span class="gi">+                                            std::to_string(kv_window),
+</span>                                             test_time,
+                                             std::to_string(avg_ns()),
+                                             std::to_string(stdev_ns()),
+<span class="p">@@ -2023,6 +2133,8 @@</span> struct markdown_printer : public printer {
+         if (params.fit_params_min_ctx.size() &gt; 1 || params.fit_params_min_ctx != cmd_params_defaults.fit_params_min_ctx) {
+             fields.emplace_back("fit_min_ctx");
+         }
+<span class="gi">+        if (params.kv_window.size() &gt; 1 || params.kv_window != cmd_params_defaults.kv_window) {
++            fields.emplace_back("kv_window");
+</span>         }
+         fields.emplace_back("test");
+         fields.emplace_back("t/s");
+<span class="gh">diff --git a/tools/server/README.md b/tools/server/README.md
+index 86102e102..2b25f15ae 100644
+</span><span class="gd">--- a/tools/server/README.md
+</span><span class="gi">+++ b/tools/server/README.md
+</span><span class="p">@@ -2204,6 +2204,23 @@</span> We also offer additional options that are exclusive to presets (these aren't tre
+ - `load-on-startup` (boolean): Controls whether the model loads automatically when the server starts. Only applies at startup: if the model list is reloaded later (for example after editing the preset file), a newly added model is listed but not loaded
+ - `stop-timeout` (int, seconds): After requested unload, wait for this many seconds before forcing termination (default: 10)
+ - `dedup-cache-models` (boolean): When the preset uses `hf-repo` pointing to a model that is already downloaded, hide the corresponding cached model entry from `GET /models` (the preset entry remains visible). Set it in the `[*]` section to apply to all presets.
+<span class="gi">+- `env` (may be repeated): an environment variable for the child process that serves this model. `env = NAME=VALUE` sets it, `env = NAME=` sets it to the empty string, and `env = !NAME` removes a variable inherited from the router. Entries accumulate instead of overriding each other, and the `[*]` section's entries are merged per variable with the model's own (a model section wins). The variables are applied before the child starts, so a model can run with a different set of `GGML_*` settings, and they reach the child the router spawns to measure a model's memory as well as the instance itself.
++
++  ```ini
++  [*]
++  env = GGML_CUDA_ALLREDUCE=hybrid
++
++  [Qwen3.8-27B]
++  hf = some/repo:Q4_K_XL
++  env = GGML_CUDA_ALLREDUCE=q8ce   ; override the global value for this model only
++  ctk = q8_0
++  ctv = q8_0
++
++  [Qwen3.6-35B-A3B]
++  env = !GGML_CUDA_ALLREDUCE      ; inherit nothing, i.e. the built-in default
++  ```
++
++  `env` is preset-only: it is not a command-line argument, and a single-model server cannot apply it to itself (a warning is logged if it appears in a config file that is read by anything other than the router). The router's own `LLAMA_SERVER_ROUTER_PORT`/`LLAMA_SERVER_ROLE` variables are reserved and are refused. A `preset.ini` downloaded from a Hugging Face repo (the `--models-preset` form of `-hf repo`) may not carry `env` at all: a remote preset could otherwise set `LD_PRELOAD` in every child. Note that the entries are part of the preset, so they are visible in the `GET /models` output; do not put secrets in them.
+</span> 
+ ### Routing requests
+ 
+<span class="gh">diff --git a/tools/server/server-models-sched.cpp b/tools/server/server-models-sched.cpp
 index 08c1c4c57..37ebb805e 100644
-— a/tools/server/server-models-sched.cpp
-+++ b/tools/server/server-models-sched.cpp
-@@ -420,6 +420,7 @@ void server_models_sched::measure_next() {
+</span><span class="gd">--- a/tools/server/server-models-sched.cpp
+</span><span class="gi">+++ b/tools/server/server-models-sched.cpp
+</span><span class="p">@@ -420,6 +420,7 @@</span> void server_models_sched::measure_next() {
          std::vector&lt;std::string&gt; child_args = meta.args;
-         child_args.push_back(“–offline”);
-         std::vector&lt;std::string&gt; child_env = models.base_env;</p>
-<ul>
-  <li>meta.apply_env(child_env); // the env can change the memory a model needs
-child_env.push_back(std::string(SERVER_ENV_ROUTER_PORT) + “=” + std::to_string(models.base_params.port));
-child_env.push_back(std::string(SERVER_ENV_CHILD_ROLE) + “=” + server_role_type_to_str(SERVER_ROLE_MEASURE));</li>
-</ul>
-
-<p>diff –git a/tools/server/server-models.cpp b/tools/server/server-models.cpp
+         child_args.push_back("--offline");
+         std::vector&lt;std::string&gt; child_env = models.base_env;
+<span class="gi">+        meta.apply_env(child_env); // the env can change the memory a model needs
+</span>         child_env.push_back(std::string(SERVER_ENV_ROUTER_PORT) + "=" + std::to_string(models.base_params.port));
+         child_env.push_back(std::string(SERVER_ENV_CHILD_ROLE) + "=" + server_role_type_to_str(SERVER_ROLE_MEASURE));
+ 
+<span class="gh">diff --git a/tools/server/server-models.cpp b/tools/server/server-models.cpp
 index c6fc1bee8..a43b332bc 100644
-— a/tools/server/server-models.cpp
-+++ b/tools/server/server-models.cpp
-@@ -576,6 +576,22 @@ static void set_child_env(std::vector&lt;std::string&gt; &amp; env, const std::string &amp; ke
-     env.push_back(key + “=” + value);
- }</p>
-
-<p>+void server_model_meta::apply_env(std::vector&lt;std::string&gt; &amp; env) const {</p>
-<ul>
-  <li>for (const auto &amp; e : preset.get_env_entries()) {</li>
-  <li>if (e[0] == ‘!’) {</li>
-  <li>const std::string key = e.substr(1);</li>
-  <li>env.erase(std::remove_if(env.begin(), env.end(), <a href="const std::string &amp; s">&amp;</a> {</li>
-  <li>return s.rfind(key + “=”, 0) == 0;</li>
-  <li>}), env.end());</li>
-  <li>SRV_INF(“  env: unset %s\n”, key.c_str());</li>
-  <li>} else {</li>
-  <li>const size_t eq = e.find(‘=’);</li>
-  <li>set_child_env(env, e.substr(0, eq), e.substr(eq + 1));</li>
-  <li>SRV_INF(“  env: %s\n”, e.c_str());</li>
-  <li>}</li>
-  <li>
-    <p>}
+</span><span class="gd">--- a/tools/server/server-models.cpp
+</span><span class="gi">+++ b/tools/server/server-models.cpp
+</span><span class="p">@@ -576,6 +576,22 @@</span> static void set_child_env(std::vector&lt;std::string&gt; &amp; env, const std::string &amp; ke
+     env.push_back(key + "=" + value);
+ }
+ 
+<span class="gi">+void server_model_meta::apply_env(std::vector&lt;std::string&gt; &amp; env) const {
++    for (const auto &amp; e : preset.get_env_entries()) {
++        if (e[0] == '!') {
++            const std::string key = e.substr(1);
++            env.erase(std::remove_if(env.begin(), env.end(), [&amp;](const std::string &amp; s) {
++                return s.rfind(key + "=", 0) == 0;
++            }), env.end());
++            SRV_INF("  env: unset %s\n", key.c_str());
++        } else {
++            const size_t eq = e.find('=');
++            set_child_env(env, e.substr(0, eq), e.substr(eq + 1));
++            SRV_INF("  env: %s\n", e.c_str());
++        }
++    }
 +}
 +
- // where the unfinished downloads are remembered, inside the model cache
+</span> // where the unfinished downloads are remembered, inside the model cache
  static std::string unfinished_downloads_path() {
-return hf_cache::get_cache_path() + “/unfinished-downloads.json”;
-@@ -787,6 +803,19 @@ void server_models::load_models() {
-    preset.merge(base_preset);
-}</p>
-  </li>
-  <li>// the router sets these itself in every child</li>
-  <li>for (const auto &amp; [name, preset] : final_presets) {</li>
-  <li>// a downloaded preset.ini must not reach the children’s environment (LD_PRELOAD and the like)</li>
-  <li>if (!base_params.models_preset_hf.empty() &amp;&amp; !preset.get_env_entries().empty()) {</li>
-  <li>throw std::runtime_error(string_format(“env in preset ‘%s’ is not accepted from the HF repo ‘%s’”,</li>
-  <li>name.c_str(), base_params.models_preset_hf.c_str()));</li>
-  <li>}</li>
-  <li>for (const auto &amp; e : preset.get_env_entries()) {</li>
-  <li>const std::string key = e[0] == ‘!’ ? e.substr(1) : e.substr(0, e.find(‘=’));</li>
-  <li>
-    <table>
-      <tbody>
-        <tr>
-          <td>if (key == SERVER_ENV_ROUTER_PORT</td>
-          <td> </td>
-          <td>key == SERVER_ENV_CHILD_ROLE) {</td>
-        </tr>
-      </tbody>
-    </table>
-  </li>
-  <li>throw std::runtime_error(string_format(“env ‘%s’ in preset ‘%s’ is reserved for the router”, key.c_str(), name.c_str()));</li>
-  <li>}</li>
-  <li>}
-     }</li>
-</ul>
-
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code> auto get_source = [&amp;](const std::string &amp; name) { @@ -1247,6 +1276,9 @@ void server_models::load(const std::string &amp; name, const load_options &amp; opts) {
+     return hf_cache::get_cache_path() + "/unfinished-downloads.json";
+<span class="p">@@ -787,6 +803,19 @@</span> void server_models::load_models() {
+         preset.merge(base_preset);
+     }
  
-     std::vector&lt;std::string&gt; child_args = inst.meta.args; // copy
-     std::vector&lt;std::string&gt; child_env  = base_env; // copy +        if (opts.role == SERVER_ROLE_INSTANCE) { +            inst.meta.apply_env(child_env); +        }
-     child_env.push_back(std::string(SERVER_ENV_ROUTER_PORT) + "=" + std::to_string(base_params.port));
+<span class="gi">+    // the router sets these itself in every child
++    for (const auto &amp; [name, preset] : final_presets) {
++        // a downloaded preset.ini must not reach the children's environment (LD_PRELOAD and the like)
++        if (!base_params.models_preset_hf.empty() &amp;&amp; !preset.get_env_entries().empty()) {
++            throw std::runtime_error(string_format("env in preset '%s' is not accepted from the HF repo '%s'",
++                name.c_str(), base_params.models_preset_hf.c_str()));
++        }
++        for (const auto &amp; e : preset.get_env_entries()) {
++            const std::string key = e[0] == '!' ? e.substr(1) : e.substr(0, e.find('='));
++            if (key == SERVER_ENV_ROUTER_PORT || key == SERVER_ENV_CHILD_ROLE) {
++                throw std::runtime_error(string_format("env '%s' in preset '%s' is reserved for the router", key.c_str(), name.c_str()));
++            }
++        }
+</span>     }
  
-     if (opts.role == SERVER_ROLE_DOWNLOAD) { diff --git a/tools/server/server-models.h b/tools/server/server-models.h index fa5322ad8..7374be8f2 100644 --- a/tools/server/server-models.h +++ b/tools/server/server-models.h @@ -110,6 +110,9 @@ struct server_model_meta {
+     auto get_source = [&amp;](const std::string &amp; name) {
+<span class="p">@@ -1247,6 +1276,9 @@</span> void server_models::load(const std::string &amp; name, const load_options &amp; opts) {
  
- void update_args(common_preset_context &amp; ctx_presets, std::string bin_path);
- void update_caps(const common_params &amp; base); + +    // apply the preset's env entries to a child environment +    void apply_env(std::vector&lt;std::string&gt; &amp; env) const;  };
-</code></pre></div></div>
-
-<h2 id="-a-download-that-never-finished-the-tag-it-was-asked-under-the-sidecar-kinds-it">// a download that never finished: the tag it was asked under, the sidecar kinds it</h2>
-<p>2.56.1</p>
-
-<p>```</p>
+         std::vector&lt;std::string&gt; child_args = inst.meta.args; // copy
+         std::vector&lt;std::string&gt; child_env  = base_env; // copy
+<span class="gi">+        if (opts.role == SERVER_ROLE_INSTANCE) {
++            inst.meta.apply_env(child_env);
++        }
+</span>         child_env.push_back(std::string(SERVER_ENV_ROUTER_PORT) + "=" + std::to_string(base_params.port));
+ 
+         if (opts.role == SERVER_ROLE_DOWNLOAD) {
+<span class="gh">diff --git a/tools/server/server-models.h b/tools/server/server-models.h
+index fa5322ad8..7374be8f2 100644
+</span><span class="gd">--- a/tools/server/server-models.h
+</span><span class="gi">+++ b/tools/server/server-models.h
+</span><span class="p">@@ -110,6 +110,9 @@</span> struct server_model_meta {
+ 
+     void update_args(common_preset_context &amp; ctx_presets, std::string bin_path);
+     void update_caps(const common_params &amp; base);
+<span class="gi">+
++    // apply the preset's env entries to a child environment
++    void apply_env(std::vector&lt;std::string&gt; &amp; env) const;
+</span> };
+ 
+ // a download that never finished: the tag it was asked under, the sidecar kinds it
+<span class="gd">-- 
+</span><span class="p">2.56.1
+</span><span class="err">
+</span></code></pre></div></div>
 
 
 			</main>

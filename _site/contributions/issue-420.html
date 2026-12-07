@@ -23,7 +23,7 @@
 
 
 			<main class="orion-page">
-				<p><a href="/contributions.html">← All contributions</a></p>
+				<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 <p>Issue <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/420">#420</a> — Inkling 2 Mini (inkling2_loop): the default layer split puts all weights on the first GPU and the looped layers’ KV cache on the second (3–5× slower than one card)</p>
 
@@ -155,73 +155,82 @@
 
 <h2 id="discussion">Discussion</h2>
 
-<h3 id="stew675--2026-12-03">@stew675 · 2026-12-03</h3>
+<div class="orion-stack">
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-12-03</span></p>
 
-<p>Thank you @mjohanning99 for digging into this.  Investigating Inkling-2-Mini’s issues have been on my personal TODO list (not documented) but I just haven’t had the time to get to it.  I’ve first had to fix all the fallout from the horror re-base 2 days ago.</p>
+    <p>Thank you @mjohanning99 for digging into this.  Investigating Inkling-2-Mini’s issues have been on my personal TODO list (not documented) but I just haven’t had the time to get to it.  I’ve first had to fix all the fallout from the horror re-base 2 days ago.</p>
 
-<p>I will get to this, and I truly believe that the issues go even deeper than you’ve uncovered.  I appreciate the hints and nudges though.  This will make the eventual investigation campaign much smoother.</p>
+    <p>I will get to this, and I truly believe that the issues go even deeper than you’ve uncovered.  I appreciate the hints and nudges though.  This will make the eventual investigation campaign much smoother.</p>
 
-<h3 id="stew675--2026-12-04">@stew675 · 2026-12-04</h3>
+  </div>
 
-<p>Thanks @mjohanning99, this is fixed in r427 (tag <code class="language-plaintext highlighter-rouge">v18-81a22ceb7-r427</code>), and your diagnosis was exactly right.</p>
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-12-04</span></p>
 
-<p><strong>What was wrong.</strong> Confirming your analysis, and it turned out to be wider than one arch. <code class="language-plaintext highlighter-rouge">nanbeige</code> and <code class="language-plaintext highlighter-rouge">metis16</code> repeat layers the same way (<code class="language-plaintext highlighter-rouge">il % n_layer_phys</code>), so all three now provide the hook. Two more things in the same class fell out of it:</p>
+    <p>Thanks @mjohanning99, this is fixed in r427 (tag <code class="language-plaintext highlighter-rouge">v18-81a22ceb7-r427</code>), and your diagnosis was exactly right.</p>
 
-<ul>
-  <li><code class="language-plaintext highlighter-rouge">-ngl</code> and <code class="language-plaintext highlighter-rouge">tensor-split</code> divided the 48 slots too: <code class="language-plaintext highlighter-rouge">-ngl 13</code> reported “offloaded 13/49” and offloaded the wrong layers. They now count the 24 weight layers plus the output layer, so the same command reads “offloaded 13/25”.</li>
-  <li><code class="language-plaintext highlighter-rouge">-ncmoe</code> had the same defect and was <em>silent</em>: its tail bound asked for <code class="language-plaintext highlighter-rouge">blk.36..47</code> on a 24 block file, matched nothing, and hosted nothing at all. <code class="language-plaintext highlighter-rouge">-ncmoe 4</code> now hosts <code class="language-plaintext highlighter-rouge">blk.20..23</code>.</li>
-</ul>
+    <p><strong>What was wrong.</strong> Confirming your analysis, and it turned out to be wider than one arch. <code class="language-plaintext highlighter-rouge">nanbeige</code> and <code class="language-plaintext highlighter-rouge">metis16</code> repeat layers the same way (<code class="language-plaintext highlighter-rouge">il % n_layer_phys</code>), so all three now provide the hook. Two more things in the same class fell out of it:</p>
 
-<p>That changes your workaround’s spelling: <code class="language-plaintext highlighter-rouge">tensor-split</code> now counts weight layers, so <code class="language-plaintext highlighter-rouge">-ts 5.5,43.5</code> (slot space) becomes <code class="language-plaintext highlighter-rouge">-ts 6,19</code> for the same boundary on two cards, or <code class="language-plaintext highlighter-rouge">-ts 6,12,7</code> for three (prelude, loop core, epilogue plus the output layer).</p>
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">-ngl</code> and <code class="language-plaintext highlighter-rouge">tensor-split</code> divided the 48 slots too: <code class="language-plaintext highlighter-rouge">-ngl 13</code> reported “offloaded 13/49” and offloaded the wrong layers. They now count the 24 weight layers plus the output layer, so the same command reads “offloaded 13/25”.</li>
+      <li><code class="language-plaintext highlighter-rouge">-ncmoe</code> had the same defect and was <em>silent</em>: its tail bound asked for <code class="language-plaintext highlighter-rouge">blk.36..47</code> on a 24 block file, matched nothing, and hosted nothing at all. <code class="language-plaintext highlighter-rouge">-ncmoe 4</code> now hosts <code class="language-plaintext highlighter-rouge">blk.20..23</code>.</li>
+    </ul>
 
-<p><strong>Measured here</strong> (two identical R9700s, gfx1201, Inkling 2 Mini Q8_0, q8_0 cache, ub 512, pp2048 / tg128 at depth 0). The pre-fix default split is worse than your report on a larger quant, where it also failed a 6.4 GiB compute buffer allocation:</p>
+    <p>That changes your workaround’s spelling: <code class="language-plaintext highlighter-rouge">tensor-split</code> now counts weight layers, so <code class="language-plaintext highlighter-rouge">-ts 5.5,43.5</code> (slot space) becomes <code class="language-plaintext highlighter-rouge">-ts 6,19</code> for the same boundary on two cards, or <code class="language-plaintext highlighter-rouge">-ts 6,12,7</code> for three (prelude, loop core, epilogue plus the output layer).</p>
 
-<table>
-  <thead>
-    <tr>
-      <th>arm</th>
-      <th>pp2048</th>
-      <th>tg128</th>
-      <th>model buffers</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>1 card</td>
-      <td>1718</td>
-      <td>39.4</td>
-      <td>26.0 GiB on one card</td>
-    </tr>
-    <tr>
-      <td>2 cards, default split, before</td>
-      <td>940</td>
-      <td>18.7</td>
-      <td>25.6 + 0.5 GiB</td>
-    </tr>
-    <tr>
-      <td>2 cards, default split, after</td>
-      <td>1580</td>
-      <td>35.5</td>
-      <td>13.9 + 12.2 GiB</td>
-    </tr>
-    <tr>
-      <td>2 cards, split before the loop (<code class="language-plaintext highlighter-rouge">-ts 6,19</code>)</td>
-      <td>1665</td>
-      <td>39.3</td>
-      <td> </td>
-    </tr>
-  </tbody>
-</table>
+    <p><strong>Measured here</strong> (two identical R9700s, gfx1201, Inkling 2 Mini Q8_0, q8_0 cache, ub 512, pp2048 / tg128 at depth 0). The pre-fix default split is worse than your report on a larger quant, where it also failed a 6.4 GiB compute buffer allocation:</p>
 
-<p>There was a second symptom your notes hinted at. With a layer’s weights on one card and its KV on the other, llama.cpp’s fused op probe prints <code class="language-plaintext highlighter-rouge">layer N is assigned to device ROCm1 but Flash Attention is assigned to device ROCm0</code> and stands Flash Attention down, so the pre-fix arm did not just move slower: it answered differently (269 vs 283 chars on the same prompt and seed). The gate checks that warning as well as the placement, so a future change cannot quietly reintroduce it.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>arm</th>
+          <th>pp2048</th>
+          <th>tg128</th>
+          <th>model buffers</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1 card</td>
+          <td>1718</td>
+          <td>39.4</td>
+          <td>26.0 GiB on one card</td>
+        </tr>
+        <tr>
+          <td>2 cards, default split, before</td>
+          <td>940</td>
+          <td>18.7</td>
+          <td>25.6 + 0.5 GiB</td>
+        </tr>
+        <tr>
+          <td>2 cards, default split, after</td>
+          <td>1580</td>
+          <td>35.5</td>
+          <td>13.9 + 12.2 GiB</td>
+        </tr>
+        <tr>
+          <td>2 cards, split before the loop (<code class="language-plaintext highlighter-rouge">-ts 6,19</code>)</td>
+          <td>1665</td>
+          <td>39.3</td>
+          <td> </td>
+        </tr>
+      </tbody>
+    </table>
 
-<p><strong>What it does not buy, honestly.</strong> A layer split cannot make one sequence faster than one card: the layers are a serial chain, and every boundary adds a copy plus a synchronize. One card reads 1718 / 39.4, the pair reads 1580 / 35.5, so about 0.92x / 0.90x. The loop core is 36 of the 48 layer visits, so a three way split leaves the middle card as the critical path (39.3 t/s, one card’s rate), and three concurrent sequences read 66.5 t/s against 90.1 on one card because llama.cpp decodes them in one batched graph, so the stages never overlap. The win is the one you identified: any split now behaves sensibly, and a file or context too big for one card fits two or three. Your own table shows the same shape on the mixed pair.</p>
+    <p>There was a second symptom your notes hinted at. With a layer’s weights on one card and its KV on the other, llama.cpp’s fused op probe prints <code class="language-plaintext highlighter-rouge">layer N is assigned to device ROCm1 but Flash Attention is assigned to device ROCm0</code> and stands Flash Attention down, so the pre-fix arm did not just move slower: it answered differently (269 vs 283 chars on the same prompt and seed). The gate checks that warning as well as the placement, so a future change cannot quietly reintroduce it.</p>
 
-<p><strong>Guarding it.</strong> <code class="language-plaintext highlighter-rouge">scripts/gate-loop-layer-split.sh</code> (gate 55) runs on a two card layer split and requires: every looped cache slot on the card that holds its weights, a real byte split across both cards, no cross device Flash Attention warning, <code class="language-plaintext highlighter-rouge">-ngl</code> and <code class="language-plaintext highlighter-rouge">-tensor-split</code> counting weight layers, and two spellings of one placement reading the same text across repeats. It is negative tested against the r426 binary (6 checks fail). <code class="language-plaintext highlighter-rouge">LLAMA_LAYER_WEIGHTS=0</code> restores the old placement as an A/B and bisect arm (<code class="language-plaintext highlighter-rouge">DIAGNOSTIC.md</code> 42).</p>
+    <p><strong>What it does not buy, honestly.</strong> A layer split cannot make one sequence faster than one card: the layers are a serial chain, and every boundary adds a copy plus a synchronize. One card reads 1718 / 39.4, the pair reads 1580 / 35.5, so about 0.92x / 0.90x. The loop core is 36 of the 48 layer visits, so a three way split leaves the middle card as the critical path (39.3 t/s, one card’s rate), and three concurrent sequences read 66.5 t/s against 90.1 on one card because llama.cpp decodes them in one batched graph, so the stages never overlap. The win is the one you identified: any split now behaves sensibly, and a file or context too big for one card fits two or three. Your own table shows the same shape on the mixed pair.</p>
 
-<p>Since the code is upstream llama.cpp’s, the same change is also staged as an upstream PR candidate under <code class="language-plaintext highlighter-rouge">upstream/loop-layer-split/</code>, with <code class="language-plaintext highlighter-rouge">nanbeige</code> and <code class="language-plaintext highlighter-rouge">metis16</code> covered and the caveat that neither had a file here to run.</p>
+    <p><strong>Guarding it.</strong> <code class="language-plaintext highlighter-rouge">scripts/gate-loop-layer-split.sh</code> (gate 55) runs on a two card layer split and requires: every looped cache slot on the card that holds its weights, a real byte split across both cards, no cross device Flash Attention warning, <code class="language-plaintext highlighter-rouge">-ngl</code> and <code class="language-plaintext highlighter-rouge">-tensor-split</code> counting weight layers, and two spellings of one placement reading the same text across repeats. It is negative tested against the r426 binary (6 checks fail). <code class="language-plaintext highlighter-rouge">LLAMA_LAYER_WEIGHTS=0</code> restores the old placement as an A/B and bisect arm (<code class="language-plaintext highlighter-rouge">DIAGNOSTIC.md</code> 42).</p>
 
-<p>Thanks again for the precise report and the diff. The <code class="language-plaintext highlighter-rouge">layer_weights</code> hook is what shipped, and the credit is in <code class="language-plaintext highlighter-rouge">CONTRIBUTORS.md</code>. Closing this as fixed; reopen it if any split still reads wrong on your mixed pair.</p>
+    <p>Since the code is upstream llama.cpp’s, the same change is also staged as an upstream PR candidate under <code class="language-plaintext highlighter-rouge">upstream/loop-layer-split/</code>, with <code class="language-plaintext highlighter-rouge">nanbeige</code> and <code class="language-plaintext highlighter-rouge">metis16</code> covered and the caveat that neither had a file here to run.</p>
+
+    <p>Thanks again for the precise report and the diff. The <code class="language-plaintext highlighter-rouge">layer_weights</code> hook is what shipped, and the credit is in <code class="language-plaintext highlighter-rouge">CONTRIBUTORS.md</code>. Closing this as fixed; reopen it if any split still reads wrong on your mixed pair.</p>
+
+  </div>
+
+</div>
 
 <p>My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.</p>
 

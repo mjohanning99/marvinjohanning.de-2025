@@ -29,6 +29,40 @@ p {
 	color: var(--orion-ink-quiet);
 }
 
+/* Wide tables (patch context in issue bodies) scroll inside the card
+   instead of stretching the page. */
+.orion-page table {
+	display: block;
+	overflow-x: auto;
+}
+
+/* Mastodon-style reply cards for the discussion on a contribution page. */
+.contrib-comment > :first-child {
+	margin-top: 0;
+}
+
+.contrib-head {
+	display: flex;
+	align-items: center;
+	gap: 0.5em;
+	margin: 0 0 0.6em;
+}
+
+.contrib-avatar {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 30px;
+	height: 30px;
+	border-radius: var(--orion-radius);
+	background: var(--orion-accent-face);
+	color: var(--orion-on-accent);
+	font-family: var(--orion-mono);
+	font-size: 0.75em;
+	font-weight: 600;
+}
+
 /* The nav keys stretch to fill the width of the top row, and wrap to a
    second row on narrow screens instead of overflowing. */
 .orion-top .orion-key {

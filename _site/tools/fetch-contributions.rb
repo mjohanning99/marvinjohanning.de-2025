@@ -149,20 +149,24 @@ def entries_for(repo, author, extra)
   entries
 end
 
-def pill(state)
-  case state
-  when 'merged' then '<span class="orion-pill is-ok">merged</span>'
-  when 'closed' then '<span class="orion-pill is-ok">closed</span>'
-  else '<span class="orion-pill is-wait">open</span>'
-  end
+def initials(login)
+  s = login.to_s.gsub(/[^A-Za-z0-9]/, '').upcase
+  s.empty? ? '?' : s[0, 2]
 end
 
-# A fenced block Rouge can highlight; switch the fence if the patch itself
-# contains backtick fences.
+# A fenced block Rouge can highlight. The fence must not occur anywhere in
+# the patch (patches of markdown files contain backtick fences, and kramdown
+# closes a fence even when it is indented), so step up a fence character
+# when the patch would close it early.
 def diff_block(diff)
   lines = diff.lines
   shown = lines.first(DIFF_CAP)
-  fence = lines.any? { |l| l.start_with?('```') } ? '~~~' : '```'
+  fence =
+    if diff.include?('```')
+      diff.include?('~~~') ? '````' : '~~~'
+    else
+      '```'
+    end
   note = lines.size > DIFF_CAP ? " (first #{DIFF_CAP} of #{lines.size} lines)" : ''
   [fence, shown, note]
 end
@@ -217,7 +221,7 @@ projects.each do |project|
     detail << "description: \"#{snippet(body, 150)}\""
     detail << "---"
     detail << ""
-    detail << "[← All contributions](/contributions.html)"
+    detail << '<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>'
     detail << ""
     detail << "#{entry['kind']} [##{entry['number']}](#{entry['url']}) — #{entry['title']}"
     detail << ""
@@ -235,14 +239,20 @@ projects.each do |project|
     unless comments.empty?
       detail << "## Discussion"
       detail << ""
+      detail << '<div class="orion-stack">'
       comments.each do |c|
-        who = +"### @#{c['user']} · #{c['date'].to_s[0, 10]}"
-        who << " on `#{c['path']}`" if c['path']
-        detail << who.to_s
+        head = +"· #{c['date'].to_s[0, 10]}"
+        head << " · on `#{c['path']}`" if c['path']
+        detail << '<div class="orion-card contrib-comment" markdown="1">'
+        detail << "<p class=\"contrib-head\"><span class=\"contrib-avatar\">#{initials(c['user'])}</span> <b>@#{c['user']}</b> <span class=\"orion-quiet\">#{head}</span></p>"
         detail << ""
         detail << c['body'].to_s.strip
         detail << ""
+        detail << "</div>"
+        detail << ""
       end
+      detail << "</div>"
+      detail << ""
     end
     if patch
       fence, shown, note = diff_block(patch)
@@ -261,7 +271,7 @@ projects.each do |project|
 
     # The card on the index page.
     index << "<a class=\"orion-card\" href=\"/contributions/#{slug}.html\">"
-    index << "<p><b>#{entry['kind']} ##{entry['number']} — #{plain(entry['title'])}</b> #{pill(entry['state'])} <span class=\"orion-quiet\">· #{entry['date']}</span></p>"
+    index << "<p><b>#{entry['kind']} ##{entry['number']} — #{plain(entry['title'])}</b> <span class=\"orion-quiet\">· #{entry['state']} · #{entry['date']}</span></p>"
     index << "<p>#{snippet(entry['blurb'] || body)}</p>"
     index << "</a>"
   end

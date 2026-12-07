@@ -4,7 +4,7 @@ title: "Issue #313 — --kv-window aborts on prompt-cache save under -sm tensor 
 description: "Hi stew! Thanks again for all your hard work. In my previous PR you mentioned the streamed KV cache, which I had completely forgotten about, so I gave…"
 ---
 
-[← All contributions](/contributions.html)
+<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 Issue [#313](https://github.com/stew675/llama-cpp-rdna-boosts/issues/313) — `--kv-window` aborts on prompt-cache save under `-sm tensor` (mixed gfx1100 + gfx1201)
 
@@ -136,7 +136,9 @@ Logs and scripts are on hand if you want any of them.
 
 ## Discussion
 
-### @kapitalmouse · 2026-11-14
+<div class="orion-stack">
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">KA</span> <b>@kapitalmouse</b> <span class="orion-quiet">· 2026-11-14</span></p>
 
 chiming in that i have also encountered this same issue when experimenting with kv-window -- it looked like a fantastic feature to support a ~160k f16 kv but spill over to dram before compaction. it simply didn't load. i have a bifurcated PCIe5 x8 motherboard, but one of my devices is PCIe4 only.
 
@@ -166,13 +168,19 @@ using `LLAMA_ARG_KV_WINDOW=1` to test catastrophic DRAM-only decode conditions, 
 ```
 Without bench working i can't give the most precise perf examples, but i see roughly a worse-case of 70% penalty when not having to route thru the chipset.
 
-### @stew675 · 2026-11-14
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-14</span></p>
 
 Thank you for the feed-back @mjohanning99 and @kapitalmouse 
 
 Working on this right now
 
-### @stew675 · 2026-11-14
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-14</span></p>
 
 Thanks both, and especially for the two detailed reports. r286 fixes this.
 
@@ -254,7 +262,10 @@ Please give r286 a run on your pair when you get a chance: the abort should be g
 your existing flags unchanged. If the deep-decode cost is still worse than the model predicts for your GRE,
 send me the `WINDOWED KV ENABLED` line and I will look at the aperture read rate on that card specifically.
 
-### @stew675 · 2026-11-14
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-14</span></p>
 
 One follow-up for @kapitalmouse, since your numbers are the one data point our model does not explain.
 
@@ -276,7 +287,10 @@ Same offer to @mjohanning99: the `WINDOWED KV ENABLED` line and the `in-place ho
 your pair would tell me whether the GRE's aperture read rate is what I expect, and whether the model's prediction
 matches your measured decode.
 
-### @kapitalmouse · 2026-11-14
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">KA</span> <b>@kapitalmouse</b> <span class="orion-quiet">· 2026-11-14</span></p>
 
 i was a little bit confused as well, because my personal model did lead to it not spilling (the reason i tried tok=1). the operator seems to suggest 5996 reading tokens, so the +2024 output limit would land just short of pushing the 8192 spill. good read.
 
@@ -396,7 +410,10 @@ Failed to write segment data: Invalid argument
 GPU coredump: handler exited with error (status: 1)
 ```
 
-### @kapitalmouse · 2026-11-14
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">KA</span> <b>@kapitalmouse</b> <span class="orion-quiet">· 2026-11-14</span></p>
 
 follow up: fault is delayed when doing ctk q8_0 ctv q8_0
 
@@ -419,11 +436,18 @@ ggml_backend_cuda_kv_region_log: device 0: host growth refused (region 868 MiB, 
 
 llama-kv-cache.cpp:2790: grow_regions: the KV region/mirror cannot be grown to 49152 cells and a batch that needs more than the mapped extent would fault the GPU.  Lower -c, raise LLAMA_KV_REGION_MAP_MAX_MIB or LLAMA_KV_SPILL_RAM_PCT, or `--kv-attendance-pool off` / `--kv-region 0`.
 
-### @stew675 · 2026-11-14
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-14</span></p>
 
 @kapitalmouse I created a new issue https://github.com/stew675/llama-cpp-rdna-boosts/issues/314 on your behalf to track fixes based upon your excellent feedback.
 
 I'll start work on it as soon as this current re-org task is done
+
+</div>
+
+</div>
 
 My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.
 

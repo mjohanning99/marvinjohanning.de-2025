@@ -23,7 +23,7 @@
 
 
 			<main class="orion-page">
-				<p><a href="/contributions.html">← All contributions</a></p>
+				<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 <p>PR <a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/298">#298</a> — optional: ce-q8-wire – an 8-bit (q8_0) wire for the copy-engine all-reduce (r249 cut)</p>
 
@@ -137,136 +137,160 @@ much smaller.</li>
 
 <h2 id="discussion">Discussion</h2>
 
-<h3 id="kapitalmouse--2026-11-10">@kapitalmouse · 2026-11-10</h3>
+<div class="orion-stack">
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">KA</span> <b>@kapitalmouse</b> <span class="orion-quiet">· 2026-11-10</span></p>
 
-<p>re Question#4: bifurcated (PCIe5 x8/x8), Qwen27B only, Q5KM rather Q4KM as author benched. Same split architecture (gfx 1100;1201)</p>
+    <p>re Question#4: bifurcated (PCIe5 x8/x8), Qwen27B only, Q5KM rather Q4KM as author benched. Same split architecture (gfx 1100;1201)</p>
 
-<p>Using rather simple settings as a baseline</p>
-<blockquote>
-  <p>-sm tensor -ts 1/1 -b 8192 -ub 2048 -ctk q8_0 -ctv q8_0 GGML_CUDA_ALLREDUCE=ce GGML_CUDA_MMB_RDNA3=0</p>
-</blockquote>
+    <p>Using rather simple settings as a baseline</p>
+    <blockquote>
+      <p>-sm tensor -ts 1/1 -b 8192 -ub 2048 -ctk q8_0 -ctv q8_0 GGML_CUDA_ALLREDUCE=ce GGML_CUDA_MMB_RDNA3=0</p>
+    </blockquote>
 
-<p>f16-wire (base):</p>
+    <p>f16-wire (base):</p>
 
-<p>pp4096@d0k: 1294 +- 0.18
+    <p>pp4096@d0k: 1294 +- 0.18
 tg64@d0k: 43.5 +- 0.4</p>
 
-<p>pp4096@d16k: 1172 +- 1
+    <p>pp4096@d16k: 1172 +- 1
 tg64@d16k: 42.4 +- 0.5</p>
 
-<p>q8h-wire (this block):
+    <p>q8h-wire (this block):
 pp4096@d0k: 1560 +- 0.9
 tg64@d0k: 43.6 +- 0.3</p>
 
-<p>pp4096@d16k: 1385 +- 5
+    <p>pp4096@d16k: 1385 +- 5
 tg64@d16k: 42.4 +- 0.5</p>
 
-<p>Verified and replicated on my device.</p>
+    <p>Verified and replicated on my device.</p>
 
-<h3 id="stew675--2026-11-11">@stew675 · 2026-11-11</h3>
+  </div>
 
-<p>Thank you for the submission.  It’s an interesting idea that has definite merit for bandwidth constrained hardware configurations.</p>
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-11</span></p>
 
-<p>I’ll investigate including it, either as a general all-reduce communication modifier, or as an all-reduce algorithm of its own type which compartmentalises the change.  eg. something like <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code>.  I think I’m leaning towards this approach.</p>
+    <p>Thank you for the submission.  It’s an interesting idea that has definite merit for bandwidth constrained hardware configurations.</p>
 
-<h3 id="mjohanning99--2026-11-11">@mjohanning99 · 2026-11-11</h3>
+    <p>I’ll investigate including it, either as a general all-reduce communication modifier, or as an all-reduce algorithm of its own type which compartmentalises the change.  eg. something like <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code>.  I think I’m leaning towards this approach.</p>
 
-<p>Thank you! I think moving it out of its own environment variable as I have in my PR and moving it as a separate option into <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE</code> would be a great idea, it keeps the number of environment variables down as well which I think is good!</p>
+  </div>
 
-<h3 id="stew675--2026-11-11-1">@stew675 · 2026-11-11</h3>
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">MJ</span> <b>@mjohanning99</b> <span class="orion-quiet">· 2026-11-11</span></p>
 
-<p>Almost done integrating.  A lot of changes made to integrate it.  Works well for 3 GPUs too for prefill.  Noticing a small decode regression of around 1%, but that’s fair tradeoff if people want the +10-15% prefill.</p>
+    <p>Thank you! I think moving it out of its own environment variable as I have in my PR and moving it as a separate option into <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE</code> would be a great idea, it keeps the number of environment variables down as well which I think is good!</p>
 
-<h3 id="stew675--2026-11-11-2">@stew675 · 2026-11-11</h3>
+  </div>
 
-<p>Thanks Marvin, and sorry for the turnaround time. This landed as part of r259 and is released as <code class="language-plaintext highlighter-rouge">v16-a691b2345-r259</code>. Your concept is credited on the block commit (<code class="language-plaintext highlighter-rouge">Co-authored-by: Marvin Johanning</code>) and named in the release notes.</p>
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-11</span></p>
 
-<h2 id="what-shipped-and-why-it-is-not-your-patch-verbatim">What shipped, and why it is not your patch verbatim</h2>
+    <p>Almost done integrating.  A lot of changes made to integrate it.  Works well for 3 GPUs too for prefill.  Noticing a small decode regression of around 1%, but that’s fair tradeoff if people want the +10-15% prefill.</p>
 
-<p>Your idea is right and your numbers reproduce, so the concept is exactly what went in. The integration had to change in six places:</p>
+  </div>
 
-<ol>
-  <li><strong>New env var became an algorithm name.</strong> Per the thread it is <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code>, not <code class="language-plaintext highlighter-rouge">GGML_CUDA_AR_CE_WIRE</code>. The wire is a property of the chain, fixed at init, so no new variable enters the catalogue. It also cannot be switched on by accident: <code class="language-plaintext highlighter-rouge">auto</code> never selects it.</li>
-  <li><strong><code class="language-plaintext highlighter-rouge">n == 2</code> became n ranks.</strong> This was the one that mattered most. Your gate required exactly two ranks, and this box has three, so the arm could not engage at all here. The reduce is rank-count agnostic already; phase 1b just sums n-1 dequantized peer slices through a pointer struct. Three devices is also where it pays best (numbers below).</li>
-  <li><strong>Element-aligned chunks became whole q8_0 blocks.</strong> <code class="language-plaintext highlighter-rouge">off[c] = c*ne/n + min(c, ne%n)</code> splits at element boundaries. The Hadamard rotation is per 32-value q8_0 block, so a chunk that starts or ends mid-block is rotated over different data on the two sides and the reduced sum is meaningless. It happens to be block aligned for <code class="language-plaintext highlighter-rouge">n == 2</code> (<code class="language-plaintext highlighter-rouge">ne % 64 == 0</code>) but not for <code class="language-plaintext highlighter-rouge">n == 3</code>. It now distributes whole blocks (<code class="language-plaintext highlighter-rouge">qblk[c] = nblk/n + (c &lt; nblk%n)</code>) and needs only <code class="language-plaintext highlighter-rouge">ne % 32 == 0</code>.</li>
-  <li><strong><code class="language-plaintext highlighter-rouge">q8</code> and <code class="language-plaintext highlighter-rouge">q8h</code> became <code class="language-plaintext highlighter-rouge">q8h</code> only.</strong> Your own data shows the two are the same mean KLD, with <code class="language-plaintext highlighter-rouge">q8h</code> better on median, 99th percentile and same-top-p for 0.5 % of speed, so the plain form is a reference arm rather than a product. The kernels always rotate now.</li>
-  <li><strong>Scratch sizing is explicit.</strong> Your note says the scratch is sized for bf16 so the q8 data always fits. That is true by inspection but not by construction, because the q8 receive regions are padded to whole blocks. The allocation now takes <code class="language-plaintext highlighter-rouge">max(bf16, q8)</code>, so a call that cannot use the wire still has a bf16 layout to fall back into.</li>
-  <li><strong>The wave64 refusal is gone.</strong> Every exchange is width 32 (a <code class="language-plaintext highlighter-rouge">threadIdx.x % 32</code> lane mapping plus width-32 shuffles), which is correct on wave64 too. Only wave32 is validated and the code says so.</li>
-</ol>
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-11</span></p>
 
-<h2 id="measured-here-r259-3x-r9700-gfx1201-rocm-1010">Measured here (r259, 3x R9700 gfx1201, ROCm 10.1.0)</h2>
+    <p>Thanks Marvin, and sorry for the turnaround time. This landed as part of r259 and is released as <code class="language-plaintext highlighter-rouge">v16-a691b2345-r259</code>. Your concept is credited on the block commit (<code class="language-plaintext highlighter-rouge">Co-authored-by: Marvin Johanning</code>) and named in the release notes.</p>
 
-<p><strong>Default arm unchanged:</strong> prefill-logit gate mean KLD <strong>0.000000 / same-top-p 100.000 %</strong> against an r258 base, on 2 devices (f16 KV), 2 devices (q8_0 KV) and 3 devices. Text is byte-identical to r258 on 3-GPU <code class="language-plaintext highlighter-rouge">-sm tensor</code>, 1 GPU <code class="language-plaintext highlighter-rouge">-sm layer</code> and a <code class="language-plaintext highlighter-rouge">draft-mtp</code> arm.</p>
+    <h2 id="what-shipped-and-why-it-is-not-your-patch-verbatim">What shipped, and why it is not your patch verbatim</h2>
 
-<p><strong><code class="language-plaintext highlighter-rouge">q8ce</code> selected:</strong> mean KLD <strong>0.000697 / 98.667 %</strong> (2 devices, f16 KV), <strong>0.000681 / 98.833 %</strong> (2 devices, q8_0 KV), <strong>0.000781 / 98.824 %</strong> (3 devices). All inside the gate’s limits (0.005 and 98.0 %), so it is quoted as a passing approximation, never as rounding.</p>
+    <p>Your idea is right and your numbers reproduce, so the concept is exactly what went in. The integration had to change in six places:</p>
 
-<p>Prefill, <code class="language-plaintext highlighter-rouge">llama-bench -p 4096 -n 64</code>, two interleaved rounds:</p>
+    <ol>
+      <li><strong>New env var became an algorithm name.</strong> Per the thread it is <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code>, not <code class="language-plaintext highlighter-rouge">GGML_CUDA_AR_CE_WIRE</code>. The wire is a property of the chain, fixed at init, so no new variable enters the catalogue. It also cannot be switched on by accident: <code class="language-plaintext highlighter-rouge">auto</code> never selects it.</li>
+      <li><strong><code class="language-plaintext highlighter-rouge">n == 2</code> became n ranks.</strong> This was the one that mattered most. Your gate required exactly two ranks, and this box has three, so the arm could not engage at all here. The reduce is rank-count agnostic already; phase 1b just sums n-1 dequantized peer slices through a pointer struct. Three devices is also where it pays best (numbers below).</li>
+      <li><strong>Element-aligned chunks became whole q8_0 blocks.</strong> <code class="language-plaintext highlighter-rouge">off[c] = c*ne/n + min(c, ne%n)</code> splits at element boundaries. The Hadamard rotation is per 32-value q8_0 block, so a chunk that starts or ends mid-block is rotated over different data on the two sides and the reduced sum is meaningless. It happens to be block aligned for <code class="language-plaintext highlighter-rouge">n == 2</code> (<code class="language-plaintext highlighter-rouge">ne % 64 == 0</code>) but not for <code class="language-plaintext highlighter-rouge">n == 3</code>. It now distributes whole blocks (<code class="language-plaintext highlighter-rouge">qblk[c] = nblk/n + (c &lt; nblk%n)</code>) and needs only <code class="language-plaintext highlighter-rouge">ne % 32 == 0</code>.</li>
+      <li><strong><code class="language-plaintext highlighter-rouge">q8</code> and <code class="language-plaintext highlighter-rouge">q8h</code> became <code class="language-plaintext highlighter-rouge">q8h</code> only.</strong> Your own data shows the two are the same mean KLD, with <code class="language-plaintext highlighter-rouge">q8h</code> better on median, 99th percentile and same-top-p for 0.5 % of speed, so the plain form is a reference arm rather than a product. The kernels always rotate now.</li>
+      <li><strong>Scratch sizing is explicit.</strong> Your note says the scratch is sized for bf16 so the q8 data always fits. That is true by inspection but not by construction, because the q8 receive regions are padded to whole blocks. The allocation now takes <code class="language-plaintext highlighter-rouge">max(bf16, q8)</code>, so a call that cannot use the wire still has a bf16 layout to fall back into.</li>
+      <li><strong>The wave64 refusal is gone.</strong> Every exchange is width 32 (a <code class="language-plaintext highlighter-rouge">threadIdx.x % 32</code> lane mapping plus width-32 shuffles), which is correct on wave64 too. Only wave32 is validated and the code says so.</li>
+    </ol>
 
-<table>
-  <thead>
-    <tr>
-      <th>model, split</th>
-      <th style="text-align: right"><code class="language-plaintext highlighter-rouge">ce</code></th>
-      <th style="text-align: right"><code class="language-plaintext highlighter-rouge">q8ce</code></th>
-      <th> </th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>27B Q8_0, 3 GPUs</td>
-      <td style="text-align: right">2130</td>
-      <td style="text-align: right"><strong>2404</strong></td>
-      <td><strong>+12.9 %</strong>, tg64 flat</td>
-    </tr>
-    <tr>
-      <td>35B-A3B Q8_0, 3 GPUs</td>
-      <td style="text-align: right">4400</td>
-      <td style="text-align: right"><strong>4819</strong></td>
-      <td><strong>+9.5 %</strong>, tg64 flat</td>
-    </tr>
-    <tr>
-      <td>27B Q8_0, 2 GPUs (x8 pair)</td>
-      <td style="text-align: right">2202</td>
-      <td style="text-align: right"><strong>2257</strong></td>
-      <td><strong>+2.5 %</strong>, tg128 -0.7 %</td>
-    </tr>
-  </tbody>
-</table>
+    <h2 id="measured-here-r259-3x-r9700-gfx1201-rocm-1010">Measured here (r259, 3x R9700 gfx1201, ROCm 10.1.0)</h2>
 
-<p>So “it only pays on a slow link” is too narrow. On an all-x8 box the win grows with the rank count, because the exchange is a larger fraction of a prefill at 3 devices than at 2. Your +17-21 % and @kapitalmouse’s +18-21 % are recorded as the bandwidth-starved evidence, and the 2-device decode cost (-0.7 %) is recorded as this box’s fast-link artefact: the transfer finishes before the dequantize can hide behind it, which is not the case on the link the arm exists for.</p>
+    <p><strong>Default arm unchanged:</strong> prefill-logit gate mean KLD <strong>0.000000 / same-top-p 100.000 %</strong> against an r258 base, on 2 devices (f16 KV), 2 devices (q8_0 KV) and 3 devices. Text is byte-identical to r258 on 3-GPU <code class="language-plaintext highlighter-rouge">-sm tensor</code>, 1 GPU <code class="language-plaintext highlighter-rouge">-sm layer</code> and a <code class="language-plaintext highlighter-rouge">draft-mtp</code> arm.</p>
 
-<p>MTP is neutral (Protocol A, four axes, 2-GPU tensor split, <code class="language-plaintext highlighter-rouge">-n 3000</code>): acceptance 0.99200 / 0.91041 -&gt; 0.89967 / 0.82635 -&gt; 0.82982 / 0.59628 -&gt; 0.59333, and <code class="language-plaintext highlighter-rouge">draft-mtp n3</code> 69.7-99.8 t/s against <code class="language-plaintext highlighter-rouge">ce</code>’s 69.9-100.1, i.e. inside the run-to-run spread apart from a 1.2 % acceptance move on the code axis (a near-tie flipping one draft token). The draft and verify band is decode-sized, so it never reaches the wire. <code class="language-plaintext highlighter-rouge">llama-batched-bench -npl 1,4,8</code> is within noise at B=1 and no worse at B=4 and B=8.</p>
+    <p><strong><code class="language-plaintext highlighter-rouge">q8ce</code> selected:</strong> mean KLD <strong>0.000697 / 98.667 %</strong> (2 devices, f16 KV), <strong>0.000681 / 98.833 %</strong> (2 devices, q8_0 KV), <strong>0.000781 / 98.824 %</strong> (3 devices). All inside the gate’s limits (0.005 and 98.0 %), so it is quoted as a passing approximation, never as rounding.</p>
 
-<h2 id="your-open-questions">Your open questions</h2>
+    <p>Prefill, <code class="language-plaintext highlighter-rouge">llama-bench -p 4096 -n 64</code>, two interleaved rounds:</p>
 
-<ul>
-  <li><strong><code class="language-plaintext highlighter-rouge">q8h</code> or <code class="language-plaintext highlighter-rouge">q8</code>:</strong> <code class="language-plaintext highlighter-rouge">q8h</code> only, per point 4.</li>
-  <li><strong>Blocks of 16:</strong> not tried here either. It is a plausible future direction (1.125 bytes per value), not part of this release.</li>
-  <li><strong>wave64:</strong> allowed now (point 6), still unvalidated.</li>
-  <li><strong>No unit test:</strong> agreed, and <code class="language-plaintext highlighter-rouge">test-backend-ops</code> still has no all-reduce oracle at all, which is the real gap. The evidence used is the prefill-logit KLD gate at 40 chunks over 2 and 3 devices, the four-axis MTP gate and <code class="language-plaintext highlighter-rouge">npl 1,4,8</code>, all recorded in <code class="language-plaintext highlighter-rouge">benchmarks/2026-11-11-allreduce-q8ce-wire.md</code>. If you want to write that oracle, a <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code> against <code class="language-plaintext highlighter-rouge">internal</code> matrix is the shape I would pick.</li>
-  <li><strong>WORKLOG entry:</strong> written (<code class="language-plaintext highlighter-rouge">WORKLOG.md</code> 261111.001).</li>
-</ul>
+    <table>
+      <thead>
+        <tr>
+          <th>model, split</th>
+          <th style="text-align: right"><code class="language-plaintext highlighter-rouge">ce</code></th>
+          <th style="text-align: right"><code class="language-plaintext highlighter-rouge">q8ce</code></th>
+          <th> </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>27B Q8_0, 3 GPUs</td>
+          <td style="text-align: right">2130</td>
+          <td style="text-align: right"><strong>2404</strong></td>
+          <td><strong>+12.9 %</strong>, tg64 flat</td>
+        </tr>
+        <tr>
+          <td>35B-A3B Q8_0, 3 GPUs</td>
+          <td style="text-align: right">4400</td>
+          <td style="text-align: right"><strong>4819</strong></td>
+          <td><strong>+9.5 %</strong>, tg64 flat</td>
+        </tr>
+        <tr>
+          <td>27B Q8_0, 2 GPUs (x8 pair)</td>
+          <td style="text-align: right">2202</td>
+          <td style="text-align: right"><strong>2257</strong></td>
+          <td><strong>+2.5 %</strong>, tg128 -0.7 %</td>
+        </tr>
+      </tbody>
+    </table>
 
-<h2 id="where-it-lives">Where it lives</h2>
+    <p>So “it only pays on a slow link” is too narrow. On an all-x8 box the win grows with the rank count, because the exchange is a larger fraction of a prefill at 3 devices than at 2. Your +17-21 % and @kapitalmouse’s +18-21 % are recorded as the bandwidth-starved evidence, and the 2-device decode cost (-0.7 %) is recorded as this box’s fast-link artefact: the transfer finishes before the dequantize can hide behind it, which is not the case on the link the arm exists for.</p>
 
-<ul>
-  <li><code class="language-plaintext highlighter-rouge">patches/0001-...block-01-hybrid-HIP-all-reduce...patch</code>, so a consumer gets it by applying the set or by checking out the fork’s <code class="language-plaintext highlighter-rouge">rdna-boosts</code> branch.</li>
-  <li>Knob in <code class="language-plaintext highlighter-rouge">ENVIRONMENT.md</code>, engineering facts in <code class="language-plaintext highlighter-rouge">INVARIANTS.md</code> (r259), block notes in <code class="language-plaintext highlighter-rouge">patches/README.md</code>, numbers in <code class="language-plaintext highlighter-rouge">benchmarks/2026-11-11-allreduce-q8ce-wire.md</code>.</li>
-</ul>
+    <p>MTP is neutral (Protocol A, four axes, 2-GPU tensor split, <code class="language-plaintext highlighter-rouge">-n 3000</code>): acceptance 0.99200 / 0.91041 -&gt; 0.89967 / 0.82635 -&gt; 0.82982 / 0.59628 -&gt; 0.59333, and <code class="language-plaintext highlighter-rouge">draft-mtp n3</code> 69.7-99.8 t/s against <code class="language-plaintext highlighter-rouge">ce</code>’s 69.9-100.1, i.e. inside the run-to-run spread apart from a 1.2 % acceptance move on the code axis (a near-tie flipping one draft token). The draft and verify band is decode-sized, so it never reaches the wire. <code class="language-plaintext highlighter-rouge">llama-batched-bench -npl 1,4,8</code> is within noise at B=1 and no worse at B=4 and B=8.</p>
 
-<p>One reproduction warning that is worth knowing: the first sweep I ran was on the default <code class="language-plaintext highlighter-rouge">layer</code> split, where there is no all-reduce at all, and every number came back identical between <code class="language-plaintext highlighter-rouge">ce</code> and <code class="language-plaintext highlighter-rouge">q8ce</code>. An all-reduce arm has to be measured with <code class="language-plaintext highlighter-rouge">-sm tensor</code> on at least 2 devices or you are measuring a 0-launch path. I kept that pass as the negative control in the record.</p>
+    <h2 id="your-open-questions">Your open questions</h2>
 
-<p>Closing this PR as superseded, since the reworked form is in the release. If you want to keep iterating (the block-of-16 idea, or a <code class="language-plaintext highlighter-rouge">test-backend-ops</code> all-reduce oracle), open a fresh PR against the current release tree and I will take it. Thanks again for the work. This is a real win on bandwidth-constrained setups and a useful one on fast links too.</p>
+    <ul>
+      <li><strong><code class="language-plaintext highlighter-rouge">q8h</code> or <code class="language-plaintext highlighter-rouge">q8</code>:</strong> <code class="language-plaintext highlighter-rouge">q8h</code> only, per point 4.</li>
+      <li><strong>Blocks of 16:</strong> not tried here either. It is a plausible future direction (1.125 bytes per value), not part of this release.</li>
+      <li><strong>wave64:</strong> allowed now (point 6), still unvalidated.</li>
+      <li><strong>No unit test:</strong> agreed, and <code class="language-plaintext highlighter-rouge">test-backend-ops</code> still has no all-reduce oracle at all, which is the real gap. The evidence used is the prefill-logit KLD gate at 40 chunks over 2 and 3 devices, the four-axis MTP gate and <code class="language-plaintext highlighter-rouge">npl 1,4,8</code>, all recorded in <code class="language-plaintext highlighter-rouge">benchmarks/2026-11-11-allreduce-q8ce-wire.md</code>. If you want to write that oracle, a <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code> against <code class="language-plaintext highlighter-rouge">internal</code> matrix is the shape I would pick.</li>
+      <li><strong>WORKLOG entry:</strong> written (<code class="language-plaintext highlighter-rouge">WORKLOG.md</code> 261111.001).</li>
+    </ul>
 
-<h3 id="stew675--2026-11-11-3">@stew675 · 2026-11-11</h3>
+    <h2 id="where-it-lives">Where it lives</h2>
 
-<p>All done.  Thank you for this @mjohanning99</p>
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">patches/0001-...block-01-hybrid-HIP-all-reduce...patch</code>, so a consumer gets it by applying the set or by checking out the fork’s <code class="language-plaintext highlighter-rouge">rdna-boosts</code> branch.</li>
+      <li>Knob in <code class="language-plaintext highlighter-rouge">ENVIRONMENT.md</code>, engineering facts in <code class="language-plaintext highlighter-rouge">INVARIANTS.md</code> (r259), block notes in <code class="language-plaintext highlighter-rouge">patches/README.md</code>, numbers in <code class="language-plaintext highlighter-rouge">benchmarks/2026-11-11-allreduce-q8ce-wire.md</code>.</li>
+    </ul>
 
-<p>Despite the PR being marked as closed, it really is merged in with adaptations.  The format of this repo makes it fairly hard for GitHub to close PR’s with the `merged tag.  I made sure to give you co-contributor credit in the GitHub listing of contributors.</p>
+    <p>One reproduction warning that is worth knowing: the first sweep I ran was on the default <code class="language-plaintext highlighter-rouge">layer</code> split, where there is no all-reduce at all, and every number came back identical between <code class="language-plaintext highlighter-rouge">ce</code> and <code class="language-plaintext highlighter-rouge">q8ce</code>. An all-reduce arm has to be measured with <code class="language-plaintext highlighter-rouge">-sm tensor</code> on at least 2 devices or you are measuring a 0-launch path. I kept that pass as the negative control in the record.</p>
 
-<h3 id="mjohanning99--2026-11-11-1">@mjohanning99 · 2026-11-11</h3>
+    <p>Closing this PR as superseded, since the reworked form is in the release. If you want to keep iterating (the block-of-16 idea, or a <code class="language-plaintext highlighter-rouge">test-backend-ops</code> all-reduce oracle), open a fresh PR against the current release tree and I will take it. Thanks again for the work. This is a real win on bandwidth-constrained setups and a useful one on fast links too.</p>
 
-<p>Thank you for the fast merge! I built your version and can confirm it works at exactly the same speed!</p>
+  </div>
+
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-11</span></p>
+
+    <p>All done.  Thank you for this @mjohanning99</p>
+
+    <p>Despite the PR being marked as closed, it really is merged in with adaptations.  The format of this repo makes it fairly hard for GitHub to close PR’s with the `merged tag.  I made sure to give you co-contributor credit in the GitHub listing of contributors.</p>
+
+  </div>
+
+<div class="orion-card contrib-comment">
+    <p class="contrib-head"><span class="contrib-avatar">MJ</span> <b>@mjohanning99</b> <span class="orion-quiet">· 2026-11-11</span></p>
+
+    <p>Thank you for the fast merge! I built your version and can confirm it works at exactly the same speed!</p>
+
+  </div>
+
+</div>
 
 <h2 id="the-patch">The patch</h2>
 

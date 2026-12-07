@@ -4,7 +4,7 @@ title: "Issue #366 — commonsampler: any presence/repeat penalty disables the e
 description: "Hiya stew! Thanks again for your work on this fork. I've been working on my own little harness and was adding the ability to pass your own sampler set…"
 ---
 
-[← All contributions](/contributions.html)
+<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 Issue [#366](https://github.com/stew675/llama-cpp-rdna-boosts/issues/366) — common_sampler: any presence/repeat penalty disables the exact top-k fast path (−5.7 % MTP decode on qwen35 27B); penalties could be handled like logit bias
 
@@ -51,7 +51,9 @@ We have not written this. Happy to test a patch on the mixed gfx1100 + gfx1201 p
 
 ## Discussion
 
-### @stew675 · 2026-11-25
+<div class="orion-stack">
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-11-25</span></p>
 
 Thanks for the excellent report, and your agent's analysis was exactly right: `common_sampler_fast_topk_k()` returned 0 for any non-trivial penalties sampler, so every profile with a presence, frequency or repeat penalty sampled from a full-vocabulary candidate array (an array build plus a `token_count` hash lookup per candidate), for every sampled token, and MTP samples several per step.
 
@@ -76,6 +78,10 @@ Two honest caveats:
 Getting it: the release is at https://github.com/stew675/llama-cpp-rdna-boosts/releases/tag/v18-919794500-r361 and the personal fork's `rdna-boosts` branch is refreshed to the same tree (`c7a4f0b6c`), so a pull and rebuild is enough. If you get a chance to re-run your harness on the mixed gfx1100 + gfx1201 pair with `presence_penalty 1.5` (Qwen's non-thinking recommendation), I would be glad to hear whether the gap is gone there too. A number that regresses is more useful to me than one that agrees.
 
 Closing this as fixed. If anything still looks off, reopen or file a new issue and I will pick it up.
+
+</div>
+
+</div>
 
 My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.
 

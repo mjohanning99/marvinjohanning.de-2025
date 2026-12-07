@@ -4,7 +4,7 @@ title: "Issue #420 — Inkling 2 Mini (inkling2loop): the default layer split pu
 description: "Hiya stew! I've been wondering why the layer split doesn't work well with Inkling and it seems the cause is a rather simple one? It seems like the mai…"
 ---
 
-[← All contributions](/contributions.html)
+<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
 Issue [#420](https://github.com/stew675/llama-cpp-rdna-boosts/issues/420) — Inkling 2 Mini (inkling2_loop): the default layer split puts all weights on the first GPU and the looped layers' KV cache on the second (3–5× slower than one card)
 
@@ -88,13 +88,18 @@ On our mixed pair, 50:50 is a little slower than the workaround, because the slo
 
 ## Discussion
 
-### @stew675 · 2026-12-03
+<div class="orion-stack">
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-12-03</span></p>
 
 Thank you @mjohanning99 for digging into this.  Investigating Inkling-2-Mini's issues have been on my personal TODO list (not documented) but I just haven't had the time to get to it.  I've first had to fix all the fallout from the horror re-base 2 days ago.
 
 I will get to this, and I truly believe that the issues go even deeper than you've uncovered.  I appreciate the hints and nudges though.  This will make the eventual investigation campaign much smoother.
 
-### @stew675 · 2026-12-04
+</div>
+
+<div class="orion-card contrib-comment" markdown="1">
+<p class="contrib-head"><span class="contrib-avatar">ST</span> <b>@stew675</b> <span class="orion-quiet">· 2026-12-04</span></p>
 
 Thanks @mjohanning99, this is fixed in r427 (tag `v18-81a22ceb7-r427`), and your diagnosis was exactly right.
 
@@ -123,6 +128,10 @@ There was a second symptom your notes hinted at. With a layer's weights on one c
 Since the code is upstream llama.cpp's, the same change is also staged as an upstream PR candidate under `upstream/loop-layer-split/`, with `nanbeige` and `metis16` covered and the caveat that neither had a file here to run.
 
 Thanks again for the precise report and the diff. The `layer_weights` hook is what shipped, and the credit is in `CONTRIBUTORS.md`. Closing this as fixed; reopen it if any split still reads wrong on your mixed pair.
+
+</div>
+
+</div>
 
 My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.
 

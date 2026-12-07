@@ -8,6 +8,12 @@
 	--orion-max-width: 860px;
 }
 
+/* The nav keys stretch to fill the width of the top row, and wrap to a
+   second row on narrow screens instead of overflowing. */
+.orion-top .orion-key {
+	flex: 1 1 auto;
+}
+
 .hero {
 	align-items: center;
 	margin-bottom: 1.5em;

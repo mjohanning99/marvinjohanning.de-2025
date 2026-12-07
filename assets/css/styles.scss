@@ -5,7 +5,13 @@
    all come from the --orion- variables; nothing here invents any. */
 
 :root {
-	--orion-max-width: 860px;
+	--orion-max-width: 900px;
+}
+
+/* Prose is justified; hyphenation keeps the gaps between words small. */
+p {
+	text-align: justify;
+	hyphens: auto;
 }
 
 /* The nav keys stretch to fill the width of the top row, and wrap to a

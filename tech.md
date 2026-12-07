@@ -17,7 +17,7 @@ description: "This site will detail all the (or, well, most of the) tech that I 
 
 Welcome to the tech section of my website! This page gives you some information about the technology I use and the technology that powers my websites. I get new tech all the time and the information on this page will probably be outdated very quickly. I just like getting new stuff and experimenting around with it. As of late 2026 this is what everything at home looks like.
 
-I mostly use Linux distributions on my computers. I briefly (in April 2025) dabbled with FreeBSD on desktop as well, but had a lot of trouble with it in the end so I have since abandoned that, unfortunately. I also use Proxmox for running various VMs and my NAS. I have two M-series MacBooks and two Frameworks, the Framework 12 and the Framework 13. My current main machine is the Framework 13 running CachyOS.
+I mostly use Linux distributions on my computers. I briefly (in April 2025) dabbled with FreeBSD on desktop as well, but had a lot of trouble with it in the end so I have since abandoned that, unfortunately. I also use Proxmox for running various VMs and my NAS. I have one M-series MacBook and two Frameworks, the Framework 12 and the Framework 13. My current main machine is the Framework 13 running CachyOS; the Framework 12 now belongs to my partner.
 
 I am also a member of Codeberg e. V. and a bunch of other technology-related clubs!
 
@@ -29,7 +29,7 @@ I am also a member of Codeberg e. V. and a bunch of other technology-related clu
 
 The desktop at home does double duty: it is my gaming machine and, since October 2026, also a small AI server. It has two AMD graphics cards now, a Radeon RX 9070 and a Radeon RX 7900 GRE, which together give me 32 GB of video memory. It runs on a Ryzen 7 5700X3D with 64 GB of memory and EndeavourOS with the CachyOS kernels and packages.
 
-On it runs llama.cpp — built with the RDNA patches from my [llama.cpp work](/projects.html) — serving a 27B model and a few smaller profiles, a second engine for a larger 125B model, and ComfyUI for image generation. The machine suspends itself when no model is loaded and nobody is using it; an always-on machine at home wakes it with Wake-on-LAN when a request comes in.
+On it runs llama.cpp, built with the RDNA patches from my [llama.cpp work](/projects.html). I used to mostly run Qwen 3.8 27B on it, but have since moved to Qwen 4 35B and am quite happy with it as my daily driver: around 3000 tok/s prefill and 110 tok/s decode at shallow depths. I connect to the machine over Tailscale; a proxy on the Jetson at home does the Wake-on-LAN when a request comes in and lets it sleep afterwards.
 
 - **Case**: be quiet! black tower with a glass side
 - **CPU**: AMD Ryzen 7 5700X3D
@@ -42,7 +42,7 @@ On it runs llama.cpp — built with the RDNA patches from my [llama.cpp work](/p
 
 <details class="image">
 	<summary>Photo</summary>
-	<img src="/assets/images/tech/gaming-pc.jpg" alt="The desktop in its black be quiet! case with the glass side on, the Noctua cooler visible inside" />
+	<img src="/assets/images/tech/gaming-pc.jpg" alt="Inside the desktop: two AMD graphics cards and the Noctua cooler" />
 </details>
 
 <a href="https://endeavouros.com/" target="_blank">
@@ -51,7 +51,7 @@ On it runs llama.cpp — built with the RDNA patches from my [llama.cpp work](/p
 
 ## Laptops
 
-I have had numerous laptops over the years, most of them having been various ThinkPads. Once Apple released their first MacBook powered by Apple Silicon, I was honestly _very_ impressed by the performance and its low power usage (resulting in great battery life) which is why I ended up buying a base-model M1 MacBook Air. Since April 2026 my main machine is the Framework 13.
+I have had numerous laptops over the years, most of them having been various ThinkPads. Once Apple released their first MacBook powered by Apple Silicon, I was honestly _very_ impressed by the performance and its low power usage (resulting in great battery life) which is why I bought a base-model M1 MacBook Air at the time, though I no longer have it. Since April 2026 my main machine is the Framework 13.
 
 ### Framework 13
 
@@ -76,7 +76,7 @@ Most days it sits on a USB-C dock with a 27-inch 4K monitor and the lid closed, 
 
 ### Framework 12
 
-The main laptop from July 2025 to April 2026, before the Framework 13 replaced it. Intel Core i3-1315U, 48 GB of memory, 1 TB SSD, Fedora 43 with KDE. It is no longer my main machine, but it still does its job.
+The main laptop from July 2025 to April 2026, before the Framework 13 replaced it. Intel Core i3-1315U, 48 GB of memory, 1 TB SSD, Fedora 43 with KDE. It is no longer mine; it belongs to my partner now.
 
 - **RAM**: 48 GB DDR5 5200 MT/s
 - **CPU**: Intel Core i3-1315U
@@ -93,17 +93,6 @@ The main laptop from July 2025 to April 2026, before the Framework 13 replaced i
 A desktop replacement: 16 GB of memory, 512 GB, macOS. The coding agents I run on the Mac talk to the AI server at home instead of running models on the laptop itself.
 
 <img src="/assets/images/tech/macos.png" width="30px"/>
-
-### MacBook Air 13" (M1)
-
-My first Apple Silicon machine, still in frequent use, with Asahi Linux installed.
-
-<img src="/assets/images/tech/asahi.png" width="100px"/>
-
-<details class="image">
-	<summary>Photo</summary>
-	<img src="/assets/images/tech/macbook-air.jpg" alt="The MacBook Air with Asahi Linux installed" />
-</details>
 
 ## Servers
 

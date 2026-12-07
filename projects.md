@@ -52,6 +52,11 @@ description: "Software Marvin Johanning has built or contributed to: Nachtzug, L
 			<a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/297"><span>MTP draft KV window: image chunk past ~51k context fails with an HTTP 500</span><span>#297</span></a>
 		</nav>
 	</article>
+
+	<article class="orion-card">
+		<p><b>sah and other personal tools</b> <span class="orion-quiet">· various</span> <span class="orion-pill">personal</span></p>
+		<p>On top of these there are a large number of smaller personal projects: sah, my own coding agent based on the hax coding agent, a web UI for it, and various other personal tools.</p>
+	</article>
 </div>
 
 <p class="orion-row">

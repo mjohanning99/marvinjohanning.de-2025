@@ -24,12 +24,11 @@ requested URL. The server needs this information to send the page to your
 browser. You do not need an account and you do not have to fill in a form.
 Without the connection data, the server cannot deliver the page.
 
-I use the connection data only to make the site available and to keep it
-secure. The legal basis is my legitimate interest in delivering the site
-under Article 6(1)(f) GDPR. The web server writes access logs (IP address,
-timestamp, requested URL, status code, user agent) to the system journal of
-the server. The journal is size-limited and deletes old entries on its own;
-I do not evaluate the logs to profile visitors.
+I use this connection data only to deliver the page, and it is not stored:
+the web server (Caddy) writes no access logs. Only rare error messages can
+remain in the server's system journal, which is size-limited and deletes
+old entries on its own. The legal basis for delivering the site is my
+legitimate interest under Article 6(1)(f) GDPR.
 
 The server runs on a virtual private server of netcup GmbH,
 Emmy-Noether-Straße 10, 76131 Karlsruhe, Germany. netcup hosts the machine

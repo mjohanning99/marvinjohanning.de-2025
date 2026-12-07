@@ -202,8 +202,8 @@ projects.each do |project|
   index << ""
   index << project['description'].to_s.strip
   index << ""
-  index << '<div class="orion-stack">'
-
+  pr_cards = []
+  issue_cards = []
   entries.each do |entry|
     slug = "#{entry['kind'].downcase}-#{entry['number']}"
     landed = nil
@@ -280,15 +280,24 @@ projects.each do |project|
     File.write(File.join(ROOT, OUT_DIR, "#{slug}.md"), detail.join("\n") + "\n")
 
     # The card on the index page: quiet meta line, then the title.
-    index << "<a class=\"orion-card\" href=\"/contributions/#{slug}.html\">"
-    index << "<p class=\"cc-meta\">#{icon(KIND_ICON.fetch(entry['kind'], 'code'))} #{entry['kind']} ##{entry['number']} · #{entry['state']} · #{entry['date']}</p>"
-    index << "<p class=\"cc-title\"><b>#{plain(entry['title'])}</b></p>"
-    index << "<p>#{snippet(entry['blurb'] || body)}</p>"
-    index << "</a>"
+    card = +"<a class=\"orion-card\" href=\"/contributions/#{slug}.html\">"
+    card << "<p class=\"cc-meta\">#{icon(KIND_ICON.fetch(entry['kind'], 'code'))} #{entry['kind']} ##{entry['number']} · #{entry['state']} · #{entry['date']}</p>"
+    card << "<p class=\"cc-title\"><b>#{plain(entry['title'])}</b></p>"
+    card << "<p>#{snippet(entry['blurb'] || body)}</p>"
+    card << "</a>"
+    (entry['kind'] == 'PR' ? pr_cards : issue_cards) << card
   end
 
-  index << "</div>"
-  index << ""
+  # Pull requests and issues in two groups, like the projects page.
+  { 'Pull requests' => pr_cards, 'Issues' => issue_cards }.each do |heading, cards|
+    next if cards.empty?
+    index << "### #{heading}"
+    index << ""
+    index << '<div class="orion-stack">'
+    index.concat(cards)
+    index << "</div>"
+    index << ""
+  end
 end
 
 File.write(File.join(ROOT, out), index.join("\n") + "\n")

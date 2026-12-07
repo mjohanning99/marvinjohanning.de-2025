@@ -15,14 +15,20 @@ layout: null
     <priority>0.3</priority>
   </url>
   {% endfor %}
-  {% for post in site.posts %}
-    {% unless post.published == false %}    
-    <url>
-      <loc>{{ site.url }}{{ post.url }}</loc>
-      <lastmod>{{ post.date | date_to_xmlschema }}</lastmod>
-      <changefreq>monthly</changefreq>
-      <priority>0.5</priority>
-    </url>
-    {% endunless %}
+  {% for book in site.books %}
+  <url>
+    <loc>{{ site.url }}{{ book.url }}</loc>
+    <lastmod>{{ site.time | date_to_xmlschema }}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  {% endfor %}
+  {% for note in site.notes %}
+  <url>
+    <loc>{{ site.url }}{{ note.url }}</loc>
+    <lastmod>{{ note.date | date_to_xmlschema }}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
   {% endfor %}
 </urlset>

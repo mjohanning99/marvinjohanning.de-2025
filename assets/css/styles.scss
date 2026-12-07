@@ -184,3 +184,9 @@ a.orion-card:focus-visible {
 .post-date {
 	margin: 0;
 }
+
+/* Homepage nav row: keys share the full content width evenly. */
+.orion-row.is-stretch > .orion-key {
+	flex: 1 1 0;
+	justify-content: center;
+}

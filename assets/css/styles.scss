@@ -198,6 +198,7 @@ a.orion-card:focus-visible {
 	height: 10px;
 	margin: 2em 0 0.7em;
 	background: var(--orion-accent);
+	opacity: 0.5;
 	-webkit-mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="13.333" height="10"><defs><pattern id="m" width="32" height="24" patternUnits="userSpaceOnUse" patternTransform="scale(0.41667)"><path d="M0 20 H6 M6 20 V4 H26 V20 H14 V10 H20 V15 M26 20 H32" fill="none" stroke="black" stroke-width="2.4"/></pattern></defs><rect width="13.333" height="10" fill="url(%23m)"/></svg>');
 	mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="13.333" height="10"><defs><pattern id="m" width="32" height="24" patternUnits="userSpaceOnUse" patternTransform="scale(0.41667)"><path d="M0 20 H6 M6 20 V4 H26 V20 H14 V10 H20 V15 M26 20 H32" fill="none" stroke="black" stroke-width="2.4"/></pattern></defs><rect width="13.333" height="10" fill="url(%23m)"/></svg>');
 	mask-repeat: repeat-x;

@@ -27,6 +27,7 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 	<a class="orion-key" href="/cv.html">{% include icons/notes.html %}CV</a>
 	<a class="orion-key" href="/tech.html">{% include icons/cpu.html %}Tech</a>
 	<a class="orion-key" href="/contributions.html">{% include icons/git-pull-request.html %}Contributions</a>
+	<a class="orion-key" href="/books/">{% include icons/book.html %}Books</a>
 	<a class="orion-key" href="/contact.html">{% include icons/mail.html %}Contact</a>
 </p>
 
@@ -45,7 +46,7 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 <h2>Languages</h2>
 <p>Back when I was still in school, I frequently had plenty of time to study languages – either in school or at home. However, ever since I have started working full-time, I have had less and less time to focus on everything that I want to do (obviously). Therefore, I have not really had the time to focus on studying languages as of late.</p>
 
-<p>Nevertheless, I have studied a large number of languages over the years and have even written books about languages. One is a book about the Ancient Egyptian language, namely <a href="https://ancient-greek.net/books/intricacies.php"><i>The Intricacies of Ancient Egyptian Hieroglyphics</i></a>. It used to be available in print form but I have since taken it down; you can still download it as a PDF on ancient-greek.net, however. Additionally, I have translated the Apocalypse of John from the original Ancient Greek into English. You can read it either <a href="https://ancient-greek.net/books/revelation.php">with the Greek text alongside the translation</a> or <a href="https://ancient-greek.net/books/revelation_english.php">in English only</a>. As I have not had the time to continue my study of Ancient Greek, my other translation projects have not yet been finished. I really need to start practicing more again!</p>
+<p>Nevertheless, I have studied a large number of languages over the years and have even written books about languages. One is a book about the Ancient Egyptian language, namely <a href="https://ancient-greek.net/books/intricacies.php"><i>The Intricacies of Ancient Egyptian Hieroglyphics</i></a>. It used to be available in print form but I have since taken it down; you can still download it as a PDF <a href="/books/intricacies/">here</a>, however. Additionally, I have translated the Apocalypse of John from the original Ancient Greek into English. You can read it either <a href="/books/revelation/">with the Greek text alongside the translation</a> or <a href="/books/revelation-english/">in English only</a>. As I have not had the time to continue my study of Ancient Greek, my other translation projects have not yet been finished. I really need to start practicing more again!</p>
 
 <p>The languages I am most proficient in are English, German and Swedish. I know a fair bit of various other languages such as (but not limited to) Spanish, French, Hindi, Ancient Greek, Russian and Tagalog. This is mainly because I have studied these languages in the past but have given up on them. I can still read Cyrillic, Devanagari and the Greek alphabet pretty confidently, however, despite my not necessarily being able to understand the words.</p>
 

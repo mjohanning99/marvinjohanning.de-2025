@@ -3,11 +3,13 @@ baseurl: ""
 title: "MarvinJohanning.de"
 disable_disk_cache: true
 collections:
-  - books
+  books:
+    output: true
+  notes:
+    output: true
 sass:
     style: compressed
 plugins:
-  - jekyll-feed
   - jekyll-thumbnail-img
   - jekyll-loading-lazy
 exclude:

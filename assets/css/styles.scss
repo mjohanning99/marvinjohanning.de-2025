@@ -406,11 +406,29 @@ figure.fig figcaption {
 	margin-top: auto;
 }
 
-/* Tables inside a <details> card span the full card width instead of
-   sitting inset by the details padding. */
-.orion-page details > table {
-	margin-inline: -1em;
-	width: calc(100% + 2em);
+/* Tables that should span the full card edge-to-edge, like the
+   breakout figures. Tables inside a <details> card also have to
+   cancel the details' own padding and border to reach the edge. */
+.tbl-wide {
+	width: calc(100% + 64px);
+	margin-inline: -32px;
+}
+
+.orion-page details .tbl-wide {
+	width: calc(100% + 2em + 66px);
+	margin-inline: calc(-1em - 33px);
+}
+
+@media (width < 800px) {
+	.tbl-wide {
+		width: calc(100% + 36px);
+		margin-inline: -18px;
+	}
+
+	.orion-page details .tbl-wide {
+		width: calc(100% + 2em + 38px);
+		margin-inline: calc(-1em - 19px);
+	}
 }
 
 /* Headings clear floated figures so they never sit beside one. */

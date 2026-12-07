@@ -1,28 +1,36 @@
 {%- comment -%}
 	Two figures side by side, for before/after or comparisons:
 
-	{% include figure-pair.html src1="/assets/images/notes/a.png"
-	   alt1="first image" caption1="first caption"
-	   src2="/assets/images/notes/b.png"
-	   alt2="second image" caption2="second caption" %}
+	{% include figure-pair.html src1="a.png" alt1="first image"
+	   caption1="first caption" src2="b.png" alt2="second image"
+	   caption2="second caption" %}
 
-	Each image is served as a 720 px copy; the pair stacks on narrow
-	screens. Clicking an image opens the original in a new tab.
+	Bare srcs are looked up under assets/images/notes/. Each image is
+	served as a 720 px copy; the pair stacks on narrow screens. Clicking
+	an image opens the original in a new tab.
 {%- endcomment -%}
-{%- capture fig_thumb1 -%}{% thumbnail_img include.src1 720 %}{%- endcapture -%}
-{%- capture fig_thumb2 -%}{% thumbnail_img include.src2 720 %}{%- endcapture -%}
+{%- assign src1 = include.src1 -%}
+{%- unless src1 contains "/" -%}
+	{%- capture src1 -%}/assets/images/notes/{{ include.src1 }}{%- endcapture -%}
+{%- endunless -%}
+{%- assign src2 = include.src2 -%}
+{%- unless src2 contains "/" -%}
+	{%- capture src2 -%}/assets/images/notes/{{ include.src2 }}{%- endcapture -%}
+{%- endunless -%}
+{%- capture fig_thumb1 -%}{% thumbnail_img src1 720 %}{%- endcapture -%}
+{%- capture fig_thumb2 -%}{% thumbnail_img src2 720 %}{%- endcapture -%}
 <div class="fig-pair">
 	<figure class="fig">
-		<a href="{{ include.src1 }}" target="_blank" rel="noopener">
-			<img src="{{ fig_thumb1 }}" alt="{{ include.alt1 }}" />
+		<a href="{{ src1 }}" target="_blank" rel="noopener">
+			<img src="{{ fig_thumb1 }}" alt="{{ include.alt1 | default: include.caption1 }}" />
 		</a>
 		{%- if include.caption1 %}
 		<figcaption>{{ include.caption1 }}</figcaption>
 		{%- endif %}
 	</figure>
 	<figure class="fig">
-		<a href="{{ include.src2 }}" target="_blank" rel="noopener">
-			<img src="{{ fig_thumb2 }}" alt="{{ include.alt2 }}" />
+		<a href="{{ src2 }}" target="_blank" rel="noopener">
+			<img src="{{ fig_thumb2 }}" alt="{{ include.alt2 | default: include.caption2 }}" />
 		</a>
 		{%- if include.caption2 %}
 		<figcaption>{{ include.caption2 }}</figcaption>

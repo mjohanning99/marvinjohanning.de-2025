@@ -38,31 +38,34 @@ p {
 
 /* Warm night dark mode: the theme's stock dark palette is cold navy/slate,
    a different mood from the light papyrus. Keep the same warm family,
-   turned down for night. */
-:root[data-theme="dark"] {
-	--orion-paper: #221b14;
-	--orion-desk: #16110c;
-	--orion-ink: #f2e9d8;
-	--orion-ink-soft: #cfc2ad;
-	--orion-ink-quiet: #a3957f;
-	--orion-line: #3a3128;
-	--orion-line-strong: #7d7060;
-	--orion-accent: #ee8a5f;
-	--orion-accent-face: #ee8a5f;
-	--orion-on-accent: #1c130c;
-	--orion-gold: #e8b84a;
-	--orion-ok: #b5cc8e;
-	--orion-wait: #e8b04a;
-	--orion-bad: #ec7a5a;
-	--orion-code-paper: #2b231a;
-	--orion-code-ink: #e9b98c;
-	--orion-select: rgb(238 138 95 / 30%);
-	--orion-keytop: #332b22;
-	--orion-keybot: #28211a;
-	--orion-raise: #3d342a;
-	--orion-lip: #0b0805;
-	--orion-shine: rgb(255 230 200 / 9%);
-	--orion-press: rgb(0 0 0 / 40%);
+   turned down for night. Scoped by media query, not [data-theme]: the site
+   never sets that attribute, dark mode comes from prefers-color-scheme. */
+@media (prefers-color-scheme: dark) {
+	:root {
+		--orion-paper: #221b14;
+		--orion-desk: #16110c;
+		--orion-ink: #f2e9d8;
+		--orion-ink-soft: #cfc2ad;
+		--orion-ink-quiet: #a3957f;
+		--orion-line: #3a3128;
+		--orion-line-strong: #7d7060;
+		--orion-accent: #ee8a5f;
+		--orion-accent-face: #ee8a5f;
+		--orion-on-accent: #1c130c;
+		--orion-gold: #e8b84a;
+		--orion-ok: #b5cc8e;
+		--orion-wait: #e8b04a;
+		--orion-bad: #ec7a5a;
+		--orion-code-paper: #2b231a;
+		--orion-code-ink: #e9b98c;
+		--orion-select: rgb(238 138 95 / 30%);
+		--orion-keytop: #332b22;
+		--orion-keybot: #28211a;
+		--orion-raise: #3d342a;
+		--orion-lip: #0b0805;
+		--orion-shine: rgb(255 230 200 / 9%);
+		--orion-press: rgb(0 0 0 / 40%);
+	}
 }
 
 /* In dark mode the theme's pressed-key recipe (light ink mixed into a dark

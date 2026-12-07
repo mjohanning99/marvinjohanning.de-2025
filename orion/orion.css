@@ -228,6 +228,52 @@ sup a {
 	font-size: 0.75em;
 }
 
+.callout {
+	margin: 0 0 1.4em;
+	padding: 0.7em 1.1em 0.8em;
+	border-inline-start: 4px solid var(--co, var(--orion-gold));
+	border-radius: 0 var(--orion-radius-card) var(--orion-radius-card) 0;
+	background: color-mix(in srgb, var(--co, var(--orion-gold)) 7%, transparent);
+	color: var(--orion-ink-soft);
+}
+
+.callout > :last-child {
+	margin-bottom: 0;
+}
+
+.callout::before {
+	display: block;
+	font-size: 0.72em;
+	font-weight: 600;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--co, var(--orion-gold));
+	margin-bottom: 0.3em;
+}
+
+.callout-btw {
+	padding: 0.1em 0 0.1em 1em;
+	border-inline-start-width: 3px;
+	border-radius: 0;
+	background: none;
+	font-style: italic;
+}
+
+.callout-btw::before {
+	display: inline;
+	margin-right: 0.5em;
+	font-style: normal;
+	content: "Btw";
+}
+
+.callout-info::before { content: "Info"; }
+.callout-tip { --co: var(--orion-ok); }
+.callout-tip::before { content: "Tip"; }
+.callout-warn { --co: var(--orion-bad); }
+.callout-warn::before { content: "Heads-up"; }
+.callout-note { --co: var(--orion-line-strong); }
+.callout-note::before { content: "Note"; }
+
 .footnotes {
 	margin-top: 2.5em;
 	padding-top: 1em;

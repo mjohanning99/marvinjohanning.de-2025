@@ -322,8 +322,8 @@ Contact</a>
 
 <p>Depending on your particular local setup, this may seem laughable to you. I have seen some rather insane speeds from folk that have FP4-capable GPUs and are using engines such as <a href="https://github.com/jesdga95/basalt">Basalt</a>. But for my very suboptimal setup (with one GPU even behind a chipset PCIe link), these speeds are phenomenal and I have no doubt that they will keep improving. For those using AMD GPUs, the <a href="https://github.com/stew675/llama-cpp-rdna-boosts">llama.cpp RDNA boosts repo</a> is also worth a look. As of a few hours ago at the time of writing this, Alibaba released <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B#qwen4-35b-a3b">a new MTP head</a> that they claim increases decoding speeds by about another 15% (for “free”, essentially).</p>
 
-<blockquote>
-  <p>[INFO] By the by, I have contributed to the RDNA Boosts repository (you can find my additions <a href="/contributions.html">here</a></p>
+<blockquote class="callout callout-btw">
+  <p>By the by, I have contributed to the RDNA Boosts repository (you can find my additions <a href="/contributions.html">here</a>).</p>
 </blockquote>
 
 <p>I have been using the <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"><code class="language-plaintext highlighter-rouge">UD-Q4_K_XL</code> quant</a> and have been quite happy with it. Images do take a bit longer to process as the <code class="language-plaintext highlighter-rouge">UD-Q4_K_XL</code> with 200k context already fills my cards to the brim. I cannot even do KV offloading to RAM that well because of the rather terrible PCIe link to my 7900 GRE; so pictures are processed by the CPU and take roughly 10 seconds per image. Prompt processing is, obviously, also not nearly at the speed of an API, but roughly twice as fast overall and up to nearly four times as fast at deeper contexts as it was for my Qwen 3.8 27B.</p>

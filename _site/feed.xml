@@ -248,8 +248,8 @@
 
 &lt;p&gt;Depending on your particular local setup, this may seem laughable to you. I have seen some rather insane speeds from folk that have FP4-capable GPUs and are using engines such as &lt;a href=&quot;https://github.com/jesdga95/basalt&quot;&gt;Basalt&lt;/a&gt;. But for my very suboptimal setup (with one GPU even behind a chipset PCIe link), these speeds are phenomenal and I have no doubt that they will keep improving. For those using AMD GPUs, the &lt;a href=&quot;https://github.com/stew675/llama-cpp-rdna-boosts&quot;&gt;llama.cpp RDNA boosts repo&lt;/a&gt; is also worth a look. As of a few hours ago at the time of writing this, Alibaba released &lt;a href=&quot;https://huggingface.co/Qwen/Qwen4-35B-A3B#qwen4-35b-a3b&quot;&gt;a new MTP head&lt;/a&gt; that they claim increases decoding speeds by about another 15% (for “free”, essentially).&lt;/p&gt;
 
-&lt;blockquote&gt;
-  &lt;p&gt;[INFO] By the by, I have contributed to the RDNA Boosts repository (you can find my additions &lt;a href=&quot;/contributions.html&quot;&gt;here&lt;/a&gt;&lt;/p&gt;
+&lt;blockquote class=&quot;callout callout-btw&quot;&gt;
+  &lt;p&gt;By the by, I have contributed to the RDNA Boosts repository (you can find my additions &lt;a href=&quot;/contributions.html&quot;&gt;here&lt;/a&gt;).&lt;/p&gt;
 &lt;/blockquote&gt;
 
 &lt;p&gt;I have been using the &lt;a href=&quot;https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF&quot;&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;UD-Q4_K_XL&lt;/code&gt; quant&lt;/a&gt; and have been quite happy with it. Images do take a bit longer to process as the &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;UD-Q4_K_XL&lt;/code&gt; with 200k context already fills my cards to the brim. I cannot even do KV offloading to RAM that well because of the rather terrible PCIe link to my 7900 GRE; so pictures are processed by the CPU and take roughly 10 seconds per image. Prompt processing is, obviously, also not nearly at the speed of an API, but roughly twice as fast overall and up to nearly four times as fast at deeper contexts as it was for my Qwen 3.8 27B.&lt;/p&gt;

@@ -1,0 +1,38 @@
+# Builds the site with Jekyll and puts it online, on every push to main
+# (and when started by hand: Actions → deploy → Run workflow).
+#
+# It runs on our own runner (a container at home). The runner copies the
+# built _site to heliacal as the user "deploy", whose key may only copy
+# files into /var/www (rrsync) and nothing else.
+#
+# Nothing is deleted on the website: files that the build no longer makes
+# stay there. To clean those up, see the list in the runner's notes first.
+#
+# Made by add-deploy.sh (Solaris/scripts, website-deploy/).
+name: deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: linux-amd64
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Build
+        env:
+          # the gems are kept between builds, so only the first one is slow
+          BUNDLE_PATH: /home/runner/.cache/bundle/marvinjohanning.de
+          JEKYLL_ENV: production
+          # dates in German time, as when built on the PC
+          TZ: Europe/Berlin
+        run: |
+          bundle install --quiet
+          bundle exec jekyll build
+
+      - name: Put it online
+        run: rsync -rlpc --itemize-changes -e "ssh -i /home/runner/.ssh/deploy_websites -o BatchMode=yes" _site/ deploy@159.195.43.127:marvinjohanning.de/

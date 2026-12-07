@@ -41,6 +41,7 @@ description: "Software Marvin Johanning has built or contributed to: Nachtzug, L
 			<a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/298"><span>ce-q8-wire: an 8-bit (q8_0) wire for the copy-engine all-reduce</span><span>PR #298 · merged</span></a>
 			<a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/312"><span>mixed-kv: a q8_0 K cache with a smaller V cache, read natively</span><span>PR #312 · merged</span></a>
 		</nav>
+		<p><b>Patches and reports</b> — the full list with the patch behind every entry, including the per-model <code>env</code> preset in the router config (issue #422, shipped in r431) and the original hybrid all-reduce: <a href="/contributions.html">the contributions page</a>.</p>
 		<p><b>Reports and findings</b></p>
 		<nav class="orion-list is-lined" aria-label="Issues in rdna-boosts">
 			<a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/420"><span>Inkling 2 Mini dual GPU: default layer split puts all weights on the first GPU (3–5× slower)</span><span>#420</span></a>

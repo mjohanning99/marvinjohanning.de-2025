@@ -4,10 +4,6 @@ title: "marvinjohanning.de — Tech"
 description: "This site will detail all the (or, well, most of the) tech that I use personally and also what I use to host my websites."
 ---
 
-<div style="text-align: center">
-	<img src="/assets/images/tech/openbsd-banner.gif"/>
-</div>
-
 # My Tech
 
 <details class="toc" markdown="1"><summary>Table of Contents</summary>
@@ -20,10 +16,6 @@ Welcome to the tech section of my website! This page gives you some information 
 I mostly use Linux distributions on my computers. I briefly (in April 2025) dabbled with FreeBSD on desktop as well, but had a lot of trouble with it in the end so I have since abandoned that, unfortunately. I also use Proxmox for running various VMs and my NAS. I have one M-series MacBook and two Frameworks, the Framework 12 and the Framework 13. My current main machine is the Framework 13 running CachyOS; the Framework 12 now belongs to my partner.
 
 I am also a member of Codeberg e. V. and a bunch of other technology-related clubs!
-
-<a href="https://freebsdfoundation.org/donate" target="_blank">
-	<img src="/assets/images/tech/freebsd-donor.gif" width="50px" alt="Proud Donor" title="FreeBSD Foundation Donor" >
-</a>
 
 ## Desktop and AI server
 
@@ -44,10 +36,6 @@ On it runs llama.cpp, built with the RDNA patches from my [llama.cpp work](/proj
 	<summary>Photo</summary>
 	<img src="/assets/images/tech/gaming-pc.jpg" alt="Inside the desktop: two AMD graphics cards and the Noctua cooler" />
 </details>
-
-<a href="https://endeavouros.com/" target="_blank">
-	<img src="/assets/images/tech/endeavour.png" width="100px"/>
-</a>
 
 ## Laptops
 
@@ -70,10 +58,6 @@ Most days it sits on a USB-C dock with a 27-inch 4K monitor and the lid closed, 
 	<img src="/assets/images/tech/framework-13.jpg" alt="The Framework 13 on a desk, open" />
 </details>
 
-<a href="https://frame.work" target="_blank">
-	<img src="/assets/images/tech/framework.svg" width="100px"/>
-</a>
-
 ### Framework 12
 
 The main laptop from July 2025 to April 2026, before the Framework 13 replaced it. Intel Core i3-1315U, 48 GB of memory, 1 TB SSD, Fedora 43 with KDE. It is no longer mine; it belongs to my partner now.
@@ -92,8 +76,6 @@ The main laptop from July 2025 to April 2026, before the Framework 13 replaced i
 
 A desktop replacement: 16 GB of memory, 512 GB, macOS. The coding agents I run on the Mac talk to the AI server at home instead of running models on the laptop itself.
 
-<img src="/assets/images/tech/macos.png" width="30px"/>
-
 ## Servers
 
 ### Proxmox node (self-built)
@@ -101,10 +83,6 @@ A desktop replacement: 16 GB of memory, 512 GB, macOS. The coding agents I run o
 My main server, built in summer 2024 as a NAS and since then grown into much more. A passively cooled Intel N100 board with 32 GB of memory in a black tower. The disks: a 512 GB NVMe for Proxmox itself, a 1 TB SATA SSD holding the disks of the machines, two 8 TB WD Red Pro drives as a ZFS mirror for the NAS, a 4 TB drive as the backup disk, and a 2 TB USB drive as an extra backup of the NAS.
 
 Proxmox runs all the home servers side by side as small machines: the NAS itself (OpenMediaVault, on the ZFS mirror), the photo library (Immich), the git forge (Forgejo), a Matrix homeserver, Syncthing and a Minecraft server. Backups of the machines go to the NAS and to the SSD that holds their disks.
-
-<a href="https://proxmox.com" target="_blank">
-	<img src="/assets/images/tech/proxmox.svg" width="100px"/>
-</a>
 
 ### The agent machine (ThinkStation P300)
 
@@ -187,7 +165,3 @@ My websites used to run entirely on OpenBSD and were (almost) entirely hosted us
 **Old entry, decommissioned in February 2026.**
 
 A ThinkCentre M93p I got off eBay to have a separate physical server for all of my OpenBSD stuff and to figure out how viable using OpenBSD as a VM host would be for my purposes; as it turns out, it is actually _very_ viable despite most posts on Reddit telling me otherwise. The VM functionality of OpenBSD with `vmm` / `vmd` is definitely not as advanced as something like Proxmox, but for a lot of what I need VMs for, this is _more_ than adequate, easy to configure and lightweight. Thus far, two VMs running on this server were connected to `relayd` on my VPS for load balancing (all of my websites, basically with one VM being for regular websites and the other VM having a Ruby installation).
-
-<a href="https://openbsd.org" target="_blank">
-	<img src="/assets/images/tech/puf.gif" width="100px"/>
-</a>

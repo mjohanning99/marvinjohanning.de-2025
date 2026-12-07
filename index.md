@@ -44,9 +44,11 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 	{%- endif -%}
 </section>
 
+{% include divider.html %}
 <h2>General information</h2>
 <p>I am and always have been very interested in computers and technology in general. I spend a lot of my free time doing various things on my computer. In addition to this, I also like photography. I mainly take photos of birds, but I also, at times, take photos of other things. I like interesting wines, teas and beer and will also, though only very occasionally, drink some whiskey, too.</p>
 
+{% include divider.html %}
 <h2>Computers and Technology</h2>
 <p>I am most proficient in Linux and macOS as those are the two operating systems I use at home. I am not an actual programmer, but I know my way around HTML, CSS and PHP and also Ruby and a bit of other languages; I am, however, far from an expert in any of these and considering I do not often write in them, I’d have to practice a bit before actually starting to write anything again.</p>
 
@@ -56,6 +58,7 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 
 <p>I also self-host a whole bunch of things. I have a NAS at home (OpenMediaVault) running on Proxmox alongside a number of other services such as Immich for my photos (of which I have a lot), Forgejo and a Minecraft server. The server I also built myself! In addition to that, I have a Jetson running a bunch of services at home and a few VPS which host my websites and my Mastodon instance.</p>
 
+{% include divider.html %}
 <h2>Languages</h2>
 <p>Back when I was still in school, I frequently had plenty of time to study languages – either in school or at home. However, ever since I have started working full-time, I have had less and less time to focus on everything that I want to do (obviously). Therefore, I have not really had the time to focus on studying languages as of late.</p>
 
@@ -63,9 +66,11 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 
 <p>The languages I am most proficient in are English, German and Swedish. I know a fair bit of various other languages such as (but not limited to) Spanish, French, Hindi, Ancient Greek, Russian and Tagalog. This is mainly because I have studied these languages in the past but have given up on them. I can still read Cyrillic, Devanagari and the Greek alphabet pretty confidently, however, despite my not necessarily being able to understand the words.</p>
 
+{% include divider.html %}
 <h2>Photography</h2>
 <p>I also like and have always liked photography. Even back in school, I was very well known for always being the person to take photos of everything – for better or for worse. I still take a lot of photos, though way fewer than I used to. I mainly focus on photographing birds at the moment and occasionally take portraits or landscape photos (especially when going on trips). I use various different cameras and lots of software and lenses.</p>
 
+{% include divider.html %}
 <h2>My Work and Career</h2>
 <p>I started an apprenticeship in IT in the summer of 2019 and successfully finished it in the summer of 2022. The German term for the apprenticeship that I did is <i>IT-Systemelektroniker</i>, which roughly translates to <i>IT systems technician</i>. At the end of the apprenticeship, one has to carry out an IT project. My project was the creation of a LoRaWAN using Chirpstack, for which I received a very good grade. This network has since been expanded and I have since been in charge of rolling out, configuring and managing the LoRaWAN at the company.</p>
 
@@ -73,6 +78,7 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 
 <p>My main experience lies with Linux systems. You can find my CV <a href="/cv.html">here</a>.</p>
 
+{% include divider.html %}
 <h2>My websites</h2>
 <div class="orion-stack">
 	<article class="orion-card">

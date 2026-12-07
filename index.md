@@ -23,11 +23,11 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 <p>Below you will find a rather lengthy about section detailing some of the things that I like doing. You should (at some point, at any rate) also be able to find some more in-depth information on various topics on this website. For example, you can find my books, get more information about my computer and more.</p>
 
 <p class="orion-row is-stretch">
-	<a class="orion-key" href="/projects.html">Projects</a>
-	<a class="orion-key" href="/cv.html">CV</a>
-	<a class="orion-key" href="/tech.html">Tech</a>
-	<a class="orion-key" href="/contributions.html">Contributions</a>
-	<a class="orion-key" href="/contact.html">Contact</a>
+	<a class="orion-key" href="/projects.html">{% include icons/code.html %}Projects</a>
+	<a class="orion-key" href="/cv.html">{% include icons/notes.html %}CV</a>
+	<a class="orion-key" href="/tech.html">{% include icons/cpu.html %}Tech</a>
+	<a class="orion-key" href="/contributions.html">{% include icons/git-pull-request.html %}Contributions</a>
+	<a class="orion-key" href="/contact.html">{% include icons/mail.html %}Contact</a>
 </p>
 
 <h2>General information</h2>

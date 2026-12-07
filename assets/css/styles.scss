@@ -276,3 +276,55 @@ a.orion-card:focus-visible {
 .note-card .note-extract {
 	margin-bottom: 0;
 }
+
+/* Figures in prose (see _includes/figure.html): main spans the column,
+   left/right float with the text wrapping around them, small stays
+   compact and centred. The link opens the full-size image. */
+figure.fig {
+	margin: 0 0 1.2em;
+}
+
+figure.fig > a {
+	display: block;
+}
+
+figure.fig img {
+	width: 100%;
+	border: 1px solid var(--orion-line);
+}
+
+.fig-main figcaption,
+.fig-small figcaption {
+	text-align: center;
+}
+
+.fig-left,
+.fig-right {
+	width: min(46%, 420px);
+	margin-block: 0.3em;
+}
+
+.fig-left {
+	float: left;
+	margin-right: 1.4em;
+}
+
+.fig-right {
+	float: right;
+	margin-left: 1.4em;
+}
+
+.fig-small {
+	max-width: 560px;
+	margin-inline: auto;
+}
+
+/* Floats need the full width on narrow screens. */
+@media (max-width: 640px) {
+	.fig-left,
+	.fig-right {
+		float: none;
+		width: 100%;
+		margin-inline: 0;
+	}
+}

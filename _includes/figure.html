@@ -1,0 +1,34 @@
+{%- comment -%}
+	Figure for images in prose. Put the image under assets/images/notes/
+	and reference it by its site path:
+
+	{% include figure.html src="/assets/images/notes/foo.png"
+	   alt="what the image shows" caption="optional caption"
+	   layout="left" %}
+
+	Layouts (default: main), each served as a resized copy:
+	  main   full column width, for images that deserve the space
+	  left   floats left, text wraps around it
+	  right  floats right, text wraps around it
+	  small  compact and centred, for screenshots that don't need width
+
+	Clicking the image opens the original full-size file in a new tab.
+{%- endcomment -%}
+{%- assign fig_src = include.src -%}
+{%- assign fig_layout = include.layout | default: "main" -%}
+{%- case fig_layout -%}
+{%- when "left", "right" -%}
+{%- capture fig_thumb -%}{% thumbnail_img fig_src 640 %}{%- endcapture -%}
+{%- when "small" -%}
+{%- capture fig_thumb -%}{% thumbnail_img fig_src 720 %}{%- endcapture -%}
+{%- else -%}
+{%- capture fig_thumb -%}{% thumbnail_img fig_src 1200 %}{%- endcapture -%}
+{%- endcase -%}
+<figure class="fig fig-{{ fig_layout }}">
+	<a href="{{ include.src }}" target="_blank" rel="noopener">
+		<img src="{{ fig_thumb }}" alt="{{ include.alt }}" />
+	</a>
+	{%- if include.caption %}
+	<figcaption>{{ include.caption }}</figcaption>
+	{%- endif %}
+</figure>

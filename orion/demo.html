@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Orion · Designs</title>
+	<link rel="stylesheet" href="orion.css">
+</head>
+<body>
+	<div id="wrap" class="orion-column">
+		<nav id="nav" class="orion-top" aria-label="Pages">
+			<p class="orion-brand">☀ Orion <small>every piece</small></p>
+			<a href="#" aria-current="page">Every piece</a>
+			<a href="#">Another page</a>
+			<a href="#">A third page</a>
+			<a class="orion-key is-small" href="#">New thing</a>
+		</nav>
+		<main id="main" class="orion-page">
+			<div class="orion-trail"><a href="#">Designs</a> › Orion</div>
+			<h1>Orion, every piece</h1>
+			<p>Warm paper on a darker desk, dark ink, one accent colour, and buttons that are raised keys. <a href="#">A link looks like this.</a> Everything below is a piece to take or leave: no page needs all of them, and none needs a menu down its side.</p>
+
+			<h2>Light, dark and colour</h2>
+			<p class="orion-row">
+				<span class="orion-joined" role="group" aria-label="Light or dark">
+					<button type="button" data-theme-key="light">Light</button>
+					<button type="button" data-theme-key="dark">Dark</button>
+					<button type="button" data-theme-key="auto" aria-pressed="true">As the computer</button>
+				</span>
+			</p>
+			<p class="orion-row">
+				<button type="button" class="is-small" data-color-key="" aria-pressed="true">Betelgeuse</button>
+				<button type="button" class="is-small" data-color-key="ink">Ink</button>
+				<button type="button" class="is-small" data-color-key="nebula">Nebula</button>
+				<button type="button" class="is-small" data-color-key="sah">Sah</button>
+				<button type="button" class="is-small" data-color-key="rigel">Rigel</button>
+				<button type="button" class="is-small" data-color-key="nile">Nile</button>
+			</p>
+
+			<h2>Ways to lay a page out</h2>
+			<p>Choose by what the page is. This demo is the same content in each.</p>
+			<p class="orion-row">
+				<span class="orion-joined" role="group" aria-label="Layout">
+					<button type="button" data-layout-key="column" aria-pressed="true">Column, links on top</button>
+					<button type="button" data-layout-key="sheet">One sheet</button>
+					<button type="button" data-layout-key="frame">Menu down the side</button>
+				</span>
+			</p>
+
+			<h2>Keys</h2>
+			<p>A key is raised, sinks under a press and springs back. Press these.</p>
+			<p class="orion-row">
+				<button type="button">A key</button>
+				<button type="button" class="is-main">The main action</button>
+				<button type="button" class="is-small">A small key</button>
+				<button type="button" class="is-risk">Something risky</button>
+				<button type="button" class="is-quiet">A quiet one</button>
+				<button type="button" disabled>Not now</button>
+				<a class="orion-key" href="#">A link as a key</a>
+			</p>
+			<p class="orion-row">
+				<button type="button" aria-pressed="false" data-toggle>Stays down when on</button>
+				<span class="orion-joined" role="group" aria-label="How much to show">
+					<button type="button" class="is-small" data-pick aria-pressed="true">Each</button>
+					<button type="button" class="is-small" data-pick aria-pressed="false">All</button>
+					<button type="button" class="is-small" data-pick aria-pressed="false">None</button>
+				</span>
+				<label style="margin:0"><input type="checkbox" class="orion-switch" checked> A switch</label>
+				<button type="button" onclick="toast()">Show a toast</button>
+			</p>
+
+			<h2>Tabs</h2>
+			<div class="orion-tabs" role="tablist">
+				<button type="button" role="tab" aria-selected="true">Model</button>
+				<button type="button" role="tab" aria-selected="false">Prompt</button>
+				<button type="button" role="tab" aria-selected="false">Tools</button>
+			</div>
+
+			<h2>Lists of places and of things that wait</h2>
+			<nav class="orion-list" aria-label="Places">
+				<a href="#" aria-current="page"><span>Routines</span><span>next 07:30</span></a>
+				<a href="#"><span>Notifications</span><span>off</span></a>
+				<a href="#"><span>Memory</span></a>
+			</nav>
+			<ul class="orion-list is-lined">
+				<li><button type="button"><span><b>! Needs your OK</b> · rm -rf build</span><span>2 min</span></button></li>
+				<li><button type="button"><span><b>✓ Finished</b> · Morning digest</span><span>07:31</span></button></li>
+			</ul>
+
+			<h2>Chips and a menu</h2>
+			<p class="orion-row">
+				<span class="orion-chip">notes.txt <span class="orion-quiet">4 kB</span><button type="button" aria-label="Remove notes.txt">×</button></span>
+				<span class="orion-chip">build.py:12 <span class="orion-quiet">not like this</span><button type="button" aria-label="Remove">×</button></span>
+			</p>
+			<div class="orion-menu" role="menu" style="width: 240px">
+				<button type="button" role="menuitemradio" aria-checked="true">✓ Low effort</button>
+				<button type="button" role="menuitemradio" aria-checked="false">　Medium effort</button>
+				<button type="button" role="menuitemradio" aria-checked="false">　High effort</button>
+			</div>
+
+			<h2>Text</h2>
+			<p>A paragraph with <b>bold</b>, <i>italic</i>, <code>code</code> and <kbd>Ctrl</kbd>+<kbd>R</kbd>. <small>Small print is quieter.</small></p>
+			<blockquote>A quotation, with a gold edge.</blockquote>
+			<ul>
+				<li>A list entry</li>
+				<li>Another, with a <a href="#">link</a></li>
+			</ul>
+			<pre><code>def greet(name)
+  puts "Hello, #{name}"
+end</code></pre>
+
+			<hr>
+
+			<h2>Cards</h2>
+			<div class="orion-stack">
+				<article class="orion-card">
+					<p><b>A card</b> <span class="orion-quiet">· 4d</span></p>
+					<p>Things in a list are cards on a slightly darker backing, so it is clear where one ends.</p>
+					<p class="orion-row"><a class="orion-tag" href="#">#egypt</a> <a class="orion-tag" href="#">#night-sky</a></p>
+				</article>
+				<article class="orion-card">
+					<p><b>A second card</b> <span class="orion-pill is-ok">done</span> <span class="orion-pill is-wait">waiting</span> <span class="orion-pill is-bad">failed</span> <span class="orion-pill">plain</span></p>
+					<div class="orion-note"><span>A note: something hidden or worth knowing.</span><button type="button" class="is-small">Show</button></div>
+					<div class="orion-note is-bad"><span>Something went wrong.</span></div>
+					<div class="orion-note is-ok"><span>Saved.</span></div>
+				</article>
+			</div>
+
+			<h2>Table</h2>
+			<table>
+				<thead><tr><th>Star</th><th>Colour</th><th>Magnitude</th></tr></thead>
+				<tbody>
+					<tr><td>Betelgeuse</td><td>ember</td><td>0.50</td></tr>
+					<tr><td>Rigel</td><td>blue</td><td>0.13</td></tr>
+					<tr><td>Bellatrix</td><td>white</td><td>1.64</td></tr>
+				</tbody>
+			</table>
+
+			<h2>Form</h2>
+			<form onsubmit="return false">
+				<div class="orion-form">
+					<label for="name">Name</label><input id="name" placeholder="Who is fronting?">
+					<label for="kind">Kind</label><select id="kind"><option>One</option><option>Two</option></select>
+					<label for="text">Text</label><textarea id="text" rows="3"></textarea>
+				</div>
+				<p class="orion-row"><button class="is-main">Save</button><button type="button">Cancel</button><button type="button" disabled>Not now</button></p>
+			</form>
+
+			<details>
+				<summary>Something folded away</summary>
+				<p>It opens as a card.</p>
+			</details>
+
+			<div class="orion-foot">The line at the foot.</div>
+		</main>
+	</div>
+	<img class="orion-mascot" src="raptor.png" alt="">
+	<div id="toast" class="orion-toast" role="status">Kept.</div>
+	<script>
+		const root = document.documentElement;
+		const press = (keys, on) => keys.forEach((key) => key.setAttribute('aria-pressed', key === on ? 'true' : 'false'));
+		const group = (name, act) => {
+			const keys = [...document.querySelectorAll(`[data-${name}-key]`)];
+			keys.forEach((key) => key.addEventListener('click', () => { press(keys, key); act(key.dataset[`${name}Key`]); }));
+		};
+		group('theme', (theme) => { if (theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = theme; });
+		group('color', (color) => { if (color) root.dataset.orionColor = color; else root.removeAttribute('data-orion-color'); });
+		group('layout', (layout) => {
+			document.getElementById('wrap').className = { column: 'orion-column', sheet: '', frame: 'orion-frame' }[layout];
+			document.getElementById('nav').className = layout === 'frame' ? 'orion-side' : 'orion-top';
+			document.getElementById('nav').hidden = layout === 'sheet';
+			document.getElementById('main').className = layout === 'sheet' ? 'orion-sheet' : 'orion-page';
+		});
+		document.querySelectorAll('[data-toggle]').forEach((key) => key.addEventListener('click', () => key.setAttribute('aria-pressed', key.getAttribute('aria-pressed') === 'true' ? 'false' : 'true')));
+		const picks = [...document.querySelectorAll('[data-pick]')];
+		picks.forEach((key) => key.addEventListener('click', () => press(picks, key)));
+		const tabs = [...document.querySelectorAll('[role="tab"]')];
+		tabs.forEach((tab) => tab.addEventListener('click', () => tabs.forEach((each) => each.setAttribute('aria-selected', each === tab ? 'true' : 'false'))));
+		let hide;
+		function toast() { const box = document.getElementById('toast'); box.classList.add('is-on'); clearTimeout(hide); hide = setTimeout(() => box.classList.remove('is-on'), 1800); }
+	</script>
+</body>
+</html>

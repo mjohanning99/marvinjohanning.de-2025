@@ -6,31 +6,19 @@
 		<meta name="description" content="{{ page.description }}" />
 		<title>{{ page.title }}</title>
 		<link rel="icon" href="/favicon.png" />
-		<link rel="stylesheet" href="/assets/win98/win98.css" />
+		<link rel="stylesheet" href="/orion/orion.css" />
 		<link rel="stylesheet" href="/assets/css/styles.css" />
 	</head>
 
-	<body class="win98-desktop">
-		<div class="win98-window">
-			<div class="win98-titlebar">
-				<div class="win98-title">
-					<img src="/assets/win98/icons/camera.png" alt="" />
-					<span>{{ page.window_title | default: page.title | default: site.title }}</span>
-				</div>
-				<div class="win98-controls" aria-hidden="true">
-					<button tabindex="-1">_</button>
-					<button tabindex="-1">&#9723;</button>
-					<button tabindex="-1">&#10005;</button>
-				</div>
-			</div>
-
+	<body>
+		<div class="orion-column">
 			{% include menu.html %}
 
-			<main class="win98-content">
+			<main class="orion-page">
 				{{ content }}
 			</main>
 
-			<footer class="win98-statusbar">
+			<footer class="orion-foot">
 				{% include footer.html %}
 			</footer>
 		</div>

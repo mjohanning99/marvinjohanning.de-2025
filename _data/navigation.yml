@@ -1,12 +1,10 @@
 - title: Home
   url: /
-  icon: home.png
 - title: Tech
   url: /tech.html
-  icon: notepad.png
+- title: Projects
+  url: /projects.html
 - title: CV
   url: /cv.html
-  icon: notes.png
 - title: Contact
   url: /contact.html
-  icon: globe.png

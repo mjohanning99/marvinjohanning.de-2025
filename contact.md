@@ -1,10 +1,12 @@
 ---
-layout: contact
+layout: default
 title: "marvinjohanning.de — Contact"
 ---
 
-<div class="win98-button-row">
-	<a class="win98-button" href="https://birds.town/@mjohanning" rel="me">Mastodon <small>@mjohanning@birds.town</small></a>
-	<a class="win98-button" href="mailto:email@marvinjohanning.de">Email <small>email@marvinjohanning.de</small></a>
-	<a class="win98-button" href="https://github.com/mjohanning99">GitHub <small>mjohanning99</small></a>
-</div>
+<h1>Where to find me</h1>
+
+<nav class="orion-list is-lined" aria-label="Contact">
+	<a href="https://birds.town/@mjohanning" rel="me"><span>Mastodon</span><span>@mjohanning@birds.town</span></a>
+	<a href="mailto:email@marvinjohanning.de"><span>Email</span><span>email@marvinjohanning.de</span></a>
+	<a href="https://github.com/mjohanning99"><span>GitHub</span><span>mjohanning99</span></a>
+</nav>

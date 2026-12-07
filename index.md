@@ -36,9 +36,8 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 	<h2>Now</h2>
 	{%- if notes.size > 0 -%}
 	{%- assign latest = notes[0] -%}
-	<input type="checkbox" id="now-more" class="now-toggle" />
 	<div class="now-body">{{ latest.content }}</div>
-	<label for="now-more" class="orion-key now-button"><span class="when-closed">read more</span><span class="when-open">show less</span></label>
+	<a class="orion-key now-button" href="{{ latest.url }}">read more</a>
 	{%- else -%}
 	<p>No entry yet.</p>
 	{%- endif -%}

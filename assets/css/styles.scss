@@ -213,8 +213,24 @@ a.orion-card:focus-visible {
 	margin-bottom: 0;
 }
 
+/* Post header: title on the left, date pinned to the top right even
+   when the title wraps to several lines. */
+.post-head {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: baseline;
+	gap: 0.25em 1em;
+	margin-bottom: 1em;
+}
+
+.post-head h1 {
+	margin: 0;
+}
+
 .post-date {
 	margin: 0;
+	white-space: nowrap;
+	justify-self: end;
 }
 
 /* Homepage nav row: keys share the full content width evenly. */
@@ -237,17 +253,10 @@ a.orion-card:focus-visible {
 	mask-size: 13.333px 10px;
 }
 
-/* Now card on the homepage: the newest note shows truncated with a fade
-   until the button opens it in place. The checkbox is the toggle so the
-   body is always rendered and only clipped, no <details> hiding involved. */
+/* Now card on the homepage: the newest note shows truncated with a fade;
+   the button links to the full note. */
 .now-section .now-body {
 	margin: 0;
-}
-
-.now-toggle {
-	position: absolute;
-	opacity: 0;
-	pointer-events: none;
 }
 
 .now-body {
@@ -257,31 +266,13 @@ a.orion-card:focus-visible {
 	mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
 }
 
-.now-toggle:checked ~ .now-body {
-	max-height: none;
-	-webkit-mask-image: none;
-	mask-image: none;
-}
-
 .now-button {
 	display: inline-flex;
 	margin-top: 0.75em;
-	cursor: pointer;
 }
 
-.now-toggle:focus-visible ~ .now-button {
-	outline: 2px solid currentColor;
-	outline-offset: 2px;
-}
-
-.now-button .when-open {
-	display: none;
-}
-
-.now-toggle:checked ~ .now-button .when-closed {
-	display: none;
-}
-
-.now-toggle:checked ~ .now-button .when-open {
-	display: inline;
+/* Notes list: the whole card is a link to the note. The a.orion-card
+   rules above keep its text in ink colour. */
+.note-card .note-extract {
+	margin-bottom: 0;
 }

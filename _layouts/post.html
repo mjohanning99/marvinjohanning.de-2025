@@ -1,9 +1,10 @@
 ---
 layout: default
 ---
-<p class="orion-quiet post-date">Published on {{ page.date | date_to_string }}</p>
-
 <article>
-	<h1>{{ page.title }}</h1>
+	<header class="post-head">
+		<h1>{{ page.title }}</h1>
+		<p class="orion-quiet post-date"><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%-d %B %Y" }}</time></p>
+	</header>
 	{{ content }}
 </article>

@@ -16,10 +16,11 @@ Every entry also appears in the [feed](/feed.xml).
 {% else %}
 <div class="orion-stack">
 {% for note in notes %}
-	<article class="orion-card">
+	<a class="orion-card note-card" href="{{ note.url }}">
 		<p class="orion-quiet">{{ note.date | date: "%-d %B %Y" }}</p>
-		<p><b><a href="{{ note.url }}">{{ note.title }}</a></b></p>
-	</article>
+		<p><b>{{ note.title }}</b></p>
+		<p class="note-extract">{{ note.excerpt | default: note.content | strip_html | truncatewords: 40 }}</p>
+	</a>
 {% endfor %}
 </div>
 {% endif %}

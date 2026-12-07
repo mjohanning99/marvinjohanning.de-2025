@@ -400,8 +400,9 @@ figure.fig figcaption {
 
 /* Cards stretch to equal height, so park the captions at their bottom
    edges; otherwise differing image aspect ratios leave the captions at
-   different heights. */
-.fig-pair figcaption {
+   different heights. The extra class beats the base figure.fig
+   figcaption rule, which resets the margin. */
+.fig-pair .fig figcaption {
 	margin-top: auto;
 }
 

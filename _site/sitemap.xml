@@ -2,216 +2,216 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
-    <loc>https://marvinjohanning.de/404.html</loc>
+    <loc>http://localhost:4000/404.html</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/books/</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/contact.html</loc>
+    <loc>http://localhost:4000/books/</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/contributions.html</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/cv.html</loc>
+    <loc>http://localhost:4000/contact.html</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/datenschutz.html</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/feed.xml</loc>
+    <loc>http://localhost:4000/contributions.html</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/impressum.html</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/</loc>
+    <loc>http://localhost:4000/cv.html</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/contributions/issue-297.html</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/contributions/issue-313.html</loc>
+    <loc>http://localhost:4000/datenschutz.html</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/contributions/issue-366.html</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/contributions/issue-373.html</loc>
+    <loc>http://localhost:4000/feed.xml</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/contributions/issue-374.html</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/contributions/issue-381.html</loc>
+    <loc>http://localhost:4000/impressum.html</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/contributions/issue-420.html</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/contributions/issue-422.html</loc>
+    <loc>http://localhost:4000/</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/notes/</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/contributions/pr-298.html</loc>
+    <loc>http://localhost:4000/contributions/issue-297.html</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/contributions/pr-312.html</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/projects.html</loc>
+    <loc>http://localhost:4000/contributions/issue-313.html</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  
-  <url>
-    <loc>https://marvinjohanning.de/sitemap.xml</loc>
-    
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/assets/css/styles.css</loc>
+    <loc>http://localhost:4000/contributions/issue-366.html</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/tech.html</loc>
+    <loc>http://localhost:4000/contributions/issue-373.html</loc>
     
-      <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/contributions/issue-374.html</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/contributions/issue-381.html</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/contributions/issue-420.html</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/contributions/issue-422.html</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/notes/</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/contributions/pr-298.html</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/contributions/pr-312.html</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/projects.html</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/sitemap.xml</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/assets/css/styles.css</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>http://localhost:4000/tech.html</loc>
+    
+      <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
@@ -219,36 +219,36 @@
   
   
   <url>
-    <loc>https://marvinjohanning.de/books/gospel-of-john.html</loc>
-    <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+    <loc>http://localhost:4000/books/gospel-of-john.html</loc>
+    <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/books/intricacies.html</loc>
-    <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+    <loc>http://localhost:4000/books/intricacies.html</loc>
+    <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/books/revelation-english.html</loc>
-    <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+    <loc>http://localhost:4000/books/revelation-english.html</loc>
+    <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   
   <url>
-    <loc>https://marvinjohanning.de/books/revelation.html</loc>
-    <lastmod>2026-12-08T00:23:53+01:00</lastmod>
+    <loc>http://localhost:4000/books/revelation.html</loc>
+    <lastmod>2026-12-08T00:28:04+01:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   
   
   <url>
-    <loc>https://marvinjohanning.de/notes/qwen-4-shenanigans.html</loc>
+    <loc>http://localhost:4000/notes/qwen-4-shenanigans.html</loc>
     <lastmod>2026-12-07T12:00:00+01:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

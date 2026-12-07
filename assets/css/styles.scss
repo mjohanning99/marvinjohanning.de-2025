@@ -474,4 +474,50 @@ figure.fig figcaption {
 	.fig-pair {
 		grid-template-columns: 1fr;
 	}
+
+	/* Phones: the nested column/page/card paddings stack up to ~46px per
+	   side and squeeze the text column. Tighten each layer a little, drop
+	   the base size to 16px and let prose go ragged-right: justified text
+	   on a narrow column opens ugly rivers. */
+	:root {
+		--orion-font-size: 16px;
+	}
+
+	.orion-column {
+		padding: 8px;
+	}
+
+	.orion-page {
+		padding: 16px 14px;
+	}
+
+	.orion-card {
+		padding: 12px 13px;
+	}
+
+	a.orion-card .more-row {
+		margin: 10px -13px -12px;
+		padding: 8px 13px;
+	}
+
+	pre {
+		padding: 0.7em 0.8em;
+		font-size: 0.85em;
+	}
+
+	p {
+		text-align: start;
+	}
+
+	h1 {
+		font-size: 1.5rem;
+	}
+
+	h2 {
+		font-size: 1.2rem;
+	}
+
+	.fig-breakout {
+		margin-inline: -14px;
+	}
 }

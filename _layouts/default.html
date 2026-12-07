@@ -4,6 +4,12 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<meta name="description" content="{{ page.description }}" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="marvinjohanning.de" />
+		<meta property="og:title" content="{{ page.title }}" />
+		<meta property="og:description" content="{{ page.description }}" />
+		<meta property="og:url" content="{{ page.url | absolute_url }}" />
+		<meta property="og:image" content="{{ '/assets/images/pfp.png' | absolute_url }}" />
 		<title>{{ page.title }}</title>
 		<link rel="icon" href="/favicon.png" />
 		<link rel="stylesheet" href="/orion/orion.css" />

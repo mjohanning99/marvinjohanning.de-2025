@@ -9,7 +9,7 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 {%- assign age = diffSeconds | divided_by: 3600 | divided_by: 24 | divided_by: 365 %}
 
 <div class="orion-row hero">
-	<img class="orion-avatar" src="/assets/images/pfp.jpg" width="112" height="112" alt="Me taking a mirror selfie with a Sony mirrorless camera" />
+	<img class="orion-avatar" src="/assets/images/pfp.png" width="112" height="112" alt="Me taking a mirror selfie with a Sony mirrorless camera" />
 	<div>
 		<h1>Marvin Johanning</h1>
 		<p><b>IT systems administrator / sysadmin, hobby photographer and more. Currently {{ age }} years old, in Bielefeld, Germany.</b></p>

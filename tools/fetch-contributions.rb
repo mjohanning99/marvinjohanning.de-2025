@@ -154,6 +154,14 @@ def initials(login)
   s.empty? ? '?' : s[0, 2]
 end
 
+# Iconoir icons ship as Jekyll includes in _includes/icons; inline them so
+# they take the surrounding text colour.
+def icon(name)
+  File.read(File.join(ROOT, '_includes/icons', "#{name}.html")).strip.gsub(/\n\s*/, ' ')
+end
+
+KIND_ICON = { 'PR' => 'git-pull-request', 'Issue' => 'bug' }.freeze
+
 # A fenced block Rouge can highlight. The fence must not occur anywhere in
 # the patch (patches of markdown files contain backtick fences, and kramdown
 # closes a fence even when it is indented), so step up a fence character
@@ -223,7 +231,7 @@ projects.each do |project|
     detail << ""
     detail << '<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>'
     detail << ""
-    detail << "#{entry['kind']} [##{entry['number']}](#{entry['url']}) — #{entry['title']}"
+    detail << "# #{icon(KIND_ICON.fetch(entry['kind'], 'code'))} #{entry['kind']} [##{entry['number']}](#{entry['url']}) — #{entry['title']}"
     detail << ""
     meta = +"**#{entry['state']}** #{entry['date']}"
     meta << " · landed as [#{landed['sha']}](#{landed['url']}) (#{landed['date']})" if landed
@@ -271,7 +279,7 @@ projects.each do |project|
 
     # The card on the index page: quiet meta line, then the title.
     index << "<a class=\"orion-card\" href=\"/contributions/#{slug}.html\">"
-    index << "<p class=\"cc-meta\">#{entry['kind']} ##{entry['number']} · #{entry['state']} · #{entry['date']}</p>"
+    index << "<p class=\"cc-meta\">#{icon(KIND_ICON.fetch(entry['kind'], 'code'))} #{entry['kind']} ##{entry['number']} · #{entry['state']} · #{entry['date']}</p>"
     index << "<p class=\"cc-title\"><b>#{plain(entry['title'])}</b></p>"
     index << "<p>#{snippet(entry['blurb'] || body)}</p>"
     index << "</a>"

@@ -3,6 +3,6 @@
 	{%- assign is_current = false %}
 	{%- if page.url == item.url %}{% assign is_current = true %}{% endif %}
 	{%- if item.url == "/" and page.url == "/index.html" %}{% assign is_current = true %}{% endif %}
-	<a class="orion-key" href="{{ item.url }}" aria-pressed="{% if is_current %}true{% else %}false{% endif %}">{{ item.title }}</a>
+	<a class="orion-key" href="{{ item.url }}" aria-pressed="{% if is_current %}true{% else %}false{% endif %}">{% if item.icon %}{% include icons/{{ item.icon }}.html %}{% endif %}{{ item.title }}</a>
 	{%- endfor %}
 </nav>

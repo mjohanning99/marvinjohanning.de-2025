@@ -43,6 +43,21 @@ p {
 	color: var(--orion-ink-quiet);
 }
 
+/* Iconoir icons inline in nav keys, card meta lines and page titles. */
+.orion-key svg {
+	flex: 0 0 auto;
+	width: 1.05em;
+	height: 1.05em;
+}
+
+.cc-meta svg,
+h1 svg {
+	width: 1em;
+	height: 1em;
+	vertical-align: -0.15em;
+	margin-right: 0.35em;
+}
+
 .cc-title {
 	margin: 0 0 6px;
 }

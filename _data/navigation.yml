@@ -1,12 +1,18 @@
 - title: Home
   url: /
+  icon: home
 - title: Tech
   url: /tech.html
+  icon: cpu
 - title: Projects
   url: /projects.html
+  icon: code
 - title: Contributions
   url: /contributions.html
+  icon: git-pull-request
 - title: CV
   url: /cv.html
+  icon: notes
 - title: Contact
   url: /contact.html
+  icon: mail

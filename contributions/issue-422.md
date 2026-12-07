@@ -6,7 +6,7 @@ description: "User Story Self-hosted llama.cpp users may want to switch behind a
 
 <p><a class="orion-key" href="/contributions.html">← All contributions</a></p>
 
-Issue [#422](https://github.com/stew675/llama-cpp-rdna-boosts/issues/422) — [feature] Per-Model Environment in llama-server's config.ini
+# <svg width="24" height="24" viewBox="0 0 24 24" stroke-width="1.5" fill="none" xmlns="http://www.w3.org/2000/svg"> <path d="M12 21C8.13401 21 5 16.9706 5 12C5 7.02944 8.13401 3 12 3C15.866 3 19 7.02944 19 12C19 16.9706 15.866 21 12 21Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M18 17.5L20 19.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M19 9.5L21 8.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M5 9.5L3 8.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M18 8C18 8 15 9 12 9M6 8C6 8 9 9 12 9M12 9V21" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M5 14H2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M22 14H19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M6 17.5L4 19.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> </svg> Issue [#422](https://github.com/stew675/llama-cpp-rdna-boosts/issues/422) — [feature] Per-Model Environment in llama-server's config.ini
 
 **closed** 2026-12-03 · [on GitHub](https://github.com/stew675/llama-cpp-rdna-boosts/issues/422)
 

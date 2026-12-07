@@ -190,3 +190,52 @@ a.orion-card:focus-visible {
 	flex: 1 1 0;
 	justify-content: center;
 }
+
+/* Now card on the homepage: the newest note shows truncated with a fade
+   until the button opens it in place. The checkbox is the toggle so the
+   body is always rendered and only clipped, no <details> hiding involved. */
+.now-section .now-body {
+	margin: 0;
+}
+
+.now-toggle {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.now-body {
+	max-height: 7.5em;
+	overflow: hidden;
+	-webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+	mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+
+.now-toggle:checked ~ .now-body {
+	max-height: none;
+	-webkit-mask-image: none;
+	mask-image: none;
+}
+
+.now-button {
+	display: inline-flex;
+	margin-top: 0.75em;
+	cursor: pointer;
+}
+
+.now-toggle:focus-visible ~ .now-button {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.now-button .when-open {
+	display: none;
+}
+
+.now-toggle:checked ~ .now-button .when-closed {
+	display: none;
+}
+
+.now-toggle:checked ~ .now-button .when-open {
+	display: inline;
+}

@@ -31,6 +31,19 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 	<a class="orion-key" href="/contact.html">{% include icons/mail.html %}Contact</a>
 </p>
 
+{%- assign notes = site.notes | sort: "date" | reverse -%}
+<section class="orion-card now-section">
+	<h2>Now</h2>
+	{%- if notes.size > 0 -%}
+	{%- assign latest = notes[0] -%}
+	<input type="checkbox" id="now-more" class="now-toggle" />
+	<div class="now-body">{{ latest.content }}</div>
+	<label for="now-more" class="orion-key now-button"><span class="when-closed">read more</span><span class="when-open">show less</span></label>
+	{%- else -%}
+	<p>No entry yet.</p>
+	{%- endif -%}
+</section>
+
 <h2>General information</h2>
 <p>I am and always have been very interested in computers and technology in general. I spend a lot of my free time doing various things on my computer. In addition to this, I also like photography. I mainly take photos of birds, but I also, at times, take photos of other things. I like interesting wines, teas and beer and will also, though only very occasionally, drink some whiskey, too.</p>
 

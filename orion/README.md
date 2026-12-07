@@ -106,8 +106,9 @@ In `orion-top` and `orion-side`, the link to the current page has
 
 ## Light, dark and the accent colour
 
-The page follows the computer's light or dark setting. `data-theme="light"`
-or `data-theme="dark"` on `<html>` forces one.
+The page follows the computer's light or dark setting, via
+`prefers-color-scheme`. There is no manual override: one way to be, one way
+to see.
 
 The accent is Betelgeuse, an ember red, unless `<html>` carries
 `data-orion-color` with one of these:

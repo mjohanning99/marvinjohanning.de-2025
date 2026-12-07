@@ -20,14 +20,7 @@
 			<h1>Orion, every piece</h1>
 			<p>Warm paper on a darker desk, dark ink, one accent colour, and buttons that are raised keys. <a href="#">A link looks like this.</a> Everything below is a piece to take or leave: no page needs all of them, and none needs a menu down its side.</p>
 
-			<h2>Light, dark and colour</h2>
-			<p class="orion-row">
-				<span class="orion-joined" role="group" aria-label="Light or dark">
-					<button type="button" data-theme-key="light">Light</button>
-					<button type="button" data-theme-key="dark">Dark</button>
-					<button type="button" data-theme-key="auto" aria-pressed="true">As the computer</button>
-				</span>
-			</p>
+			<h2>Colour</h2>
 			<p class="orion-row">
 				<button type="button" class="is-small" data-color-key="" aria-pressed="true">Betelgeuse</button>
 				<button type="button" class="is-small" data-color-key="ink">Ink</button>
@@ -163,7 +156,6 @@ end</code></pre>
 			const keys = [...document.querySelectorAll(`[data-${name}-key]`)];
 			keys.forEach((key) => key.addEventListener('click', () => { press(keys, key); act(key.dataset[`${name}Key`]); }));
 		};
-		group('theme', (theme) => { if (theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = theme; });
 		group('color', (color) => { if (color) root.dataset.orionColor = color; else root.removeAttribute('data-orion-color'); });
 		group('layout', (layout) => {
 			document.getElementById('wrap').className = { column: 'orion-column', sheet: '', frame: 'orion-frame' }[layout];

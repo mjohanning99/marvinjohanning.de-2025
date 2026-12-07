@@ -225,8 +225,10 @@ projects.each do |project|
     detail = []
     detail << "---"
     detail << "layout: default"
-    detail << "title: \"#{entry['kind']} ##{entry['number']} — #{plain(entry['title'])} — marvinjohanning.de\""
-    detail << "description: \"#{snippet(body, 150)}\""
+    # Titles and descriptions come from GitHub and can contain quotes;
+    # inspect() escapes them so the YAML frontmatter stays valid.
+    detail << "title: #{"#{entry['kind']} ##{entry['number']} — #{plain(entry['title'])} — marvinjohanning.de".inspect}"
+    detail << "description: #{snippet(body, 150).inspect}"
     detail << "---"
     detail << ""
     detail << '<p><a class="orion-key" href="/contributions.html">← All contributions</a></p>'

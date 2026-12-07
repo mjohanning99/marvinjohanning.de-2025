@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Issue #297 — MTP draft KV window: image (mtmd) chunk past ~51k context fails with "failed to find a memory slot" → HTTP 500 — marvinjohanning.de"
+title: "Issue #297 — MTP draft KV window: image (mtmd) chunk past ~51k context fails with \"failed to find a memory slot\" → HTTP 500 — marvinjohanning.de"
 description: "Summary With MTP speculative decoding and the default LLAMASPECDRAFTWINDOW (auto), sending an image once the prompt is deeper than the draft window (~…"
 ---
 

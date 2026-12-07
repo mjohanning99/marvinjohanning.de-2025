@@ -406,28 +406,21 @@ figure.fig figcaption {
 	margin-top: auto;
 }
 
-/* Tables that should span the full card edge-to-edge, like the
-   breakout figures. Tables inside a <details> card also have to
-   cancel the details' own padding and border to reach the edge. */
-.tbl-wide {
-	width: calc(100% + 64px);
-	margin-inline: -32px;
-}
-
-.orion-page details .tbl-wide {
-	width: calc(100% + 2em + 66px);
-	margin-inline: calc(-1em - 33px);
-}
-
-@media (width < 800px) {
-	.tbl-wide {
-		width: calc(100% + 36px);
-		margin-inline: -18px;
+/* The theme renders tables as display:block (for horizontal scroll),
+   which leaves the rows at their natural width. display:table lets
+   width:100% stretch the rows to the full column. Tables inside a
+   <details> card also cancel the details padding so they match the
+   width of tables outside it. Below 640px the tbl-cards card layout
+   takes over and the theme's block display is kept. */
+@media (width >= 640px) {
+	.orion-page table.tbl-wide {
+		display: table;
+		width: 100%;
 	}
 
-	.orion-page details .tbl-wide {
-		width: calc(100% + 2em + 38px);
-		margin-inline: calc(-1em - 19px);
+	.orion-page details table.tbl-wide {
+		width: calc(100% + 2em);
+		margin-inline: -1em;
 	}
 }
 

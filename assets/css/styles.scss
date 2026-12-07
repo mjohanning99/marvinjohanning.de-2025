@@ -505,6 +505,20 @@ figure.fig figcaption {
 		font-size: 0.85em;
 	}
 
+	/* Long inline code (C identifiers) is chip-wide enough that the
+	   surrounding punctuation wraps alone onto the next line; a smaller
+	   chip and a tighter list indent keep identifier plus brackets on
+	   one line. */
+	code {
+		font-size: 0.8em;
+		padding: 0.1em 0.3em;
+	}
+
+	ul,
+	ol {
+		padding-inline-start: 1.1em;
+	}
+
 	p {
 		text-align: start;
 	}

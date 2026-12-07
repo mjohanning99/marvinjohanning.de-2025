@@ -36,6 +36,17 @@ p {
 	overflow-x: auto;
 }
 
+/* Contribution index cards: quiet meta line above the title. */
+.cc-meta {
+	margin: 0 0 2px;
+	font-size: 0.85em;
+	color: var(--orion-ink-quiet);
+}
+
+.cc-title {
+	margin: 0 0 6px;
+}
+
 /* Mastodon-style reply cards for the discussion on a contribution page. */
 .contrib-comment > :first-child {
 	margin-top: 0;

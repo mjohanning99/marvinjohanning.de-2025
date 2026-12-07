@@ -269,9 +269,10 @@ projects.each do |project|
     FileUtils.mkdir_p(File.join(ROOT, OUT_DIR))
     File.write(File.join(ROOT, OUT_DIR, "#{slug}.md"), detail.join("\n") + "\n")
 
-    # The card on the index page.
+    # The card on the index page: quiet meta line, then the title.
     index << "<a class=\"orion-card\" href=\"/contributions/#{slug}.html\">"
-    index << "<p><b>#{entry['kind']} ##{entry['number']} — #{plain(entry['title'])}</b> <span class=\"orion-quiet\">· #{entry['state']} · #{entry['date']}</span></p>"
+    index << "<p class=\"cc-meta\">#{entry['kind']} ##{entry['number']} · #{entry['state']} · #{entry['date']}</p>"
+    index << "<p class=\"cc-title\"><b>#{plain(entry['title'])}</b></p>"
     index << "<p>#{snippet(entry['blurb'] || body)}</p>"
     index << "</a>"
   end

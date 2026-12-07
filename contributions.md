@@ -16,43 +16,53 @@ I have been working a lot on making local inference faster and better. My main f
 
 <div class="orion-stack">
 <a class="orion-card" href="/contributions/pr-298.html">
-<p><b>PR #298 — optional: ce-q8-wire -- an 8-bit (q80) wire for the copy-engine all-reduce (r249 cut)</b> <span class="orion-quiet">· closed · 2026-11-10</span></p>
+<p class="cc-meta">PR #298 · closed · 2026-11-10</p>
+<p class="cc-title"><b>optional: ce-q8-wire -- an 8-bit (q80) wire for the copy-engine all-reduce (r249 cut)</b></p>
 <p>Firstly, thank you so much for maintaining this fantastic llama.cpp fork that made things so much faster on my very suboptimal setup. Today, I had a bit of an idea and decided to do a bunch of tests to see how viable it…</p>
 </a>
 <a class="orion-card" href="/contributions/pr-312.html">
-<p><b>PR #312 — optional: mixed-kv -- a q80 K cache with a smaller V cache, read natively (r280 cut)</b> <span class="orion-quiet">· closed · 2026-11-14</span></p>
+<p class="cc-meta">PR #312 · closed · 2026-11-14</p>
+<p class="cc-title"><b>optional: mixed-kv -- a q80 K cache with a smaller V cache, read natively (r280 cut)</b></p>
 <p>Hi stew! I've been wondering why it doesn't seem to be possible to use a different quant for the K and the V caches. In earlier testing that I have seen, it seemed as though a K of q80 and a V of q51 had very similar qua…</p>
 </a>
 <a class="orion-card" href="/contributions/issue-297.html">
-<p><b>Issue #297 — MTP draft KV window: image (mtmd) chunk past ~51k context fails with "failed to find a memory slot" → HTTP 500</b> <span class="orion-quiet">· closed · 2026-11-10</span></p>
+<p class="cc-meta">Issue #297 · closed · 2026-11-10</p>
+<p class="cc-title"><b>MTP draft KV window: image (mtmd) chunk past ~51k context fails with "failed to find a memory slot" → HTTP 500</b></p>
 <p>Summary With MTP speculative decoding and the default LLAMASPECDRAFTWINDOW (auto), sending an image once the prompt is deeper than the draft window (~51k tokens at -c 204800) fails the whole request: I decoding image bat…</p>
 </a>
 <a class="orion-card" href="/contributions/issue-313.html">
-<p><b>Issue #313 — --kv-window aborts on prompt-cache save under -sm tensor (mixed gfx1100 + gfx1201)</b> <span class="orion-quiet">· closed · 2026-11-14</span></p>
+<p class="cc-meta">Issue #313 · closed · 2026-11-14</p>
+<p class="cc-title"><b>--kv-window aborts on prompt-cache save under -sm tensor (mixed gfx1100 + gfx1201)</b></p>
 <p>Hi stew! Thanks again for all your hard work. In my previous PR you mentioned the streamed KV cache, which I had completely forgotten about, so I gave it a try on my setup, since it would help me get a larger context too…</p>
 </a>
 <a class="orion-card" href="/contributions/issue-366.html">
-<p><b>Issue #366 — commonsampler: any presence/repeat penalty disables the exact top-k fast path (−5.7 % MTP decode on qwen35 27B); penalties could be handled like logit bias</b> <span class="orion-quiet">· closed · 2026-11-25</span></p>
+<p class="cc-meta">Issue #366 · closed · 2026-11-25</p>
+<p class="cc-title"><b>commonsampler: any presence/repeat penalty disables the exact top-k fast path (−5.7 % MTP decode on qwen35 27B); penalties could be handled like logit bias</b></p>
 <p>Hiya stew! Thanks again for your work on this fork. I've been working on my own little harness and was adding the ability to pass your own sampler settings. While testing that, I noticed that with a presence penalty of 0…</p>
 </a>
 <a class="orion-card" href="/contributions/issue-373.html">
-<p><b>Issue #373 — r353 dropped RDNA30 from the verify-band fusion gate (ggmlcudashouldfusemulmatvecq), costing gfx1100 1–3 % MTP decode; still in r366</b> <span class="orion-quiet">· closed · 2026-11-26</span></p>
+<p class="cc-meta">Issue #373 · closed · 2026-11-26</p>
+<p class="cc-title"><b>r353 dropped RDNA30 from the verify-band fusion gate (ggmlcudashouldfusemulmatvecq), costing gfx1100 1–3 % MTP decode; still in r366</b></p>
 <p>Hi stew! I noticed one more thing during my testing today: a small change that appears to have been around since r353 which has caused a tiny but noticeable and reproducible decode regression on my RDNA 3 card. I had my…</p>
 </a>
 <a class="orion-card" href="/contributions/issue-374.html">
-<p><b>Issue #374 — RDNA3: Q5K decode has no dense VDR4 path (Q4K does), and Q6K prefill still goes to dequant + rocBLAS above 128 tokens</b> <span class="orion-quiet">· closed · 2026-11-26</span></p>
+<p class="cc-meta">Issue #374 · closed · 2026-11-26</p>
+<p class="cc-title"><b>RDNA3: Q5K decode has no dense VDR4 path (Q4K does), and Q6K prefill still goes to dequant + rocBLAS above 128 tokens</b></p>
 <p>Hiya stew! I was once again experimenting a bit. I have been toying around with making my own quants and noticed that those that had a large amount of Q5K in it were slower than I expected. Part of that is just more byte…</p>
 </a>
 <a class="orion-card" href="/contributions/issue-381.html">
-<p><b>Issue #381 — Prefill on a mixed RDNA3 + RDNA4 tensor split: ggml-org/llama.cpp#31746 for RDNA3 plus no GQA padding on RDNA4 (+4.7 % at 32k, +7.2 % at 82k)</b> <span class="orion-quiet">· closed · 2026-11-27</span></p>
+<p class="cc-meta">Issue #381 · closed · 2026-11-27</p>
+<p class="cc-title"><b>Prefill on a mixed RDNA3 + RDNA4 tensor split: ggml-org/llama.cpp#31746 for RDNA3 plus no GQA padding on RDNA4 (+4.7 % at 32k, +7.2 % at 82k)</b></p>
 <p>Hi stew! I was once again doing some experimenting and I stumbled across an open PR for RDNA 3 in upstream llama.cpp which hasn't been merged there yet (ggml-org/llama.cpp#31746). Taking that PR and also applying a small…</p>
 </a>
 <a class="orion-card" href="/contributions/issue-420.html">
-<p><b>Issue #420 — Inkling 2 Mini (inkling2loop): the default layer split puts all weights on the first GPU and the looped layers' KV cache on the second (3–5× slower than one card)</b> <span class="orion-quiet">· closed · 2026-12-03</span></p>
+<p class="cc-meta">Issue #420 · closed · 2026-12-03</p>
+<p class="cc-title"><b>Inkling 2 Mini (inkling2loop): the default layer split puts all weights on the first GPU and the looped layers' KV cache on the second (3–5× slower than one card)</b></p>
 <p>Hiya stew! I've been wondering why the layer split doesn't work well with Inkling and it seems the cause is a rather simple one? It seems like the main thing holding it back is the fact that the current implementation do…</p>
 </a>
 <a class="orion-card" href="/contributions/issue-422.html">
-<p><b>Issue #422 — [feature] Per-Model Environment in llama-server's config.ini</b> <span class="orion-quiet">· closed · 2026-12-03</span></p>
+<p class="cc-meta">Issue #422 · closed · 2026-12-03</p>
+<p class="cc-title"><b>[feature] Per-Model Environment in llama-server's config.ini</b></p>
 <p>The per-model env preset option in the router config: a preset-only env key, the INI reader admitting repeated keys with a per-variable cascade between the [] section and a model section, env = !NAME to unset, and the ch…</p>
 </a>
 </div>

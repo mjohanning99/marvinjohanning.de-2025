@@ -223,6 +223,33 @@ blockquote {
 	color: var(--orion-ink-soft);
 }
 
+sup a {
+	text-decoration: none;
+	font-size: 0.75em;
+}
+
+.footnotes {
+	margin-top: 2.5em;
+	padding-top: 1em;
+	border-top: 1px solid var(--orion-line);
+	font-size: 0.9em;
+	color: var(--orion-ink-soft);
+}
+
+.footnotes ol {
+	padding-inline-start: 1.6em;
+	margin-bottom: 0;
+}
+
+.footnotes li:target {
+	background: var(--orion-select);
+	border-radius: 4px;
+}
+
+.footnote-backref {
+	text-decoration: none;
+}
+
 img,
 video {
 	max-width: 100%;

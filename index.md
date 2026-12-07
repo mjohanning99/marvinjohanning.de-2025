@@ -3,6 +3,7 @@ layout: default
 title: "marvinjohanning.de – Home"
 description: "marvinjohanning.de – Marvin Johanning’s personal website. IT systems technician / sysadmin, language lover, FOSS enthusiast, hobby photographer, birder and more."
 ---
+
 {%- assign dateStart = "1999-04-10" | date: '%s' %}
 {%- assign nowTimestamp = 'now' | date: '%s' %}
 {%- assign diffSeconds = nowTimestamp | minus: dateStart %}
@@ -33,7 +34,7 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 
 {%- assign notes = site.notes | sort: "date" | reverse -%}
 <section class="orion-card now-section">
-	<h2>Now</h2>
+	<h2>Latest</h2>
 	{%- if notes.size > 0 -%}
 	{%- assign latest = notes[0] -%}
 	<div class="now-body">{{ latest.content }}</div>

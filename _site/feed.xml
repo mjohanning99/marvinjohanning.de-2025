@@ -14,109 +14,323 @@
     <link href="https://marvinjohanning.de/notes/qwen-4-shenanigans.html" rel="alternate" type="text/html" />
     <published>2026-12-07T12:00:00+01:00</published>
     <updated>2026-12-07T12:00:00+01:00</updated>
-    <content type="html">&lt;h2 id=&quot;preamble&quot;&gt;Preamble&lt;/h2&gt;
+    <content type="html">&lt;p&gt;I have been using and messing around with local LLMs for a good while now and &lt;a href=&quot;https://huggingface.co/Qwen/Qwen3.8-27B&quot;&gt;Qwen 3.8 27B&lt;/a&gt; was the first one that actually wowed me and made me want to learn more about it. However, even after getting a second GPU, speeds were comparatively slow (especially compared to the paid APIs) and it struggled with various things. &lt;a href=&quot;https://huggingface.co/Qwen/Qwen3.8-Flash-Next&quot;&gt;Qwen 3.8 Flash Next&lt;/a&gt; was a great alternative, but I could only run it using specialised engines and I was not quite as impressed with its quality.&lt;/p&gt;
 
-&lt;p&gt;I have been using and messing around with local LLMs for a good while now and Qwen 3.8 27B was the first one that actuall wowed me and made me want to learn more about it. However, even after getting a second GPU, speeds were comparatively slow (especially compared to the paid APIs) and it struggled with various things. Qwen 3.8 Flash Next was a great alternative, but I could only run it using specialised engines and I was not quite as impressed with its quality.&lt;/p&gt;
+&lt;p&gt;During my using Qwen 3.8 27B, I was very eagerly awaiting the launch of Qwen 4 27B. It was rumoured and teased in November and I woke up every morning, checking &lt;a href=&quot;https://www.reddit.com/r/LocalLLaMA/&quot;&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;/r/LocalLLaMA&lt;/code&gt;&lt;/a&gt; to see whether or not it had finally been released. The general consensus amongst the Redditors whose posts I had been reading was that there was absolutely &lt;em&gt;not&lt;/em&gt; going to be another small MoE and that the 27B would be the only small model they’d release.&lt;/p&gt;
 
-&lt;p&gt;During my using Qwen 3.8 27B, I was very eagerly awaiting the launch of Qwen 4 27B. It was announced and teased in November and I woke up every morning, checking &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;/r/LocalLLaMA&lt;/code&gt; to see whether or not it had finally been released. The general consensus amongst Redditors was that there was absolutely &lt;em&gt;not&lt;/em&gt; going to be another small MoE and that the 27B would be the only small model they’d release.&lt;/p&gt;
+&lt;p&gt;So it was quite a surprise to everyone when on December 4th (locally for me, anyway) &lt;a href=&quot;https://huggingface.co/Qwen/Qwen4-35B-A3B&quot;&gt;Qwen4-35B-A3B&lt;/a&gt; was released on Hugging Face alongside &lt;a href=&quot;https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF&quot;&gt;Unsloth’s quants&lt;/a&gt; of it. I had slept rather badly that night and woke up in the morning very excited to finally try it out; and in the evening of that day after support for it (especially in the inference engine that I use) was mostly stable, I tried it out together with my partner.&lt;/p&gt;
 
-&lt;p&gt;So it was quite a surprise to everyone when on December 4th (locally for me, anyway) Qwen 4 35B A4B was released on Huggingface alongside Unsloth’s quants of it. I had slept rather badly that night and woke up in the morning very excited to finally try it out; and in the evening of that day after support for it (especially in the inference engine that I use) was mostly stable, I tried it out together with my partner.&lt;/p&gt;
-
-&lt;p&gt;I was not super impressed at first (to spare you the details and not make this introduction too long) but over the next few days, it very much grew on me and I have been more than happy with it and it has now relaced Qwen 3.8 27B as my daily driver.&lt;/p&gt;
+&lt;p&gt;I was not super impressed at first (to spare you the details and not make this introduction too long) but over the next few days, it very much grew on me and I have been more than happy with it and it has now replaced Qwen 3.8 27B as my daily driver.&lt;/p&gt;
 
 &lt;h2 id=&quot;speeds&quot;&gt;Speeds&lt;/h2&gt;
 
-&lt;p&gt;Qwen 4 35B is the first local LLM that actually gave me speeds that reminded me of those I get through an API (whilst still being usable at the same time. There is no point in using some 2B model that can hardly actually do any of the tasks you would want it to do). Speeds will continue to evolve over time, but here is a table with my current actual speeds averaged across all my sessions (at various depths).&lt;/p&gt;
+&lt;p&gt;Qwen 4 35B is the first local LLM that actually gave me speeds that reminded me of those I get through an API (whilst still being usable at the same time. There is no point in using some 2B model that can hardly actually do any of the tasks you would want it to do). Speeds will continue to evolve over time, but here is a table with my current actual speeds collected across all my sessions (at various depths) and compared to Qwen 3.8 27B. These are real-world usage statistics rather than controlled benchmarks using identical workloads.&lt;/p&gt;
 
-&lt;table&gt;
+&lt;table class=&quot;tbl-cards tbl-wide&quot;&gt;
   &lt;thead&gt;
     &lt;tr&gt;
-      &lt;th style=&quot;text-align: left&quot;&gt;Context depth (tokens)&lt;/th&gt;
-      &lt;th style=&quot;text-align: right&quot;&gt;Requests&lt;/th&gt;
-      &lt;th style=&quot;text-align: right&quot;&gt;Tokens generated&lt;/th&gt;
-      &lt;th style=&quot;text-align: right&quot;&gt;Generation speed (t/s)&lt;/th&gt;
-      &lt;th style=&quot;text-align: right&quot;&gt;Typical range, p10–p90 (t/s)&lt;/th&gt;
-      &lt;th style=&quot;text-align: right&quot;&gt;Prompt reading (t/s)&lt;/th&gt;
-      &lt;th style=&quot;text-align: right&quot;&gt;Median wait before output&lt;/th&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;Overall&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;Qwen 3.8 27B&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;Qwen 4 35B (today)&lt;/th&gt;
     &lt;/tr&gt;
   &lt;/thead&gt;
   &lt;tbody&gt;
     &lt;tr&gt;
-      &lt;td style=&quot;text-align: left&quot;&gt;0–8k&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;34&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;3,641&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;107&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;92–117&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;~1,770&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;0.8 s&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td style=&quot;text-align: left&quot;&gt;8–16k&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;62&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;13,186&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;113&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;100–133&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;~1,860&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;0.6 s&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td style=&quot;text-align: left&quot;&gt;16–32k&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;97&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;44,384&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;108&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;101–122&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;~2,060&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;0.6 s&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td style=&quot;text-align: left&quot;&gt;32–64k&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;478&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;342,989&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;106&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;95–120&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;~1,870&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;0.3 s&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td style=&quot;text-align: left&quot;&gt;64–100k&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;363&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;309,277&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;98&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;90–108&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;~1,480&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;0.3 s&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td style=&quot;text-align: left&quot;&gt;100–150k&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;344&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;413,999&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;89&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;81–96&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;~1,530&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;0.4 s&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td style=&quot;text-align: left&quot;&gt;150–205k&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;174&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;231,600&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;85&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;75–90&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;~1,450&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;0.4 s&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td style=&quot;text-align: left&quot;&gt;All&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Requests&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;9,539&lt;/td&gt;
       &lt;td style=&quot;text-align: right&quot;&gt;1,552&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;1,359,076&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;95&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;82–115&lt;/td&gt;
-      &lt;td style=&quot;text-align: right&quot;&gt;~1,710&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Tokens generated&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;5.43M&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;1.36M&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Median per-request generation speed&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;64 t/s&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;97 t/s&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Typical range, p10–p90&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;48–82 t/s&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;82–115 t/s&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Median wait before output&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.56 s&lt;/td&gt;
       &lt;td style=&quot;text-align: right&quot;&gt;0.35 s&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;90th-percentile wait&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;5.3 s&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;3.1 s&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;End-to-end throughput (prompt time included)&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;48 t/s&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;80 t/s&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Draft tokens accepted&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;62%&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;60%&lt;/td&gt;
     &lt;/tr&gt;
   &lt;/tbody&gt;
 &lt;/table&gt;
 
-&lt;p&gt;Depending on your particular local setup, this may seem laughable to you. I have seen some rather insane speeds from folk that have FP4-capable GPUs and are using engines such as Basalt. But for my very suboptimal setup (with one GPU even behind a chipset PCIe link), these speeds are phenomenal.&lt;/p&gt;
+&lt;details&gt;
+  &lt;summary&gt;Breakdown by context depth&lt;/summary&gt;
+
+  &lt;table class=&quot;tbl-cards tbl-wide&quot;&gt;
+    &lt;thead&gt;
+      &lt;tr&gt;
+        &lt;th style=&quot;text-align: left&quot;&gt;Context depth (tokens)&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Requests&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Tokens generated&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Generation speed (t/s)&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Typical range, p10–p90 (t/s)&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Prompt reading (t/s)&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Median wait before output&lt;/th&gt;
+      &lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;0–8k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;34&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;3,641&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;107&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;92–117&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,770&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;0.8 s&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;8–16k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;62&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;13,186&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;113&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;100–133&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,860&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;0.6 s&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;16–32k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;97&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;44,384&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;108&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;101–122&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~2,060&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;0.6 s&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;32–64k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;478&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;342,989&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;106&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;95–120&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,870&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;0.3 s&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;64–100k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;363&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;309,277&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;98&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;90–108&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,480&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;0.3 s&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;100–150k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;344&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;413,999&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;89&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;81–96&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,530&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;0.4 s&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;150–205k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;174&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;231,600&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;85&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;75–90&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,450&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;0.4 s&lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;/tbody&gt;
+  &lt;/table&gt;
+
+&lt;/details&gt;
+
+&lt;details&gt;
+  &lt;summary&gt;Per-depth, against Qwen 3.8 27B&lt;/summary&gt;
+
+  &lt;table class=&quot;tbl-cards tbl-wide&quot;&gt;
+    &lt;thead&gt;
+      &lt;tr&gt;
+        &lt;th style=&quot;text-align: left&quot;&gt;Context depth (tokens)&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Qwen 3.8 27B generation (t/s)&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Qwen 4 35B generation (t/s)&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Speed-up&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Qwen 3.8 prompt reading (t/s)&lt;/th&gt;
+        &lt;th style=&quot;text-align: right&quot;&gt;Qwen 4 prompt reading (t/s)&lt;/th&gt;
+      &lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;0–8k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;72&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;107&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;1.5×&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,010&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,770&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;8–16k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;69&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;113&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;1.6×&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,000&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,860&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;16–32k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;66&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;108&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;1.6×&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~920&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~2,060&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;32–64k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;62&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;106&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;1.7×&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~770&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,870&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;64–100k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;56&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;98&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;1.8×&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~600&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,480&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;100–150k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;49&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;89&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;1.8×&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~470&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,530&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;150–205k&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;50&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;85&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;1.7×&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~390&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,450&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td style=&quot;text-align: left&quot;&gt;All&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;59&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;95&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;1.6×&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~860&lt;/td&gt;
+        &lt;td style=&quot;text-align: right&quot;&gt;~1,710&lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;/tbody&gt;
+  &lt;/table&gt;
+
+&lt;/details&gt;
+
+&lt;p&gt;Depending on your particular local setup, this may seem laughable to you. I have seen some rather insane speeds from folk that have FP4-capable GPUs and are using engines such as &lt;a href=&quot;https://github.com/jesdga95/basalt&quot;&gt;Basalt&lt;/a&gt;. But for my very suboptimal setup (with one GPU even behind a chipset PCIe link), these speeds are phenomenal and I have no doubt that they will keep improving. For those using AMD GPUs, the &lt;a href=&quot;https://github.com/stew675/llama-cpp-rdna-boosts&quot;&gt;llama.cpp RDNA boosts repo&lt;/a&gt; is also worth a look. As of a few hours ago at the time of writing this, Alibaba released &lt;a href=&quot;https://huggingface.co/Qwen/Qwen4-35B-A3B#qwen4-35b-a3b&quot;&gt;a new MTP head&lt;/a&gt; that they claim increases decoding speeds by about another 15% (for “free”, essentially).&lt;/p&gt;
+
+&lt;blockquote&gt;
+  &lt;p&gt;[INFO] By the by, I have contributed to the RDNA Boosts repository (you can find my additions &lt;a href=&quot;/contributions.html&quot;&gt;here&lt;/a&gt;&lt;/p&gt;
+&lt;/blockquote&gt;
+
+&lt;p&gt;I have been using the &lt;a href=&quot;https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF&quot;&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;UD-Q4_K_XL&lt;/code&gt; quant&lt;/a&gt; and have been quite happy with it. Images do take a bit longer to process as the &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;UD-Q4_K_XL&lt;/code&gt; with 200k context already fills my cards to the brim. I cannot even do KV offloading to RAM that well because of the rather terrible PCIe link to my 7900 GRE; so pictures are processed by the CPU and take roughly 10 seconds per image. Prompt processing is, obviously, also not nearly at the speed of an API, but roughly twice as fast overall and up to nearly four times as fast at deeper contexts as it was for my Qwen 3.8 27B.&lt;/p&gt;
+
+&lt;p&gt;The much less steep speed falloff at depth can, in my opinion, be attributed mostly to their new &lt;a href=&quot;https://huggingface.co/blog/qwen4&quot;&gt;QSA (Qwen Sparse Attention) architecture&lt;/a&gt; (which was previewed in Flash Next). Unlike Qwen 3.8 27B, it does not have any full attention layers and instead uses a combination of sparse attention and Gated DeltaNet layers. This, therefore, means that its attention work does not grow nearly as much at depth as it does with Qwen 3.8 27B. Whether it is actually able to select the &lt;em&gt;correct&lt;/em&gt; tokens to attend to is another matter and I am, at times, a bit worried it may not; but I am not an expert and I trust the folk at Alibaba know what they are doing (though whether inference engines do is another matter).&lt;/p&gt;
+
+&lt;p&gt;And speed matters a lot for local inference, at least to me. When your electricity costs €0.35 / kWh, every second that your agent spends running adds to the cost, so making it faster is one of the ways to actually save money (rather than being charged directly for tokens as you would be with an API). Of course, higher speed does not help if it actually takes &lt;em&gt;longer&lt;/em&gt; or &lt;em&gt;just as long&lt;/em&gt; per task or doesn’t even finish your task, so it’s very important to look at (at least in my opinion), the time it takes per task. Which leads me to …&lt;/p&gt;
+
+&lt;h1 id=&quot;quality&quot;&gt;Quality&lt;/h1&gt;
+
+&lt;p&gt;Overall, after a somewhat rocky start with Qwen 4 35B, I have been absolutely blown away by its capabilities. I had to use Claude for work for smaller things back in April of 2026 and the capabilities of Qwen 4 35B have so far matched if not actually exceeded those of the models I used back then. However, not everything has been quite as I would have hoped it to be and there are still various things about Qwen 4 35B that I hope will continue to improve as time goes on. I remember Qwen 3.8 27B also had a somewhat more rocky launch, so I am hoping things can be ironed out over time.&lt;/p&gt;
+
+&lt;h2 id=&quot;the-good&quot;&gt;The good&lt;/h2&gt;
+
+&lt;p&gt;I have been doing a lot of experimentation with Qwen 4 35B and today started with the following task: I have this old blog of mine that I would like you to convert. It was a very messy WordPress blog that I had (at some point in the past) badly crawled with &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;wget&lt;/code&gt;. It had a lot of external resources still linked to it and it was basically impossible to browse. Qwen 4 35B was able to take that, fetch the remaining missing images directly from the (luckily still existing) online source and convert it all into a proper thing using my preferred theme. The first WordPress site of mine took about 30 minutes to convert (which includes several visual verifications on Qwen’s part) and this was the result:&lt;/p&gt;
+
+&lt;div class=&quot;fig-pair&quot;&gt;
+	&lt;figure class=&quot;fig&quot;&gt;
+		&lt;a href=&quot;/assets/images/notes/teablog-before.png&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;
+			&lt;img src=&quot;/assets/images/notes/thumbnails/teablog-before_720w.png&quot; alt=&quot;The old WordPress blog with its original dark navigation and post cards&quot; /&gt;
+		&lt;/a&gt;
+		&lt;figcaption&gt;Before: the old WordPress blog, badly crawled by wget.&lt;/figcaption&gt;
+	&lt;/figure&gt;
+	&lt;figure class=&quot;fig&quot;&gt;
+		&lt;a href=&quot;/assets/images/notes/teablog-after.png&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;
+			&lt;img src=&quot;/assets/images/notes/thumbnails/teablog-after_720w.png&quot; alt=&quot;The converted blog with sidebar, search box and archive banner&quot; /&gt;
+		&lt;/a&gt;
+		&lt;figcaption&gt;After: rebuilt as a static archive in the current design.&lt;/figcaption&gt;
+	&lt;/figure&gt;
+&lt;/div&gt;
+
+&lt;p&gt;I was quite impressed by this because it also implemented a nice search, the tag functionality, the categories and everything. And it did so using my design! I had it write up its own SKILL so that it would be able to do it faster next time and it did so. The next sites I had it convert took about 3-10 minutes each depending on the site and it did so very well! And as someone to whom archiving things is very important, having basically all of my WordPress sites fully converted to my own, fully offline format in under an hour was amazing. The SKILL here helped immensely and I had not really used them much until one of my partners (in one of their own projects) used it and I decided to give it a go. It has been very helpful!&lt;/p&gt;
+
+&lt;p&gt;I have been using it also to help me redesign my website a bit faster as well as finally get &lt;a href=&quot;https://ancient-greek.net&quot;&gt;ancient-greek.net&lt;/a&gt; updated to a slightly more modern theme, fix up a bunch of pages and the navigation and it even helped me uncover a bunch of “hidden” blog posts that never had any links pointing to them so they were, essentially, unreachable. It has been very fun designing with Qwen 4 35B and it reminds me a lot of how I used to design with Claude when I still used that more. It is able to create mockups for me that look pretty good rather quickly and I am able to go in and correct a few things (as I do know CSS decently well by now) and we can continually improve the design. Qwen 3.8 27B was a bit too slow for me in that aspect.&lt;/p&gt;
+
+&lt;p&gt;I am overall quite impressed by how well it actually manages to do everything that I have thrown at it and it is the first model where when I use it, I don’t end up yearning for Claude or some other API model; and that is simply because it is fast and, for my work, rather capable.&lt;/p&gt;
+
+&lt;h2 id=&quot;the-bad&quot;&gt;The bad&lt;/h2&gt;
+
+&lt;p&gt;But not everything has been great, unfortunately. This is, of course, to be expected. Even frontier models make mistakes all the time and aren’t infallible by any stretch of the imagination. Nor do the frontier models get things right on the first try either; even when I used Opus 5.5 or even Fable 5.2, I had to constantly have a back and forth between it and myself. However, there have been a few quirks that I would like to point out. Note that I am using Unsloth’s &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;UD-Q4_K_XL&lt;/code&gt; quant with a &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;Q8_0&lt;/code&gt; KV cache and &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;Q8_0&lt;/code&gt; PLE (Per-Layer Embedding)&lt;sup id=&quot;fnref:1&quot; role=&quot;doc-noteref&quot;&gt;&lt;a href=&quot;#fn:1&quot; class=&quot;footnote&quot; rel=&quot;footnote&quot;&gt;1&lt;/a&gt;&lt;/sup&gt;; your results may vary.&lt;/p&gt;
+
+&lt;p&gt;Aside from the below-mentioned outliers, I did, of course, notice various other things that it did badly; I did not, however, want to bring those up that could and frequently do happen with other models. I have used a number of models over the last few months and wanted to point out those things that stuck out to me as particularly “Qwen 4 35B”-ish.&lt;/p&gt;
+
+&lt;p&gt;All models have their problems, even the frontier ones. If you just ask a model, “Please make me a cool website with 1,000 features thx and no mistakes!! &amp;gt;:(“ and then take the first result you get and roll with it, then you are always bound to get bad results. This may be less relevant for current frontier models, but I do feel as though if you do use it as a tool, it works much better if you actually know at least a little bit about the things that you are doing with it and if you still try to put care into your work and take your time - even if, because they are so fast and capable now, it may be less and less time that you need.&lt;/p&gt;
+
+&lt;h3 id=&quot;youre-right-i-didnt-look&quot;&gt;You’re right, I didn’t look…&lt;/h3&gt;
+
+&lt;p&gt;This model, just as its earlier architecture-preview cousin Qwen 3.8 Flash Next, appears to suffer from a strange kind of hallucination for my work: imagining having seen a screenshot. Qwen 4 35B has frequently in my evaluation received a tool call output from a headless browser and then proceeded to totally hallucinate the contents of the screenshots referenced in it; it never actually called the &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;read&lt;/code&gt; tool to look at those screenshots and simply &lt;em&gt;thought&lt;/em&gt; it had. I have observed this exact behaviour in both &lt;a href=&quot;https://github.com/earendil-works/pi&quot;&gt;Pi&lt;/a&gt; and my own harness. Luckily, I am using my own (private) harness called &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;sah&lt;/code&gt; which I have been able to edit and improve with that information in mind and it has yet to happen again (I am essentially force-injecting images received back from tool calls now so that it does not have to explicitly request them).&lt;/p&gt;
+
+&lt;h3 id=&quot;wait-where-am-i&quot;&gt;Wait, where am I…?&lt;/h3&gt;
+
+&lt;p&gt;Qwen 4 35B has in a few cases forgotten its current working directory and ended up writing to &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;/root&lt;/code&gt; instead. I am not entirely certain as to why this would happen. I identified a potential issue with my harness (that had &lt;em&gt;never&lt;/em&gt; affected any other model I tried in it) which gave the current working directory to the model using &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;~&lt;/code&gt;, meaning it had to expand the path itself. I am now giving the model the &lt;em&gt;full&lt;/em&gt; path &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;/home/marvin/…&lt;/code&gt; which does finally work. So this could be a harness-related problem, but considering no other model ever had that problem with me, I do feel as though Qwen 4 35B may be particularly sensitive to this.&lt;/p&gt;
+
+&lt;h3 id=&quot;actually-hmm-wait-let-me-see-and-actually&quot;&gt;Actually… hmm… wait… let me see… and… actually&lt;/h3&gt;
+
+&lt;p&gt;Qwen 4 35B is typically rather efficient in its thinking and finishes tasks much more quickly than Qwen 3.8 27B did. However, there are certain cases where it simply gets lost. And it is not for lack of knowledge. I have had it consume and use up roughly 400k tokens to finish a task it was supposed to do (for which it had to scan a larger codebase) before I interrupted and asked, “What is your status?”. It then immediately replied, “I have all I need, implementing now” and it implemented the feature in 10 minutes.&lt;/p&gt;
+
+&lt;p&gt;This, to me, indicates the model seems to struggle a bit with knowing when it has gained enough knowledge and when it can stop thinking. This is a behaviour I observed with the earlier Qwen 3.8 27B releases as well, so I am hopeful that this can be addressed in the future. I am particularly looking forward to the &lt;a href=&quot;https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-27b&quot;&gt;ukisai Swift 1.5&lt;/a&gt; quants for Qwen 4 35B!&lt;/p&gt;
+
+&lt;h1 id=&quot;conclusion&quot;&gt;Conclusion&lt;/h1&gt;
+
+&lt;p&gt;If you expected Qwen 4 35B to become the next Fable 6 Ultra Plus then you probably were quite disappointed. I am exaggerating a little bit, of course, but from some of the discourse I have seen about it before and after its release, it does, at times, feel as though folk did believe that to be the case.&lt;/p&gt;
+
+&lt;p&gt;However, I think what Alibaba has managed to do here is quite impressive to say the least. We have here an MoE model with a mere 3.8B active parameters that beats its dense 27B counterpart from the previous generation in the vast majority of the published launch benchmarks and it even manages to beat or at least come close to Qwen 3.8 Flash Next in a number of them&lt;sup id=&quot;fnref:2&quot; role=&quot;doc-noteref&quot;&gt;&lt;a href=&quot;#fn:2&quot; class=&quot;footnote&quot; rel=&quot;footnote&quot;&gt;2&lt;/a&gt;&lt;/sup&gt;.&lt;/p&gt;
+
+&lt;p&gt;I think people sometimes need to take a step back and look at the bigger picture. It is quite obvious at what pace LLMs have advanced in the past few years and even months and it can be easy to forget that Qwen 3.8 27B was released about &lt;em&gt;four months before Qwen 4 35B&lt;/em&gt; was. We are seeing improvements in LLMs – not only open-weight but also closed-weight models – happening increasingly fast. It is, I feel, almost a miracle how we are able to have what I personally feel as though is frontier or near-frontier performance from a few months ago locally on our own hardware.&lt;/p&gt;
+
+&lt;p&gt;Is it perfect? No. But it doesn’t have to be. And we are continually seeing new developments and improvements. &lt;a href=&quot;https://arxiv.org/abs/2611.25476&quot;&gt;Weight-Space Programming (WSP)&lt;/a&gt; may become a more important technique in the future as well as &lt;a href=&quot;https://mbzuai-oryx.github.io/LoopedWSP/&quot;&gt;looping models&lt;/a&gt; or looping adapters (essentially reusing some of the model’s weights a few times in a loop, lowering decode speed but potentially improving its reasoning capabilities). It feels as though every other week there is a new development.&lt;/p&gt;
+
+&lt;p&gt;This is both exciting and quite exhausting and overwhelming at the same time. But we should, in my opinion, see all that through exactly this lens. We are getting essentially free updates (since these open weights are, well, open) at a speed that makes even annual iPhone releases look like an eternity – and unlike those, these improvements are actually improvements and not merely a change in how the cameras are arranged.&lt;/p&gt;
+
+&lt;div class=&quot;footnotes&quot; role=&quot;doc-endnotes&quot;&gt;
+  &lt;ol&gt;
+    &lt;li id=&quot;fn:1&quot; role=&quot;doc-endnote&quot;&gt;
+      &lt;p&gt;This is actually one of the really cool parts about Qwen4-35B-A3B. Not only is it an MoE – meaning it only activates around 3.8B of its parameters per token rather than all 35B, hence its computational efficiency –, it also has an additional &lt;a href=&quot;https://huggingface.co/blog/qwen4&quot;&gt;20.5B-parameter n-gram embedding table&lt;/a&gt;. A very high-level way of trying to understand this is basically as a sort of learned “database” that is hooked up to the model to increase its capacity for knowledge. This is not &lt;em&gt;exactly&lt;/em&gt; how it works, but it is, I think, an adequate approximation for this blog post’s sake. The great part about this embedding table is that it can be &lt;a href=&quot;https://www.ai-primer.com/engineer/stories/qwen4-ngram-memory-costs&quot;&gt;offloaded to SSD with very little impact on inference speed in some setups&lt;/a&gt;. This is exciting for a few reasons: firstly, it means that the model can have a much greater capacity for knowledge without a proportional increase in computational requirements; and secondly, it could (in the future) have implications for keeping the model up to date or (perhaps, though this is all speculation) having the ability to adapt the embedding table to your workflows so that if you mostly work in Ruby, you could have a Ruby-optimised table. There are at the moment various opinions about how well PLE survives quantisation: some quantisation providers seem comfortable using even lower quants, while others (especially &lt;a href=&quot;https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF&quot;&gt;ISTA-DASLab&lt;/a&gt; at the moment) recommend using BF16, though they also offer Q8_0 as a more storage-efficient alternative. It does not seem as though there is a consensus as of this blog post’s publication. &lt;a href=&quot;#fnref:1&quot; class=&quot;reversefootnote&quot; role=&quot;doc-backlink&quot;&gt;&amp;#8617;&lt;/a&gt;&lt;/p&gt;
+    &lt;/li&gt;
+    &lt;li id=&quot;fn:2&quot; role=&quot;doc-endnote&quot;&gt;
+      &lt;p&gt;It is important to note that Qwen 3.8 27B was still ahead on GPQA (89.2 vs. 86.9) and tied with Qwen 4 35B on Chartography in the &lt;a href=&quot;https://huggingface.co/Qwen/Qwen4-35B-A3B&quot;&gt;benchmarks published by Alibaba&lt;/a&gt;. Qwen 4 35B also still falls behind Qwen 3.8 Flash Next in half of the twelve published benchmarks, most notably on FrontierCode-AA 2.0 (16.1 vs. 27.1), though it rather impressively manages to outperform it on both DeepSWE and NL2Repo. &lt;a href=&quot;#fnref:2&quot; class=&quot;reversefootnote&quot; role=&quot;doc-backlink&quot;&gt;&amp;#8617;&lt;/a&gt;&lt;/p&gt;
+    &lt;/li&gt;
+  &lt;/ol&gt;
+&lt;/div&gt;
 </content>
   </entry>
 

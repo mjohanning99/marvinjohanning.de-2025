@@ -149,5 +149,19 @@ Contact</a>
 
 			</footer>
 		</div>
+
+		<script>
+			// Label table cells with their column header so the .tbl-cards
+			// CSS can turn wide tables into cards on narrow screens.
+			document.querySelectorAll("table.tbl-cards").forEach(function (table) {
+				var heads = table.tHead && table.tHead.rows[0] ? table.tHead.rows[0].cells : [];
+				if (!heads.length || !table.tBodies.length) return;
+				Array.prototype.forEach.call(table.tBodies[0].rows, function (row) {
+					Array.prototype.forEach.call(row.cells, function (cell, i) {
+						if (heads[i]) cell.setAttribute("data-label", heads[i].textContent.trim());
+					});
+				});
+			});
+		</script>
 	</body>
 </html>

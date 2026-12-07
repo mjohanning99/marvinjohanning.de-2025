@@ -92,7 +92,8 @@ Every entry also appears in the <a href="/feed.xml">feed</a>.</p>
 	<a class="orion-card note-card" href="/notes/qwen-4-shenanigans.html">
 		<p class="orion-quiet">7 December 2026</p>
 		<p><b>Qwen 4 35B finally makes me enjoy using local LLMs</b></p>
-		<p class="note-extract">Qwen 4 35B A4B landed on December 4th. After a slow start, it has replaced Qwen 3.8 27B as my daily driver — and it is the first local model whose speeds remind me of a paid API.</p>
+		<p class="note-extract">Qwen4-35B-A3B landed on December 4th. After a slow start, it has replaced Qwen 3.8 27B as my daily driver — and it is the first local model whose speeds remind me of a paid API.</p>
+		<p class="more-row">Read more →</p>
 	</a>
 
 </div>
@@ -104,5 +105,19 @@ Every entry also appears in the <a href="/feed.xml">feed</a>.</p>
 
 			</footer>
 		</div>
+
+		<script>
+			// Label table cells with their column header so the .tbl-cards
+			// CSS can turn wide tables into cards on narrow screens.
+			document.querySelectorAll("table.tbl-cards").forEach(function (table) {
+				var heads = table.tHead && table.tHead.rows[0] ? table.tHead.rows[0].cells : [];
+				if (!heads.length || !table.tBodies.length) return;
+				Array.prototype.forEach.call(table.tBodies[0].rows, function (row) {
+					Array.prototype.forEach.call(row.cells, function (cell, i) {
+						if (heads[i]) cell.setAttribute("data-label", heads[i].textContent.trim());
+					});
+				});
+			});
+		</script>
 	</body>
 </html>

@@ -49,28 +49,24 @@ p {
 	height: 96px;
 }
 
-.cv-grid {
+/* Personal details and such: a band of cards across the top, then the
+   content in a single column below. */
+.cv-top {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 0 2.5rem;
-	align-items: start;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 1rem;
+	margin-bottom: 1.5rem;
 }
 
-@media (min-width: 900px) {
-	.cv-grid {
-		grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
-	}
-}
-
-.cv-side .orion-card + .orion-card {
-	margin-top: 1rem;
-}
-
-.cv-side dl {
+.cv-top .orion-card {
 	margin: 0;
 }
 
-.cv-side dd {
+.cv-top dl {
+	margin: 0;
+}
+
+.cv-top dd {
 	overflow-wrap: anywhere;
 }
 

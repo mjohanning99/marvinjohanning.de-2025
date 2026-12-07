@@ -17,6 +17,8 @@ I mostly use Linux distributions on my computers. I briefly (in April 2025) dabb
 
 I am also a member of Codeberg e. V. and a bunch of other technology-related clubs!
 
+{% include divider.html %}
+
 ## Desktop and AI server
 
 The desktop at home does double duty: it is my gaming machine and, since October 2026, also a small AI server. It has two AMD graphics cards now, a Radeon RX 9070 and a Radeon RX 7900 GRE, which together give me 32 GB of video memory. It runs on a Ryzen 7 5700X3D with 64 GB of memory and EndeavourOS with the CachyOS kernels and packages.
@@ -36,6 +38,8 @@ On it runs llama.cpp, built with the RDNA patches from my [llama.cpp work](/proj
 	<summary>Photo</summary>
 	<img src="/assets/images/tech/gaming-pc.jpg" alt="Inside the desktop: two AMD graphics cards and the Noctua cooler" />
 </details>
+
+{% include divider.html %}
 
 ## Laptops
 
@@ -75,6 +79,8 @@ The main laptop from July 2025 to April 2026, before the Framework 13 replaced i
 ### MacBook Pro 14" (M4)
 
 A desktop replacement: 16 GB of memory, 512 GB, macOS. The coding agents I run on the Mac talk to the AI server at home instead of running models on the laptop itself.
+
+{% include divider.html %}
 
 ## Servers
 
@@ -123,6 +129,8 @@ A small N100 mini PC with 16 GB that was part of my Proxmox cluster for a while.
 
 Everything at home hangs off a FRITZ!Box 6660 Cable on a DOCSIS 3.1 line with 1000/50 Mbit/s. Behind the Proxmox host there are two more networks, one for the NAS and one for the servers, and the router knows the way to them through static routes. To reach things from outside I use Tailscale and WireGuard; the only thing reachable from the internet directly is the Minecraft server.
 
+{% include divider.html %}
+
 ## Cameras and lenses
 
 I also love photography and have a bunch of cameras and lenses, though I have sold a lot of my older ones I barely used anyway! I mainly use the Canon EOS R10 for bird photography because I am very much a fan of the automatic autofocus it has, it makes focussing on birds much easier than it was with my Canon EOS 70D I had before. The Sony α6000 I use for basically everything else and the Canon EOS-1Ds Mark II gets used only rarely because I don't actually have many lenses for it (only the one). My favourite lenses are the Sigma 18-50 mm and the Sony 50 mm (in that order). The E PZ 16–50 mm f/3.5-5.6 OSS is honestly kind of trash, don't get that one, it's just the kit lens.
@@ -140,6 +148,8 @@ I also love photography and have a bunch of cameras and lenses, though I have so
 - E PZ 16–50 mm f/3.5-5.6 OSS
 - Canon EF 50 mm f/1.8 STM
 - Canon RF 100–400 mm f/5.6-8 IS USM
+
+{% include divider.html %}
 
 ## Misc Hardware
 
@@ -159,6 +169,8 @@ I also love photography and have a bunch of cameras and lenses, though I have so
 # Previous Tech
 
 My websites used to run entirely on OpenBSD and were (almost) entirely hosted using tools available in the base installation of OpenBSD, namely `acme-client`, `httpd` and `relayd`. I had a VPS running OpenBSD with `relayd` and `httpd`. Connected to this VPS via WireGuard were OpenBSD VMs on my servers at home. `relayd` handled TLS connections and load balancing, balancing the load between itself and the two VMs connected to the VPS via WireGuard. They used to run on Debian but I moved everything over to OpenBSD in March 2025 and then back to Debian in March 2026.
+
+{% include divider.html %}
 
 ## OpenBSD ThinkCentre
 

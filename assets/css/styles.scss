@@ -393,7 +393,16 @@ figure.fig figcaption {
 }
 
 .fig-pair figure {
+	display: flex;
+	flex-direction: column;
 	margin: 0;
+}
+
+/* Cards stretch to equal height, so park the captions at their bottom
+   edges; otherwise differing image aspect ratios leave the captions at
+   different heights. */
+.fig-pair figcaption {
+	margin-top: auto;
 }
 
 /* Headings clear floated figures so they never sit beside one. */

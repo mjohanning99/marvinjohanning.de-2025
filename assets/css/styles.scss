@@ -4,6 +4,10 @@
 /* Site-specific tweaks on top of orion.css. Colours, fonts and radii
    all come from the --orion- variables; nothing here invents any. */
 
+:root {
+	--orion-max-width: 860px;
+}
+
 .hero {
 	align-items: center;
 	margin-bottom: 1.5em;

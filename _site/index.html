@@ -163,7 +163,97 @@ Contact</a>
 
 <h2 id="speeds">Speeds</h2>
 
-<p>Qwen 4 35B is the first local LLM that actually gave me speeds that reminded me of those I get through an API (whilst still being usable at the same time. There is no point in using some 2B model that can hardly actually do any of the tasks you would want it to do).</p>
+<p>Qwen 4 35B is the first local LLM that actually gave me speeds that reminded me of those I get through an API (whilst still being usable at the same time. There is no point in using some 2B model that can hardly actually do any of the tasks you would want it to do). Speeds will continue to evolve over time, but here is a table with my current actual speeds averaged across all my sessions (at various depths).</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Context depth (tokens)</th>
+      <th style="text-align: right">Requests</th>
+      <th style="text-align: right">Tokens generated</th>
+      <th style="text-align: right">Generation speed (t/s)</th>
+      <th style="text-align: right">Typical range, p10–p90 (t/s)</th>
+      <th style="text-align: right">Prompt reading (t/s)</th>
+      <th style="text-align: right">Median wait before output</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">0–8k</td>
+      <td style="text-align: right">34</td>
+      <td style="text-align: right">3,641</td>
+      <td style="text-align: right">107</td>
+      <td style="text-align: right">92–117</td>
+      <td style="text-align: right">~1,770</td>
+      <td style="text-align: right">0.8 s</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">8–16k</td>
+      <td style="text-align: right">62</td>
+      <td style="text-align: right">13,186</td>
+      <td style="text-align: right">113</td>
+      <td style="text-align: right">100–133</td>
+      <td style="text-align: right">~1,860</td>
+      <td style="text-align: right">0.6 s</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">16–32k</td>
+      <td style="text-align: right">97</td>
+      <td style="text-align: right">44,384</td>
+      <td style="text-align: right">108</td>
+      <td style="text-align: right">101–122</td>
+      <td style="text-align: right">~2,060</td>
+      <td style="text-align: right">0.6 s</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">32–64k</td>
+      <td style="text-align: right">478</td>
+      <td style="text-align: right">342,989</td>
+      <td style="text-align: right">106</td>
+      <td style="text-align: right">95–120</td>
+      <td style="text-align: right">~1,870</td>
+      <td style="text-align: right">0.3 s</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">64–100k</td>
+      <td style="text-align: right">363</td>
+      <td style="text-align: right">309,277</td>
+      <td style="text-align: right">98</td>
+      <td style="text-align: right">90–108</td>
+      <td style="text-align: right">~1,480</td>
+      <td style="text-align: right">0.3 s</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">100–150k</td>
+      <td style="text-align: right">344</td>
+      <td style="text-align: right">413,999</td>
+      <td style="text-align: right">89</td>
+      <td style="text-align: right">81–96</td>
+      <td style="text-align: right">~1,530</td>
+      <td style="text-align: right">0.4 s</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">150–205k</td>
+      <td style="text-align: right">174</td>
+      <td style="text-align: right">231,600</td>
+      <td style="text-align: right">85</td>
+      <td style="text-align: right">75–90</td>
+      <td style="text-align: right">~1,450</td>
+      <td style="text-align: right">0.4 s</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">All</td>
+      <td style="text-align: right">1,552</td>
+      <td style="text-align: right">1,359,076</td>
+      <td style="text-align: right">95</td>
+      <td style="text-align: right">82–115</td>
+      <td style="text-align: right">~1,710</td>
+      <td style="text-align: right">0.35 s</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Depending on your particular local setup, this may seem laughable to you. I have seen some rather insane speeds from folk that have FP4-capable GPUs and are using engines such as Basalt. But for my very suboptimal setup (with one GPU even behind a chipset PCIe link), these speeds are phenomenal.</p>
 </div>
 	<a class="orion-key now-button" href="/notes/qwen-4-shenanigans.html">read more</a></section>
 

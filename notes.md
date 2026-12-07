@@ -20,6 +20,7 @@ Every entry also appears in the [feed](/feed.xml).
 		<p class="orion-quiet">{{ note.date | date: "%-d %B %Y" }}</p>
 		<p><b>{{ note.title }}</b></p>
 		<p class="note-extract">{{ note.excerpt | default: note.content | strip_html | truncatewords: 40 }}</p>
+		<p class="more-row">Read more →</p>
 	</a>
 {% endfor %}
 </div>

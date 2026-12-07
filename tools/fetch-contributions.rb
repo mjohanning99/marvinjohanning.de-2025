@@ -284,6 +284,7 @@ projects.each do |project|
     card << "<p class=\"cc-meta\">#{icon(KIND_ICON.fetch(entry['kind'], 'code'))} #{entry['kind']} ##{entry['number']} · #{entry['state']} · #{entry['date']}</p>"
     card << "<p class=\"cc-title\"><b>#{plain(entry['title'])}</b></p>"
     card << "<p>#{snippet(entry['blurb'] || body)}</p>"
+    card << "<p class=\"more-row\">Read the thread →</p>"
     card << "</a>"
     (entry['kind'] == 'PR' ? pr_cards : issue_cards) << card
   end

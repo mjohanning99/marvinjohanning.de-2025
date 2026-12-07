@@ -88,7 +88,15 @@ Contact</a>
 		<h1>Qwen 4 35B finally makes me enjoy using local LLMs</h1>
 		<p class="orion-quiet post-date"><time datetime="2026-12-07T12:00:00+01:00">7 December 2026</time></p>
 	</header>
-	<p>I have been using and messing around with local LLMs for a good while now and <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen 3.8 27B</a> was the first one that actually wowed me and made me want to learn more about it. However, even after getting a second GPU, speeds were comparatively slow (especially compared to the paid APIs) and it struggled with various things. <a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen 3.8 Flash Next</a> was a great alternative, but I could only run it using specialised engines and I was not quite as impressed with its quality.</p>
+	<blockquote class="callout callout-tldr">
+  <ul>
+    <li>Roughly 1.6× faster than Qwen 3.8 27B at every context depth I measured, with a median of 97 t/s.</li>
+    <li>Quality caught up with, and in places exceeded, the cloud models I use for work.</li>
+    <li>Still three visible quirks: hallucinated screenshots, wrong working directory and rambling thinking.</li>
+  </ul>
+</blockquote>
+
+<p>I have been using and messing around with local LLMs for a good while now and <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen 3.8 27B</a> was the first one that actually wowed me and made me want to learn more about it. However, even after getting a second GPU, speeds were comparatively slow (especially compared to the paid APIs) and it struggled with various things. <a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen 3.8 Flash Next</a> was a great alternative, but I could only run it using specialised engines and I was not quite as impressed with its quality.</p>
 
 <p>During my using Qwen 3.8 27B, I was very eagerly awaiting the launch of Qwen 4 27B. It was rumoured and teased in November and I woke up every morning, checking <a href="https://www.reddit.com/r/LocalLLaMA/"><code class="language-plaintext highlighter-rouge">/r/LocalLLaMA</code></a> to see whether or not it had finally been released. The general consensus amongst the Redditors whose posts I had been reading was that there was absolutely <em>not</em> going to be another small MoE and that the 27B would be the only small model they’d release.</p>
 
@@ -97,6 +105,21 @@ Contact</a>
 <p>I was not super impressed at first (to spare you the details and not make this introduction too long) but over the next few days, it very much grew on me and I have been more than happy with it and it has now replaced Qwen 3.8 27B as my daily driver.</p>
 
 <h2 id="speeds">Speeds</h2>
+
+<div class="stat-strip">
+	<div class="stat">
+<span class="stat-num">97 t/s</span><span class="stat-label">median generation</span>
+</div>
+	<div class="stat">
+<span class="stat-num">1.6×</span><span class="stat-label">vs. Qwen 3.8 27B</span>
+</div>
+	<div class="stat">
+<span class="stat-num">205k</span><span class="stat-label">context in use</span>
+</div>
+	<div class="stat">
+<span class="stat-num">3.8B</span><span class="stat-label">active params</span>
+</div>
+</div>
 
 <p>Qwen 4 35B is the first local LLM that actually gave me speeds that reminded me of those I get through an API (whilst still being usable at the same time. There is no point in using some 2B model that can hardly actually do any of the tasks you would want it to do). Speeds will continue to evolve over time, but here is a table with my current actual speeds collected across all my sessions (at various depths) and compared to Qwen 3.8 27B. These are real-world usage statistics rather than controlled benchmarks using identical workloads.</p>
 
@@ -320,10 +343,15 @@ Contact</a>
 
 </details>
 
+<div class="chart-row">
+<figure class="chart-card"><svg class="chart" viewbox="0 0 348 210" role="img" aria-label="Generation, t/s"><text class="chart-title" x="40" y="14">Generation, t/s</text><circle class="d-a" cx="170" cy="10" r="3.5"></circle><text class="legend" x="178" y="14">Qwen 4 35B</text><circle class="d-b" cx="252.0" cy="10" r="3.5"></circle><text class="legend" x="260.0" y="14">Qwen 3.8 27B</text><line class="grid" x1="40" y1="176.0" x2="324" y2="176.0"></line><text class="axis" x="34" y="179.0" text-anchor="end">40</text><line class="grid" x1="40" y1="139.5" x2="324" y2="139.5"></line><text class="axis" x="34" y="142.5" text-anchor="end">60</text><line class="grid" x1="40" y1="103.0" x2="324" y2="103.0"></line><text class="axis" x="34" y="106.0" text-anchor="end">80</text><line class="grid" x1="40" y1="66.5" x2="324" y2="66.5"></line><text class="axis" x="34" y="69.5" text-anchor="end">100</text><line class="grid" x1="40" y1="30.0" x2="324" y2="30.0"></line><text class="axis" x="34" y="33.0" text-anchor="end">120</text><text class="axis" x="40.0" y="192" text-anchor="middle">0–8k</text><text class="axis" x="87.3" y="192" text-anchor="middle">8–16k</text><text class="axis" x="134.7" y="192" text-anchor="middle">16–32k</text><text class="axis" x="182.0" y="192" text-anchor="middle">32–64k</text><text class="axis" x="229.3" y="192" text-anchor="middle">64–100k</text><text class="axis" x="276.7" y="192" text-anchor="middle">100–150k</text><text class="axis" x="324.0" y="192" text-anchor="middle">150–205k</text><polyline class="s-a" points="40.0,53.7 87.3,42.8 134.7,51.9 182.0,55.6 229.3,70.2 276.7,86.6 324.0,93.9"></polyline><circle class="d-a" cx="40.0" cy="53.7" r="3"></circle><circle class="d-a" cx="87.3" cy="42.8" r="3"></circle><circle class="d-a" cx="134.7" cy="51.9" r="3"></circle><circle class="d-a" cx="182.0" cy="55.6" r="3"></circle><circle class="d-a" cx="229.3" cy="70.2" r="3"></circle><circle class="d-a" cx="276.7" cy="86.6" r="3"></circle><circle class="d-a" cx="324.0" cy="93.9" r="3"></circle><polyline class="s-b" points="40.0,117.6 87.3,123.1 134.7,128.6 182.0,135.8 229.3,146.8 276.7,159.6 324.0,157.8"></polyline><circle class="d-b" cx="40.0" cy="117.6" r="3"></circle><circle class="d-b" cx="87.3" cy="123.1" r="3"></circle><circle class="d-b" cx="134.7" cy="128.6" r="3"></circle><circle class="d-b" cx="182.0" cy="135.8" r="3"></circle><circle class="d-b" cx="229.3" cy="146.8" r="3"></circle><circle class="d-b" cx="276.7" cy="159.6" r="3"></circle><circle class="d-b" cx="324.0" cy="157.8" r="3"></circle></svg></figure>
+<figure class="chart-card"><svg class="chart" viewbox="0 0 348 210" role="img" aria-label="Prompt reading, t/s"><text class="chart-title" x="40" y="14">Prompt reading, t/s</text><circle class="d-a" cx="170" cy="10" r="3.5"></circle><text class="legend" x="178" y="14">Qwen 4 35B</text><circle class="d-b" cx="252.0" cy="10" r="3.5"></circle><text class="legend" x="260.0" y="14">Qwen 3.8 27B</text><line class="grid" x1="40" y1="159.8" x2="324" y2="159.8"></line><text class="axis" x="34" y="162.8" text-anchor="end">500</text><line class="grid" x1="40" y1="119.2" x2="324" y2="119.2"></line><text class="axis" x="34" y="122.2" text-anchor="end">1000</text><line class="grid" x1="40" y1="78.7" x2="324" y2="78.7"></line><text class="axis" x="34" y="81.7" text-anchor="end">1500</text><line class="grid" x1="40" y1="38.1" x2="324" y2="38.1"></line><text class="axis" x="34" y="41.1" text-anchor="end">2000</text><text class="axis" x="40.0" y="192" text-anchor="middle">0–8k</text><text class="axis" x="87.3" y="192" text-anchor="middle">8–16k</text><text class="axis" x="134.7" y="192" text-anchor="middle">16–32k</text><text class="axis" x="182.0" y="192" text-anchor="middle">32–64k</text><text class="axis" x="229.3" y="192" text-anchor="middle">64–100k</text><text class="axis" x="276.7" y="192" text-anchor="middle">100–150k</text><text class="axis" x="324.0" y="192" text-anchor="middle">150–205k</text><polyline class="s-a" points="40.0,56.8 87.3,49.5 134.7,33.2 182.0,48.7 229.3,80.3 276.7,76.2 324.0,82.7"></polyline><circle class="d-a" cx="40.0" cy="56.8" r="3"></circle><circle class="d-a" cx="87.3" cy="49.5" r="3"></circle><circle class="d-a" cx="134.7" cy="33.2" r="3"></circle><circle class="d-a" cx="182.0" cy="48.7" r="3"></circle><circle class="d-a" cx="229.3" cy="80.3" r="3"></circle><circle class="d-a" cx="276.7" cy="76.2" r="3"></circle><circle class="d-a" cx="324.0" cy="82.7" r="3"></circle><polyline class="s-b" points="40.0,118.4 87.3,119.2 134.7,125.7 182.0,137.9 229.3,151.7 276.7,162.2 324.0,168.7"></polyline><circle class="d-b" cx="40.0" cy="118.4" r="3"></circle><circle class="d-b" cx="87.3" cy="119.2" r="3"></circle><circle class="d-b" cx="134.7" cy="125.7" r="3"></circle><circle class="d-b" cx="182.0" cy="137.9" r="3"></circle><circle class="d-b" cx="229.3" cy="151.7" r="3"></circle><circle class="d-b" cx="276.7" cy="162.2" r="3"></circle><circle class="d-b" cx="324.0" cy="168.7" r="3"></circle></svg></figure>
+</div>
+
 <p>Depending on your particular local setup, this may seem laughable to you. I have seen some rather insane speeds from folk that have FP4-capable GPUs and are using engines such as <a href="https://github.com/jesdga95/basalt">Basalt</a>. But for my very suboptimal setup (with one GPU even behind a chipset PCIe link), these speeds are phenomenal and I have no doubt that they will keep improving. For those using AMD GPUs, the <a href="https://github.com/stew675/llama-cpp-rdna-boosts">llama.cpp RDNA boosts repo</a> is also worth a look. As of a few hours ago at the time of writing this, Alibaba released <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B#qwen4-35b-a3b">a new MTP head</a> that they claim increases decoding speeds by about another 15% (for “free”, essentially).</p>
 
-<blockquote class="callout callout-btw">
-  <p>By the by, I have contributed to the RDNA Boosts repository (you can find my additions <a href="/contributions.html">here</a>).</p>
+<blockquote class="callout callout-info">
+  <p>By the by, I would highly recommend you check out the RDNA boosts repo if you have a or several AMD cards, the speed improvements are quite substantial. I have also contributed to the RDNA Boosts repository (you can find my additions <a href="/contributions.html">here</a>).</p>
 </blockquote>
 
 <p>I have been using the <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"><code class="language-plaintext highlighter-rouge">UD-Q4_K_XL</code> quant</a> and have been quite happy with it. Images do take a bit longer to process as the <code class="language-plaintext highlighter-rouge">UD-Q4_K_XL</code> with 200k context already fills my cards to the brim. I cannot even do KV offloading to RAM that well because of the rather terrible PCIe link to my 7900 GRE; so pictures are processed by the CPU and take roughly 10 seconds per image. Prompt processing is, obviously, also not nearly at the speed of an API, but roughly twice as fast overall and up to nearly four times as fast at deeper contexts as it was for my Qwen 3.8 27B.</p>

@@ -273,6 +273,93 @@ sup a {
 .callout-warn::before { content: "Heads-up"; }
 .callout-note { --co: var(--orion-line-strong); }
 .callout-note::before { content: "Note"; }
+.callout-tldr::before { content: "TL;DR"; }
+.callout ul {
+	margin: 0;
+	padding-inline-start: 1.2em;
+}
+
+.stat-strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin: 0 0 1.4em;
+}
+
+.stat {
+	flex: 1 1 140px;
+	padding: 0.7em 0.9em 0.8em;
+	text-align: center;
+	background: var(--orion-paper);
+	border: 1px solid var(--orion-card-edge);
+	border-radius: var(--orion-radius-card);
+	box-shadow: 0 3px 0 var(--orion-card-lip);
+}
+
+.stat-num {
+	display: block;
+	font-family: var(--orion-mono);
+	font-size: 1.5em;
+	font-weight: 600;
+	line-height: 1.2;
+	color: var(--orion-accent);
+}
+
+.stat-label {
+	display: block;
+	font-size: 0.78em;
+	color: var(--orion-ink-quiet);
+}
+
+.chart-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin: 0 0 1.4em;
+}
+
+.chart-card {
+	flex: 1 1 280px;
+	min-width: 0;
+	margin: 0;
+}
+
+.chart-card svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.chart .chart-title {
+	fill: var(--orion-ink);
+	font-family: var(--orion-font);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.chart .legend {
+	fill: var(--orion-ink-soft);
+	font-family: var(--orion-font);
+	font-size: 10px;
+}
+
+.chart .axis {
+	fill: var(--orion-ink-quiet);
+	font-family: var(--orion-mono);
+	font-size: 9px;
+}
+
+.chart .grid {
+	stroke: color-mix(in srgb, var(--orion-ink) 14%, transparent);
+	stroke-width: 1;
+}
+
+.chart .s-a { stroke: var(--orion-accent); stroke-width: 2.5; fill: none; }
+.chart .s-b { stroke: var(--orion-ink-soft); stroke-width: 2; fill: none; }
+.chart .s-c { stroke: var(--orion-gold); stroke-width: 2; fill: none; }
+.chart .d-a { fill: var(--orion-accent); }
+.chart .d-b { fill: var(--orion-ink-soft); }
+.chart .d-c { fill: var(--orion-gold); }
 
 .footnotes {
 	margin-top: 2.5em;

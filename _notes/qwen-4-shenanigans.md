@@ -5,6 +5,11 @@ date: 2026-12-07 12:00:00 +0100
 excerpt: "Qwen4-35B-A3B landed on December 4th. After a slow start, it has replaced Qwen 3.8 27B as my daily driver — and it is the first local model whose speeds remind me of a paid API."
 ---
 
+> - Roughly 1.6× faster than Qwen 3.8 27B at every context depth I measured, with a median of 97 t/s.
+> - Quality caught up with, and in places exceeded, the cloud models I use for work.
+> - Still three visible quirks: hallucinated screenshots, wrong working directory and rambling thinking.
+{: .callout .callout-tldr }
+
 I have been using and messing around with local LLMs for a good while now and [Qwen 3.8 27B](https://huggingface.co/Qwen/Qwen3.8-27B) was the first one that actually wowed me and made me want to learn more about it. However, even after getting a second GPU, speeds were comparatively slow (especially compared to the paid APIs) and it struggled with various things. [Qwen 3.8 Flash Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) was a great alternative, but I could only run it using specialised engines and I was not quite as impressed with its quality.
 
 During my using Qwen 3.8 27B, I was very eagerly awaiting the launch of Qwen 4 27B. It was rumoured and teased in November and I woke up every morning, checking [`/r/LocalLLaMA`](https://www.reddit.com/r/LocalLLaMA/) to see whether or not it had finally been released. The general consensus amongst the Redditors whose posts I had been reading was that there was absolutely _not_ going to be another small MoE and that the 27B would be the only small model they'd release.
@@ -14,6 +19,13 @@ So it was quite a surprise to everyone when on December 4th (locally for me, any
 I was not super impressed at first (to spare you the details and not make this introduction too long) but over the next few days, it very much grew on me and I have been more than happy with it and it has now replaced Qwen 3.8 27B as my daily driver.
 
 ## Speeds
+
+<div class="stat-strip">
+	<div class="stat"><span class="stat-num">97 t/s</span><span class="stat-label">median generation</span></div>
+	<div class="stat"><span class="stat-num">1.6×</span><span class="stat-label">vs. Qwen 3.8 27B</span></div>
+	<div class="stat"><span class="stat-num">205k</span><span class="stat-label">context in use</span></div>
+	<div class="stat"><span class="stat-num">3.8B</span><span class="stat-label">active params</span></div>
+</div>
 
 Qwen 4 35B is the first local LLM that actually gave me speeds that reminded me of those I get through an API (whilst still being usable at the same time. There is no point in using some 2B model that can hardly actually do any of the tasks you would want it to do). Speeds will continue to evolve over time, but here is a table with my current actual speeds collected across all my sessions (at various depths) and compared to Qwen 3.8 27B. These are real-world usage statistics rather than controlled benchmarks using identical workloads.
 
@@ -65,10 +77,15 @@ Qwen 4 35B is the first local LLM that actually gave me speeds that reminded me 
 
 </details>
 
+<div class="chart-row">
+{% chart "Generation, t/s" "0–8k,8–16k,16–32k,32–64k,64–100k,100–150k,150–205k" "Qwen 4 35B:107,113,108,106,98,89,85" "Qwen 3.8 27B:72,69,66,62,56,49,50" 40 120 %}
+{% chart "Prompt reading, t/s" "0–8k,8–16k,16–32k,32–64k,64–100k,100–150k,150–205k" "Qwen 4 35B:1770,1860,2060,1870,1480,1530,1450" "Qwen 3.8 27B:1010,1000,920,770,600,470,390" 300 2100 %}
+</div>
+
 Depending on your particular local setup, this may seem laughable to you. I have seen some rather insane speeds from folk that have FP4-capable GPUs and are using engines such as [Basalt](https://github.com/jesdga95/basalt). But for my very suboptimal setup (with one GPU even behind a chipset PCIe link), these speeds are phenomenal and I have no doubt that they will keep improving. For those using AMD GPUs, the [llama.cpp RDNA boosts repo](https://github.com/stew675/llama-cpp-rdna-boosts) is also worth a look. As of a few hours ago at the time of writing this, Alibaba released [a new MTP head](https://huggingface.co/Qwen/Qwen4-35B-A3B#qwen4-35b-a3b) that they claim increases decoding speeds by about another 15% (for "free", essentially).
 
-> By the by, I have contributed to the RDNA Boosts repository (you can find my additions [here](/contributions.html)).
-{: .callout .callout-btw }
+> By the by, I would highly recommend you check out the RDNA boosts repo if you have a or several AMD cards, the speed improvements are quite substantial. I have also contributed to the RDNA Boosts repository (you can find my additions [here](/contributions.html)).
+{: .callout .callout-info }
 
 I have been using the [`UD-Q4_K_XL` quant](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) and have been quite happy with it. Images do take a bit longer to process as the `UD-Q4_K_XL` with 200k context already fills my cards to the brim. I cannot even do KV offloading to RAM that well because of the rather terrible PCIe link to my 7900 GRE; so pictures are processed by the CPU and take roughly 10 seconds per image. Prompt processing is, obviously, also not nearly at the speed of an API, but roughly twice as fast overall and up to nearly four times as fast at deeper contexts as it was for my Qwen 3.8 27B.
 

@@ -13,11 +13,19 @@
 	  right     framed card floated right, text wraps around it
 	  small     compact framed card, centred
 
+	A bare src without a slash is looked up under assets/images/notes/,
+	and alt falls back to the caption. The {% fig %} tag in _plugins/
+	is a positional shorthand for this include.
+
 	For two images side by side use figure-pair.html instead.
 	The image is served as a resized copy (thumbnail_img); clicking it
-opens the original full-size file in a new tab.
+.opens the original full-size file in a new tab.
 {%- endcomment -%}
 {%- assign fig_src = include.src -%}
+{%- unless fig_src contains "/" -%}
+	{%- capture fig_src -%}/assets/images/notes/{{ include.src }}{%- endcapture -%}
+{%- endunless -%}
+{%- assign fig_alt = include.alt | default: include.caption -%}
 {%- assign fig_layout = include.layout | default: "main" -%}
 {%- case fig_layout -%}
 {%- when "left", "right", "small" -%}
@@ -28,8 +36,8 @@ opens the original full-size file in a new tab.
 {%- capture fig_thumb -%}{% thumbnail_img fig_src 1200 %}{%- endcapture -%}
 {%- endcase -%}
 <figure class="fig fig-{{ fig_layout }}">
-	<a href="{{ include.src }}" target="_blank" rel="noopener">
-		<img src="{{ fig_thumb }}" alt="{{ include.alt }}" />
+	<a href="{{ fig_src }}" target="_blank" rel="noopener">
+		<img src="{{ fig_thumb }}" alt="{{ fig_alt }}" />
 	</a>
 	{%- if include.caption %}
 	<figcaption>{{ include.caption }}</figcaption>

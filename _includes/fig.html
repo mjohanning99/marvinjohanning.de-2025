@@ -1,0 +1,11 @@
+{%- comment -%}
+	Shorthand alias for figure.html, so a figure can be embedded with a
+	short name:
+
+	{% include fig.html src="foo.png" caption="..." layout="left" %}
+
+	Bare filenames are looked up under assets/images/notes/ and alt falls
+	back to the caption. For positional shorthand without the include, see
+	the {% fig %} tag in _plugins/fig.rb.
+{%- endcomment -%}
+{%- include figure.html src=include.src alt=include.alt caption=include.caption layout=include.layout -%}

@@ -10,8 +10,15 @@
 		<meta property="og:description" content="{{ page.description }}" />
 		<meta property="og:url" content="{{ page.url | absolute_url }}" />
 		<meta property="og:image" content="{{ '/assets/images/pfp.png' | absolute_url }}" />
+		<meta name="twitter:card" content="summary" />
+		<meta name="twitter:title" content="{{ page.title }}" />
+		<meta name="twitter:description" content="{{ page.description }}" />
+		<meta name="twitter:image" content="{{ '/assets/images/pfp.png' | absolute_url }}" />
+		<link rel="canonical" href="{{ page.url | absolute_url }}" />
 		<title>{{ page.title }}</title>
-		<link rel="icon" href="/favicon.png" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="stylesheet" href="/orion/orion.css" />
 		<link rel="stylesheet" href="/assets/css/styles.css" />
 	</head>

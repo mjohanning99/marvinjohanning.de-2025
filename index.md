@@ -74,3 +74,17 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 		<p>A website showcasing my photography, mainly of birds.</p>
 	</article>
 </div>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Marvin Johanning",
+  "url": "https://marvinjohanning.de/",
+  "image": "https://marvinjohanning.de/assets/images/pfp.png",
+  "sameAs": [
+    "https://birds.town/@mjohanning",
+    "https://github.com/mjohanning99"
+  ]
+}
+</script>

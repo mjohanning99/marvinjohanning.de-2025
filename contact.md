@@ -11,5 +11,5 @@ title: "marvinjohanning.de — Contact"
 	<a href="https://github.com/mjohanning99"><span>GitHub</span><span>mjohanning99</span></a>
 </nav>
 
-<p>Emailing me? The [privacy notice](/datenschutz.html) explains what
+<p>Emailing me? The <a href="/datenschutz.html">privacy notice</a> explains what
 happens to your message.</p>

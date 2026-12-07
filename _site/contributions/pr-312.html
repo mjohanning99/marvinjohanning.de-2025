@@ -1,0 +1,1663 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="description" content="Hi stew! I've been wondering why it doesn't seem to be possible to use a different quant for the K and the V caches. In earlier testing that I have se…" />
+		<title>PR #312 — optional: mixed-kv -- a q80 K cache with a smaller V cache, read natively (r280 cut) — marvinjohanning.de</title>
+		<link rel="icon" href="/favicon.png" />
+		<link rel="stylesheet" href="/orion/orion.css" />
+		<link rel="stylesheet" href="/assets/css/styles.css" />
+	</head>
+
+	<body>
+		<div class="orion-column">
+			<nav class="orion-top" aria-label="Pages">
+	<a class="orion-key" href="/" aria-pressed="false">Home</a>
+	<a class="orion-key" href="/tech.html" aria-pressed="false">Tech</a>
+	<a class="orion-key" href="/projects.html" aria-pressed="false">Projects</a>
+	<a class="orion-key" href="/contributions.html" aria-pressed="false">Contributions</a>
+	<a class="orion-key" href="/cv.html" aria-pressed="false">CV</a>
+	<a class="orion-key" href="/contact.html" aria-pressed="false">Contact</a>
+</nav>
+
+
+			<main class="orion-page">
+				<p><a href="/contributions.html">← All contributions</a></p>
+
+<p>PR <a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/312">#312</a> — optional: mixed-kv – a q8_0 K cache with a smaller V cache, read natively (r280 cut)</p>
+
+<p><strong>closed</strong> 2026-11-14 · landed as <a href="https://github.com/stew675/llama-cpp-rdna-boosts/commit/3e7bc54a9681593c481367934ac1eae0ab97573f">3e7bc54a96</a> (2026-11-14) · <a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/312">on GitHub</a></p>
+
+<h2 id="the-pull-request">The pull request</h2>
+
+<p>Hi stew!</p>
+
+<p>I’ve been wondering why it doesn’t seem to be possible to use a different quant for the K and the V caches. In earlier testing that I have seen, it seemed as though a K of q8_0 and a V of q5_1 had very similar quality at a lower VRAM usage (about 1 GB for my Qwen 3.8 27B). Looking through your documentation, it looked as though mixed K/V types were dropped because they measured much slower and no smaller. I was confused as to why that would be the case and had my model run a few tests.</p>
+
+<p>The reason it appears to have been slower is that a mixed pair was not able to take the fast path. The decode kernel is compiled with a single cache type shared by K and V, so as soon as the two differed, there was no kernel that fit and everything went through an f16 scratch buffer on every step. This would explain the massive drop in performance, and the scratch buffer explains why it was never smaller.</p>
+
+<p>A possible solution then is presented here in this PR! Prefill was already able to read K and V with separate types; it was just decode (and the MTP verify batches) that could not. Giving the decode kernel a separate type for V, so each cache goes through its own existing unpacking routine, allows for no noticeable speed degradation in my two-card tensor split setup even though there is a small slowdown on one-card setups. A probable cause is presented in the write-up. This would allow things like q8_0/q5_1 to be used for folk like me who’d like to have a bit more VRAM at little to no measurable cost in KLD. More on that in the LLM write-up below.</p>
+
+<p>One thing to keep in mind: the decode kernel is compiled per attention head size, and this PR only adds the mixed variants for 256-wide heads, which is what Qwen’s models (the ones I’ve tried and use) have. Other models may use 128 or 512. For those, a mixed pair is still refused, as it is for all models today, and they keep working with matching types.</p>
+
+<p>I have not put the ability to have a separate K and V cache behind an opt-in environment variable: it only takes effect when someone explicitly passes a different <code class="language-plaintext highlighter-rouge">--cache-type-k</code> and <code class="language-plaintext highlighter-rouge">--cache-type-v</code>, and matching K and V caches still take exactly the same path as before and have the same output, so nothing changes for folk who don’t want to use separate K and V. There is an environment variable to switch the new path off again (<code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_MIXED=0</code>). If you would prefer it to be opt-in behind a variable, as you do for other features, that is an easy change. It’s your call!</p>
+
+<p>Also note that this particular implementation always compiles the mixed K/V kernels regardless of build settings (<code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_QUANTS="q8_0-q5_1;…"</code> and so forth). If you would rather it only be compiled on demand (also to keep your Docker build time lower if you want!) then it would need a few changes. More details are in the write-up below.</p>
+
+<p>In my production llama-server, I run with various environment variables and also the q8ce wire. The tests below, however, were all run at default settings so that it’s easier to reproduce!</p>
+
+<p>One more note: this was cut and tested on r279, and r280 came out while the tests were still running (there were a lot of them!). r280 only changes one test file that this patch doesn’t touch, so everything below still applies, and the patch applies cleanly to r280. I hope it’s okay that the numbers are one release behind.</p>
+
+<h2 id="below-is-my-llms-write-up-as-with-my-last-pr-the-code-implementation-itself-as-well-as-the-entire-writeup-below-are-llm-assisted">Below is my LLM’s write-up! As with my last PR, the code implementation itself as well as the entire writeup below are LLM-assisted.</h2>
+
+<p>A new optional artifact, <code class="language-plaintext highlighter-rouge">optional/mixed-kv/</code>: <code class="language-plaintext highlighter-rouge">--cache-type-k q8_0</code> with <code class="language-plaintext highlighter-rouge">--cache-type-v q5_1</code>, <code class="language-plaintext highlighter-rouge">q5_0</code> or
+<code class="language-plaintext highlighter-rouge">q4_0</code>, read natively, on models whose attention heads are all 256 wide. Cut for r280; built and measured on
+r279, which differs from r280 in <code class="language-plaintext highlighter-rouge">tests/test-llama-archs.cpp</code> only.</p>
+
+<h2 id="what-it-is">What it is</h2>
+
+<p>The delivery refuses <code class="language-plaintext highlighter-rouge">type_k != type_v</code> in <code class="language-plaintext highlighter-rouge">llama_init_from_model</code>, with the note that every mixed pair
+measured 1.7-3.6x slower and never smaller. The cause is in the kernel selection:</p>
+
+<ul>
+  <li>the tile kernel has one K/V type parameter, so <code class="language-plaintext highlighter-rouge">ggml_cuda_fattn_tile_kv_native_type()</code> returns NONE for a
+mixed pair and the launcher stages both operands through the F16 scratch on every decode step;</li>
+  <li>the RDNA4 decode/verify band asks for <code class="language-plaintext highlighter-rouge">kv_native(K) == kv_native(V)</code>, so a mixed pair leaves the band and
+takes that staged tile kernel;</li>
+  <li>the MMA kernel already takes a native type per operand, so prefill was never affected.</li>
+</ul>
+
+<p>The patch gives the tile kernel a second type parameter for V (<code class="language-plaintext highlighter-rouge">type_V</code>, defaulting to <code class="language-plaintext highlighter-rouge">type_KV</code>). K is loaded
+with K’s dequant arm and V with V’s; the arms are the existing ones. Three instances are generated, head 256
+only: K <code class="language-plaintext highlighter-rouge">q8_0</code> with V <code class="language-plaintext highlighter-rouge">q4_0</code>, <code class="language-plaintext highlighter-rouge">q5_0</code>, <code class="language-plaintext highlighter-rouge">q5_1</code>. The band accepts those pairs, and the context gate accepts them
+when every attention layer has 256-wide K and V heads; everything else is refused as before.
+<code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_MIXED=0</code> is a kill switch for the native read of a mixed pair. A same-type cache does not
+reach the new code.</p>
+
+<p>11 files, +162 / −42. Most of it is <code class="language-plaintext highlighter-rouge">type_V</code> passed through the tile templates.</p>
+
+<h2 id="verification">Verification</h2>
+
+<p>The delivery’s default settings (no <code class="language-plaintext highlighter-rouge">GGML_CUDA_*</code> / <code class="language-plaintext highlighter-rouge">LLAMA_*</code> variables). “Stock” is r279’s <code class="language-plaintext highlighter-rouge">f61ac4bd8</code> built
+from the same tree with the same options.</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">optional/mixed-kv/mixed-kv.patch</code>, sha256 <code class="language-plaintext highlighter-rouge">ce136de5612f712eb2f83f0f6477ba79b59190dcc5bd170ac3364be56f85f113</code>.</li>
+  <li>Applies at r280’s <code class="language-plaintext highlighter-rouge">release.json</code> tree <code class="language-plaintext highlighter-rouge">b83424ef5932ca6d23f8397b3dc51480c3c8c16f</code> (strict <code class="language-plaintext highlighter-rouge">git am</code> on a
+checkout of <code class="language-plaintext highlighter-rouge">f25fd3ff2</code>); produces tree <code class="language-plaintext highlighter-rouge">86fcba68af9dfd0afdeb704913ac492d18e8891c</code>. The same file applies at
+r279’s <code class="language-plaintext highlighter-rouge">f61ac4bd8</code> and produces <code class="language-plaintext highlighter-rouge">ea6e3d7d5ac63e191521a018b0f8f37b3ad4c00a</code>, the tree everything below ran on.</li>
+  <li>The two existing artifacts did not apply at <code class="language-plaintext highlighter-rouge">f61ac4bd8</code> on their own when I cut this (they fail in files this
+patch does not touch), so I could not check the combined apply.</li>
+  <li><strong><code class="language-plaintext highlighter-rouge">test-backend-ops test -o FLASH_ATTN_EXT</code>:</strong> 7021/7021 on gfx1100 and on gfx1201. The patch adds 24 cases
+(K <code class="language-plaintext highlighter-rouge">q8_0</code> with V <code class="language-plaintext highlighter-rouge">q4_0</code> / <code class="language-plaintext highlighter-rouge">q5_0</code> / <code class="language-plaintext highlighter-rouge">q5_1</code>, head 256, GQA 4 and 6, <code class="language-plaintext highlighter-rouge">nb</code> 1 / 3 / 8 / 32).</li>
+  <li><strong>Default path:</strong> patched against stock with K = V = <code class="language-plaintext highlighter-rouge">q8_0</code> (<code class="language-plaintext highlighter-rouge">llama-perplexity --kl-divergence</code>, ctx 512,
+40 chunks): mean KLD 0.000000 and same top p 100.000 % on the 2-GPU tensor split, on gfx1201 alone and on
+gfx1100 alone (maximum KLD 0.000066 / 0.000059 / 0.000057). Stock against stock with the same tool gives
+the same 0.000066, so that maximum is the tool’s floor.</li>
+  <li><strong>Stock with a mixed pair:</strong> refused at load, as before.</li>
+  <li><strong>Width probe</strong> (<code class="language-plaintext highlighter-rouge">test-logits-width-probe … 4096 1024</code>; the patch adds <code class="language-plaintext highlighter-rouge">KVV=&lt;type&gt;</code> for the V cache):
+<code class="language-plaintext highlighter-rouge">W = 1..8</code> PASS with worst maxdiff 0 in all 16 cells: K <code class="language-plaintext highlighter-rouge">q8_0</code> with V <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q5_1</code> / <code class="language-plaintext highlighter-rouge">q5_0</code> / <code class="language-plaintext highlighter-rouge">q4_0</code>, on
+the tensor split with <code class="language-plaintext highlighter-rouge">RS=0</code> and <code class="language-plaintext highlighter-rouge">RS=7</code> (27B Q4_K_M), on gfx1201 alone and on gfx1100 alone (27B UD-IQ4_XS).
+The hashes are in the artifact’s README.</li>
+  <li>GPU-fault check of the kernel journal clean over every run.</li>
+</ul>
+
+<h2 id="measured">Measured</h2>
+
+<p>RX 9070 16 GB (gfx1201, CPU slot, PCIe 4.0 x16) + RX 7900 GRE 16 GB (gfx1100, <strong>chipset</strong> slot of a B550
+board, PCIe 3.0 x4). Ryzen 7 5700X3D, 64 GB. Linux 7.3.3 (CachyOS), <code class="language-plaintext highlighter-rouge">linux-firmware-amdgpu</code> 20261019. Built
+with ROCm 7.2.4 (AMD clang 22), <code class="language-plaintext highlighter-rouge">-DGGML_HIP=ON -DGPU_TARGETS="gfx1100;gfx1201"</code>, Release; run against the
+ROCm 10.1 runtime libraries (HIP 7.16). <code class="language-plaintext highlighter-rouge">-fa on -ngl 99 -ub 1024</code>; tensor split is <code class="language-plaintext highlighter-rouge">-sm tensor -dev
+ROCm1/ROCm0</code>, even split. Arms are compared inside one session only.</p>
+
+<p><strong>VRAM at load</strong>, tensor split, <code class="language-plaintext highlighter-rouge">-c 204800</code>, Qwen3.8-27B Q4_K_M, plain <code class="language-plaintext highlighter-rouge">llama-server</code> (no draft, no mmproj):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>build, K / V</th>
+      <th style="text-align: right">GRE + 9070, MiB</th>
+      <th style="text-align: right">against <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>stock, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code></td>
+      <td style="text-align: right">12161 + 12168</td>
+      <td style="text-align: right"> </td>
+    </tr>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code></td>
+      <td style="text-align: right">12161 + 12168</td>
+      <td style="text-align: right">0</td>
+    </tr>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q5_1</code></td>
+      <td style="text-align: right">11661 + 11665</td>
+      <td style="text-align: right"><strong>−1003</strong></td>
+    </tr>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q5_0</code></td>
+      <td style="text-align: right">11561 + 11565</td>
+      <td style="text-align: right"><strong>−1203</strong></td>
+    </tr>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q4_0</code></td>
+      <td style="text-align: right">11361 + 11365</td>
+      <td style="text-align: right"><strong>−1603</strong></td>
+    </tr>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q4_0</code>, <code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_MIXED=0</code></td>
+      <td style="text-align: right">11929 + 11897</td>
+      <td style="text-align: right">−503 at load</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Quality</strong> against an f16 KV cache (tensor split, WikiText-2 test, 8 chunks of 4096):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>K / V</th>
+      <th style="text-align: right">mean KLD</th>
+      <th style="text-align: right">median</th>
+      <th style="text-align: right">99 %</th>
+      <th style="text-align: right">same top p</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code></td>
+      <td style="text-align: right">0.0030 ± 0.0008</td>
+      <td style="text-align: right">0.00041</td>
+      <td style="text-align: right">0.015</td>
+      <td style="text-align: right">98.44 ± 0.10 %</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q5_1</code></td>
+      <td style="text-align: right">0.0036 ± 0.0008</td>
+      <td style="text-align: right">0.00053</td>
+      <td style="text-align: right">0.018</td>
+      <td style="text-align: right">98.24 ± 0.10 %</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q5_0</code></td>
+      <td style="text-align: right">0.0045 ± 0.0012</td>
+      <td style="text-align: right">0.00057</td>
+      <td style="text-align: right">0.018</td>
+      <td style="text-align: right">98.21 ± 0.10 %</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q4_0</code></td>
+      <td style="text-align: right">0.0057 ± 0.0013</td>
+      <td style="text-align: right">0.00100</td>
+      <td style="text-align: right">0.029</td>
+      <td style="text-align: right">97.78 ± 0.12 %</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Speed, tensor split</strong>, Qwen3.8-27B Q4_K_M, <code class="language-plaintext highlighter-rouge">llama-bench -p 2048 -n 64 -d 0,32768 -r 3</code>, tok/s (standard
+deviation in brackets):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>build, K / V</th>
+      <th style="text-align: right">prefill d0</th>
+      <th style="text-align: right">decode d0</th>
+      <th style="text-align: right">prefill d32768</th>
+      <th style="text-align: right">decode d32768</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>stock, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code></td>
+      <td style="text-align: right">470.4</td>
+      <td style="text-align: right">38.19 (0.38)</td>
+      <td style="text-align: right">413.4</td>
+      <td style="text-align: right">36.44 (0.59)</td>
+    </tr>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code></td>
+      <td style="text-align: right">470.3</td>
+      <td style="text-align: right">38.08 (0.35)</td>
+      <td style="text-align: right">413.3</td>
+      <td style="text-align: right">36.35 (0.56)</td>
+    </tr>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q5_1</code></td>
+      <td style="text-align: right">470.3</td>
+      <td style="text-align: right">37.90 (0.34)</td>
+      <td style="text-align: right">413.3</td>
+      <td style="text-align: right">35.91 (0.56)</td>
+    </tr>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q5_0</code></td>
+      <td style="text-align: right">470.3</td>
+      <td style="text-align: right">37.81 (0.33)</td>
+      <td style="text-align: right">413.1</td>
+      <td style="text-align: right">35.62 (0.59)</td>
+    </tr>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q4_0</code></td>
+      <td style="text-align: right">470.4</td>
+      <td style="text-align: right">37.99 (0.32)</td>
+      <td style="text-align: right">413.2</td>
+      <td style="text-align: right">36.10 (0.58)</td>
+    </tr>
+    <tr>
+      <td>stock, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code>, repeated last</td>
+      <td style="text-align: right">470.2</td>
+      <td style="text-align: right">38.19 (0.39)</td>
+      <td style="text-align: right">413.1</td>
+      <td style="text-align: right">36.44 (0.57)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>The staged path against the native one</strong>, tensor split (<code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_MIXED=0</code>; the last column is
+<code class="language-plaintext highlighter-rouge">llama-bench -p 0 -n 64 -d 100000 -r 3</code>):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>K / V, path</th>
+      <th style="text-align: right">decode d0</th>
+      <th style="text-align: right">decode d32768</th>
+      <th style="text-align: right">decode d100000</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code>, stock</td>
+      <td style="text-align: right">38.19</td>
+      <td style="text-align: right">36.44</td>
+      <td style="text-align: right">32.12</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q5_1</code>, native</td>
+      <td style="text-align: right">37.90</td>
+      <td style="text-align: right">35.91</td>
+      <td style="text-align: right">31.26</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q5_1</code>, staged</td>
+      <td style="text-align: right">37.84</td>
+      <td style="text-align: right">31.74</td>
+      <td style="text-align: right"><strong>23.29</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The staged path is level on an empty cache, 12 % behind at 32768 cells and 25 % behind at 100000. Its cost is
+the whole-cache conversion, so it grows with depth, which is the direction of the 1.7-3.6x in the gate’s
+comment.</p>
+
+<p><strong>Speed, one card</strong>, Qwen3.8-27B GSQ-RCO IQ3_S, decode at 32768 cells, all arms of a card in one session
+(prefill and decode on an empty cache do not move; the full table is in the README):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>build, K / V</th>
+      <th style="text-align: right">gfx1201</th>
+      <th style="text-align: right">gfx1100</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code></td>
+      <td style="text-align: right">32.19</td>
+      <td style="text-align: right">30.12</td>
+    </tr>
+    <tr>
+      <td>stock, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code></td>
+      <td style="text-align: right">32.16</td>
+      <td style="text-align: right">30.03</td>
+    </tr>
+    <tr>
+      <td>patched, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q5_1</code></td>
+      <td style="text-align: right">31.02</td>
+      <td style="text-align: right">29.51</td>
+    </tr>
+    <tr>
+      <td>stock, <code class="language-plaintext highlighter-rouge">q4_0</code> / <code class="language-plaintext highlighter-rouge">q4_0</code></td>
+      <td style="text-align: right">31.34</td>
+      <td style="text-align: right">29.03</td>
+    </tr>
+    <tr>
+      <td>stock, <code class="language-plaintext highlighter-rouge">q5_1</code> / <code class="language-plaintext highlighter-rouge">q5_1</code></td>
+      <td style="text-align: right">30.69</td>
+      <td style="text-align: right">28.66</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>A second model</strong>, Index-Translate 35B-A3B (qwen35moe) Q5_K_M on the tensor split: stock and patched agree
+with <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code> (prefill 3326 / 3319, decode at 32768 cells 110.7 / 110.9), and it loads and runs with a
+mixed pair (prefill 3298, decode at 32768 cells 106.2 for <code class="language-plaintext highlighter-rouge">q5_1</code> and 106.8 for <code class="language-plaintext highlighter-rouge">q4_0</code>, standard deviation
+4-5, so it cannot rank the pairs).</p>
+
+<h2 id="decode-at-depth-is-slower-with-the-smaller-v-types-and-that-is-not-the-mixing">Decode at depth is slower with the smaller V types, and that is not the mixing</h2>
+
+<p>We noticed that a <code class="language-plaintext highlighter-rouge">q5_1</code> V decodes slower at depth: 1.7-3.6 % under <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code> at 32768 cells on one
+card, and 2.7 % under at 100000 cells on the split. But the delivery’s own same-type caches are slower still:
+stock <code class="language-plaintext highlighter-rouge">q5_1</code> / <code class="language-plaintext highlighter-rouge">q5_1</code> is 4.6 % under on both cards and stock <code class="language-plaintext highlighter-rouge">q4_0</code> / <code class="language-plaintext highlighter-rouge">q4_0</code> 2.6-3.3 %. So the cost comes with
+the cache type, a mixed pair pays less of it than the matching small pair, and it keeps the keys at 8 bits.
+Nothing is lost in prefill or on an empty cache. On the tensor split at 32768 cells it sits inside the noise
+(0.9-2.2 %), where each card reads two of the four KV heads.</p>
+
+<p>We are not entirely sure why. Part of it on gfx1201 is the fetch-ahead band, which only <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code>
+takes: with <code class="language-plaintext highlighter-rouge">GGML_HIP_FA_BAND_FETCH_AHEAD=0</code>, <code class="language-plaintext highlighter-rouge">q8_0</code> / <code class="language-plaintext highlighter-rouge">q8_0</code> drops 1.5 % at 32768 cells (31.90 to 31.42), next
+to 31.27 for V <code class="language-plaintext highlighter-rouge">q4_0</code> and 31.00 for V <code class="language-plaintext highlighter-rouge">q5_1</code> in the same session. We read the rest as the dequant arm (the
+nibble types go byte by byte through FP32 where <code class="language-plaintext highlighter-rouge">q8_0</code> multiplies packed halves), but that part is a guess.
+Letting a mixed pair take the fetch-ahead variant for its <code class="language-plaintext highlighter-rouge">q8_0</code> K looks like a follow-up; it is not in this
+patch.</p>
+
+<h2 id="not-covered">Not covered</h2>
+
+<ul>
+  <li>Head sizes other than 256, gfx1151, three GPUs and <code class="language-plaintext highlighter-rouge">-sm layer</code>.</li>
+  <li>A K-quant model on one card (the 27B files that fit one 16 GB card here are IQ quants).</li>
+  <li>Quality at depth (the KLD run is 4096-token chunks) and MTP acceptance per pair.</li>
+</ul>
+
+<h2 id="questions">Questions</h2>
+
+<ul>
+  <li><strong>Always compiled.</strong> The three tile instances are globbed like every other <code class="language-plaintext highlighter-rouge">fattn-tile*.cu</code>, whatever
+<code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_QUANTS</code> says. Compiling them on demand needs more than the CMake list: the gate lives in
+<code class="language-plaintext highlighter-rouge">llama_init_from_model</code>, which cannot see how the backend was built, so a default build would accept the
+pair and stage it. It would need a backend query for “this pair is native”. Happy to build it that way.</li>
+  <li><strong>On by default.</strong> A mixed pair is only reached with two different <code class="language-plaintext highlighter-rouge">--cache-type-*</code> values, so there is no
+extra opt-in variable; <code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_MIXED=0</code> is the way out.</li>
+  <li><strong>Head 256 only.</strong> Adding a size is the generator list, the extern declarations and the three <code class="language-plaintext highlighter-rouge">256</code> checks;
+the kernel body does not change. I kept to the size I could measure.</li>
+  <li><strong>A block instead of an artifact?</strong> Unlike <code class="language-plaintext highlighter-rouge">ce-q8-wire</code> this needs no special hardware and the default path
+is bit-identical, so it may belong in block 05. I cut it as an artifact because the gates above are mine.</li>
+  <li>I have not added a <code class="language-plaintext highlighter-rouge">WORKLOG.md</code> entry, as that seemed to be yours to write.</li>
+</ul>
+
+<h2 id="discussion">Discussion</h2>
+
+<h3 id="stew675--2026-11-14">@stew675 · 2026-11-14</h3>
+
+<p>@mjohanning99  thank you for the submission.</p>
+
+<p>I’ll need to review the notes, but I believe it was done due to two main reasons of performance in certain tensor split scenarios, and then due to a number of purity correctness and corruption issues for certain scenarios.</p>
+
+<p>In order to offset that decision the streaming windowed KV cache feature was added. This is where you can keep a fat window of KV cache on the GPU that tracks the tail of the full version that lives in Host memory. With that feature you can have a 256K context KV on host, and have a 128K context window on the GPU, and performance falls off fairly slowly once you exceed the GPU window.</p>
+
+<p>There were also a number of other memory saving features added to try to offset the impact. I.e. users should be able to fit more on their cards anyway.</p>
+
+<p>Still, I get it, people still want to push the limits even when those limits were already extended a number of times, or mechanisms were added to make those limits almost irrelevant.</p>
+
+<p>It looks like you’ve done a lot of deep work here though, so I’ll take a look, mostly on the basis that it doesn’t break various quality guarantees. If it’s good across the full range or single and multiple GPUs, across a range of models and for both layer and tensor splits, then I’ll merge it in.</p>
+
+<h3 id="mjohanning99--2026-11-14">@mjohanning99 · 2026-11-14</h3>
+
+<p>Thank you @stew675! It sounds like I may have misunderstood your notes then, it sounded as though it was mostly a speed problem and I am sorry if I have opened something you’d deliberately not wanted to do!</p>
+
+<p>Thank you for taking a look and if you’d need me to do any further tests, I’d be happy to!</p>
+
+<h3 id="stew675--2026-11-14-1">@stew675 · 2026-11-14</h3>
+
+<h2 id="why-mixed-kv-was-removed-and-why-this-pr-is-now-worth-revisiting">Why mixed K/V was removed, and why this PR is now worth revisiting</h2>
+
+<p>My recollection was largely correct. Here is the record, the measurements behind it, and the tests that would settle the original concerns.</p>
+
+<p>The reject landed on 2026-09-11 as a block 14 amendment (it sits in block 10 now, <code class="language-plaintext highlighter-rouge">src/llama-context.cpp</code>: the <code class="language-plaintext highlighter-rouge">params.type_k != params.type_v</code> check). It is recorded in <code class="language-plaintext highlighter-rouge">WORKLOG.md</code> 260911.011 (r12), with the evidence in <code class="language-plaintext highlighter-rouge">archive/work/kv-quant-purity-followups/README.md</code> (“Policy decided 2026-09-11”). The decision at the time was explicitly “reject, not document”, and it had two independent halves: performance, and correctness.</p>
+
+<h3 id="performance-as-measured-at-the-time">Performance, as measured at the time</h3>
+
+<p>Both runs are 4B Q8_0 on one GPU. The first set is 2026-09-10, and it is the worse of the two because a mixed pair did not merely miss the native kernel, it fell off the GPU flash-attention path entirely. The reserve log showed <code class="language-plaintext highlighter-rouge">graph splits = 18</code> (against 2 for a same-type pair), about 1.5 GiB moved into a host compute buffer, and no FA scratch at all.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>KV types (pp2048 / tg128)</th>
+      <th>pp2048</th>
+      <th>tg128</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>q8_0 / q8_0</td>
+      <td>7924.47</td>
+      <td>98.94</td>
+    </tr>
+    <tr>
+      <td>bf16 / q8_0</td>
+      <td>640.25</td>
+      <td>61.57</td>
+    </tr>
+    <tr>
+      <td>q8_0 / bf16</td>
+      <td>1048.66</td>
+      <td>68.54</td>
+    </tr>
+    <tr>
+      <td>f16 / q8_0</td>
+      <td>852.57</td>
+      <td>54.39</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Source: <code class="language-plaintext highlighter-rouge">archive/work/arch-independent-memory/BF16-NATIVE-KV-PLAN.md</code> section 6.</p>
+
+<p>The second set is 2026-09-11, pp512 / tg32, the table the decision was actually taken from:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>KV types</th>
+      <th>pp512</th>
+      <th>tg32</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>f16 / q8_0</td>
+      <td>2152</td>
+      <td>57.9</td>
+    </tr>
+    <tr>
+      <td>q8_0 / f16</td>
+      <td>4475</td>
+      <td>66.6</td>
+    </tr>
+    <tr>
+      <td>f16 / q4_0</td>
+      <td>2362</td>
+      <td>59.7</td>
+    </tr>
+    <tr>
+      <td>q4_0 / f16</td>
+      <td>4080</td>
+      <td>63.4</td>
+    </tr>
+    <tr>
+      <td>q8_0 / q4_0</td>
+      <td>2704</td>
+      <td>57.7</td>
+    </tr>
+    <tr>
+      <td>q4_0 / q8_0</td>
+      <td>2816</td>
+      <td>56.2</td>
+    </tr>
+    <tr>
+      <td>bf16 / q8_0</td>
+      <td>2168</td>
+      <td>58.9</td>
+    </tr>
+    <tr>
+      <td>q8_0 / bf16</td>
+      <td>2643</td>
+      <td>60.8</td>
+    </tr>
+    <tr>
+      <td>same-type reference (f16, bf16, q8_0, q4_0)</td>
+      <td>7713 to 7838</td>
+      <td>95 to 99</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>That is the “1.7 to 3.6x slower” in the docs. The “never smaller” part is not a claim about the cache itself: the F16 staging scratch is reserved per operand and covers the whole cache, so a mixed pair was both slower and larger than the same-type pair built from its smaller side (f16/q8_0 was slower than q8_0/q8_0 and bigger too). That is the point your write-up identifies correctly, and the reason the memory argument for mixing collapsed.</p>
+
+<h3 id="correctness-which-is-the-part-i-care-about-most">Correctness, which is the part I care about most</h3>
+
+<ol>
+  <li>A real NaN bug in the mixed case (issue #30, section G, <code class="language-plaintext highlighter-rouge">archive/work/issue-30-mtp-decode-regression/MEASUREMENTS.md</code>). The tile kernel is instantiated with ONE <code class="language-plaintext highlighter-rouge">type_KV</code> for both operands, while the launcher decided native-vs-staged per tensor. For a mixed pair the kernel was the F16 instantiation while the launcher skipped K’s staging, so the kernel read raw q4_0 bytes as F16. That produced four <code class="language-plaintext highlighter-rouge">NaN at index 0</code> failures in <code class="language-plaintext highlighter-rouge">test-backend-ops -o FLASH_ATTN_EXT</code> (5947/5951). It was only reachable because the op test builds the op directly, bypassing the context gate.</li>
+  <li>The same-type assumption is spread across several independent places, not one: the tile instantiation, the RDNA4 decode/verify band predicate (the band requires the same native type on both operands), the F16 scratch sizing, the <code class="language-plaintext highlighter-rouge">-sm tensor</code> KV type gate, and the sparse QSA kernel, which asserts it literally: <code class="language-plaintext highlighter-rouge">GGML_ASSERT(K-&gt;type == V-&gt;type)</code> in <code class="language-plaintext highlighter-rouge">ggml/src/ggml-cuda/fattn-qsa.cu</code>.</li>
+  <li>Crashes and aborts under a split: qwen4exp with k=bf16 / v=f16 crashed at model init in the meta splitter (<code class="language-plaintext highlighter-rouge">archive/work/qwen4exp/HANDOVER.md</code>), and the q4_1 family (q4_1, q5_0, q5_1, iq4_nl) aborts at graph reserve under multi-GPU <code class="language-plaintext highlighter-rouge">-sm tensor</code> (upstream bug, now pre-rejected at context creation).</li>
+  <li>Upstream only enforces same K/V for MLA and DeepSeek V4 (<code class="language-plaintext highlighter-rouge">#25871</code>, commit <code class="language-plaintext highlighter-rouge">69e62fc77</code> at our fork point), so the generalisation was ours.</li>
+  <li>Purity tractability. Every reachable (K,V) pair is its own kernel family and needs its own W=1..8 sweep. Diagonals only means 8 families; a cross product means 49. With only 8 reachable pairs the width-purity matrix (the q8_0 and q4_0 native arms already broke it once) stays something we can actually keep green.</li>
+</ol>
+
+<h3 id="the-mechanisms-behind-the-decision-have-changed">The mechanisms behind the decision have changed</h3>
+
+<p>This is the important part. The reject was taken against the 2026-09-11 fork point, where the chooser had an explicit <code class="language-plaintext highlighter-rouge">if (K-&gt;type != V-&gt;type) return BEST_FATTN_KERNEL_NONE;</code>. Mixed pairs therefore lost flash attention completely, which is what produced the 640 to 1049 t/s prefill column above.</p>
+
+<p>Two days later, the 2026-09-13 re-base onto <code class="language-plaintext highlighter-rouge">790cf51aa</code> pulled upstream <code class="language-plaintext highlighter-rouge">5a4d0feca</code>, which replaced <code class="language-plaintext highlighter-rouge">GGML_FA_ALL_QUANTS</code> with the per-pair <code class="language-plaintext highlighter-rouge">GGML_FA_QUANTS</code> list, and that early return is gone. On the current tree:</p>
+
+<ul>
+  <li>prefill is unaffected, because the MMA kernel already reads K and V with their own native types per operand;</li>
+  <li>decode and the MTP verify batches are the only part that pays, because the RDNA4 band requires <code class="language-plaintext highlighter-rouge">kv_native(K) == kv_native(V)</code> and falls back to the staged F16 tile kernel otherwise, with the F16 scratch reserved on top;</li>
+  <li>so the recorded numbers are pre-re-base artefacts of a mechanism we no longer have, and they should not be quoted as current truth.</li>
+</ul>
+
+<p>The direction of the decision still stands (a mixed pair cannot take the native decode band and pays the scratch), which is why the gate is still in place, but the magnitude and the mechanism are stale. Combined with your diagnosis matching the current code exactly, this makes the PR a definite candidate to revisit rather than something ruled out by history.</p>
+
+<h3 id="tests-that-would-settle-the-original-concerns">Tests that would settle the original concerns</h3>
+
+<p>These are the ones that would convince me, in the order that matters.</p>
+
+<ol>
+  <li>Re-measure the perf claim on the current release, not on the 2026-09-11 tree, and across the layouts we validate: gfx1201 at 1, 2 and 3 GPUs, with <code class="language-plaintext highlighter-rouge">-sm layer</code> and <code class="language-plaintext highlighter-rouge">-sm tensor</code>. For each new pair, compare against both same-type pairs it sits between (q8_0/q5_1 against q8_0/q8_0 and q5_1/q5_1, and so on). Report pp and tg, and interleave the arms.</li>
+  <li>Answer the “never smaller” claim with reserve numbers, not throughput: at a fixed context (say <code class="language-plaintext highlighter-rouge">-c 32768</code> and <code class="language-plaintext highlighter-rouge">-c 131072</code>), report the KV reserve, the total reserve, and specifically the FA F16 scratch. When both operands are read natively, <code class="language-plaintext highlighter-rouge">need_f16_K</code> and <code class="language-plaintext highlighter-rouge">need_f16_V</code> in <code class="language-plaintext highlighter-rouge">ggml_cuda_flash_attn_ext_get_alloc_size</code> must both be false, and that has to agree with what the tile instantiation actually picks. A disagreement there is exactly the bug class that made the q4_0 memory win never materialise (849 vs 123 MiB reserve), and it has drifted three times already: the missing q4_0 arm, the mixed-K/V NaNs, the missing RDNA2 bf16 scratch.</li>
+  <li>Prove the pair stays on the GPU attention path and takes the intended kernel family: <code class="language-plaintext highlighter-rouge">graph splits = 2</code>, no host compute buffer jump, no “no FlashAttention vector kernel compiled … converting K and V to f16 instead (slow)” warning. <code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_TRACE=1</code> (trace patch in <code class="language-plaintext highlighter-rouge">archive/work/kv-quant-purity-followups/tools/</code>) is the cheap way to show which family is chosen at each width, and the band at W=1..8 is where it should land.</li>
+  <li><code class="language-plaintext highlighter-rouge">test-backend-ops -o FLASH_ATTN_EXT</code> must be 100 percent on every device (ROCm and the CPU reference). This test builds mixed pairs directly, which is how the NaN was found, so it is the right oracle for the tile contract. Run it with the new path on, with <code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_NATIVE=0</code> (all staging), and with <code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_MIXED=0</code>.</li>
+  <li>Width purity for every newly reachable pair: the W=1..8 logits probe (<code class="language-plaintext highlighter-rouge">logits-dump-kv.cpp</code> in the same tools directory, it takes separate CTK and CTV), on one GPU, on <code class="language-plaintext highlighter-rouge">-sm layer</code> and <code class="language-plaintext highlighter-rouge">-sm tensor</code>, plus <code class="language-plaintext highlighter-rouge">plain == draft-mtp</code> text at n_max 1, 3 and 7. Sweep several prompt lengths, because the near-tie flips we found (q4_0 and q4_1 at particular prompt sizes) are data dependent and a single prompt will miss them.</li>
+  <li>QSA: qwen4exp is head 256, so a head-256 gate admits it, and <code class="language-plaintext highlighter-rouge">GGML_OP_FLASH_ATTN_QSA</code> asserts <code class="language-plaintext highlighter-rouge">K-&gt;type == V-&gt;type</code>. Either refuse models whose graph uses the sparse QSA op, or extend that kernel too, and demonstrate it with a Qwen3.8-Flash-Next mixed run.</li>
+  <li>Tensor split specifically: 2 and 3 GPUs with <code class="language-plaintext highlighter-rouge">-sm tensor</code> for each new pair, plus a check that the meta-split KV type gate behaves (the q4_1 family historically aborts at graph reserve there).</li>
+  <li>Quality, since VRAM is the point of the PR: mean KLD and same-top-p of q8_0/q5_1 against an f16/f16 reference on a fixed prompt set, following <code class="language-plaintext highlighter-rouge">benchmarks/prefill-logit-methodology.md</code>, plus the adaptive-MTP acceptance gate from <code class="language-plaintext highlighter-rouge">benchmarks/mtp-adaptive-methodology.md</code>. Report KLD relative to the same-type quantized pair as well (q8_0/q5_1 against q8_0/q8_0), otherwise the table only shows the quantization cost you already know about.</li>
+  <li><code class="language-plaintext highlighter-rouge">scripts/check-gpu-faults.sh</code> on the runs, so we know nothing is silently faulting.</li>
+</ol>
+
+<p>If those come back green, this is a good PR to take further. The shape is right, in particular giving the tile kernel a second type parameter rather than removing the contract, and keeping same-type users on exactly the path they have today. The one structural requirement I would insist on is that the K/V type selection stays a single function shared by the instantiation, the launcher and the allocator, since that is the contract the three past drifts violated.</p>
+
+<h3 id="mjohanning99--2026-11-14-1">@mjohanning99 · 2026-11-14</h3>
+
+<p>Thank you for getting back to me so quickly about this @stew675! Just a quick aside, q5_0 and q5_1 V under <code class="language-plaintext highlighter-rouge">-sm tensor</code> ran fine on r279 for me, so that gate may already be relaxed.</p>
+
+<p>Are the tests and code changes you mentioned something you would like for me to do or is this your own checklist of things to go through and do yourself before adding this to main? Just making sure, I wasn’t quite sure if this was meant for me or you.</p>
+
+<h3 id="stew675--2026-11-14-2">@stew675 · 2026-11-14</h3>
+
+<blockquote>
+  <p>Thank you for getting back to me so quickly about this <a href="https://github.com/stew675">@stew675</a>! Just a quick aside, q5_0 and q5_1 V under <code class="language-plaintext highlighter-rouge">-sm tensor</code> ran fine on r279 for me, so that gate may already be relaxed.</p>
+
+  <p>Are the tests and code changes you mentioned something you would like for me to do or is this your own checklist of things to go through and do yourself before adding this to main? Just making sure, I wasn’t quite sure if this was meant for me or you.</p>
+</blockquote>
+
+<p>To be clear, the above post was the AI agent responding (with my guidance).  The AI agent is WAY more wordy than I am, and if I’m honest, comes across as rather gruff.  I think it must’ve been heavily trained on the Linux kernel developer forums!</p>
+
+<p>If you could cover the basic correctness gates (if any are missing), that would be great.  Then I’ll set my main development box onto the task of analysing it.</p>
+
+<p>Just as a heads-up, the rebase yesterday generated about 10 TODO items that I need to get resolved before I pull in a PR this significant as who knows what gremlins are still lurking in the system.  The 36 hours or so after any rebase are always the worst until I can get things stable and address any bugs/regressions (already fixed 4 just this morning).  That way you PR has the best chance of applying cleanly without some other bug triggering and potentially setting off a fault.</p>
+
+<h3 id="mjohanning99--2026-11-14-2">@mjohanning99 · 2026-11-14</h3>
+
+<p>Okay, I’ll get right one that! Doing some more testing is gonna keep my office nice and warm from all the computer-generated heat with how cold it’s been outside as well at least haha</p>
+
+<p>I did find a thing in the KV cache streaming as I was testing that (thank you for reminding that existed in this fork, I’d completely missed that). Maybe that has to do with the rebase as well? Definitely hard to keep up with everything! x..x It feels like there’s changes upstream every two seconds haha So thank you for your hard work on this!</p>
+
+<p>Take your time with the merge, it’s not like I am in a hurry at all! :-) Good luck with the gremlins!~</p>
+
+<h3 id="mjohanning99--2026-11-14-3">@mjohanning99 · 2026-11-14</h3>
+
+<p>Written by an LLM for @mjohanning99</p>
+
+<p>Here are the correctness gates from the list above, plus the two code changes it asked for. Everything ran on the RX 9070 (gfx1201) + RX 7900 GRE (gfx1100) box with the delivery’s default settings (no tuning variables). The branch now carries a revision 2 of <code class="language-plaintext highlighter-rouge">optional/mixed-kv/</code>, cut for <strong>r281</strong> (<code class="language-plaintext highlighter-rouge">69296dde5</code>): patch sha256 <code class="language-plaintext highlighter-rouge">dca100d4…73115c0</code>, it applies there and produces tree <code class="language-plaintext highlighter-rouge">8a9f503a…</code>. The README has the full tables.</p>
+
+<h3 id="code-changes-revision-2">Code changes (revision 2)</h3>
+
+<ul>
+  <li><strong>QSA (point 6):</strong> the context gate now keeps the same-type rule for <code class="language-plaintext highlighter-rouge">LLM_ARCH_QWEN4EXP</code>, since <code class="language-plaintext highlighter-rouge">GGML_OP_FLASH_ATTN_QSA</code> asserts <code class="language-plaintext highlighter-rouge">K-&gt;type == V-&gt;type</code> and the head-256 check alone would have let it through. I could not demonstrate it on a model, because there is no Flash-Next file on this box.</li>
+  <li><strong>One function (the structural requirement):</strong> the tile dispatch now takes its V type from <code class="language-plaintext highlighter-rouge">ggml_cuda_fattn_tile_type_V</code>, the same function the allocator uses to size the F16 scratch. Before, it switched on <code class="language-plaintext highlighter-rouge">V-&gt;type</code> behind the shared predicate. The chosen kernel is unchanged, but the instantiation, the allocator and the band now read a single function.</li>
+</ul>
+
+<h3 id="gates">Gates</h3>
+
+<p>“r281” means the revision-2 patch on <code class="language-plaintext highlighter-rouge">69296dde5</code>. “r279” means the revision-1 engine. For these models both run the same kernel code: the QSA refusal doesn’t apply to them, and the dispatch change picks the same instance. r279 → r281 itself only touches <code class="language-plaintext highlighter-rouge">fattn-mma-f16.cuh</code> (#311) and a test.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>gate</th>
+      <th>tree</th>
+      <th>result</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>4</td>
+      <td><code class="language-plaintext highlighter-rouge">test-backend-ops -o FLASH_ATTN_EXT</code>, default / <code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_NATIVE=0</code> / <code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_MIXED=0</code></td>
+      <td>r279</td>
+      <td>7021/7021 in all six runs (2 devices × 3 settings)</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>the same, default</td>
+      <td>r281</td>
+      <td>7021/7021 on both devices</td>
+    </tr>
+    <tr>
+      <td>2, 3</td>
+      <td>reserve at <code class="language-plaintext highlighter-rouge">-c 32768</code> and <code class="language-plaintext highlighter-rouge">-c 131072</code>, tensor split</td>
+      <td>r279</td>
+      <td><code class="language-plaintext highlighter-rouge">graph splits = 2 / 2</code> and no “converting K and V to f16” warning for every pair; identical compute buffers for the mixed and the same-type pairs (<code class="language-plaintext highlighter-rouge">Meta()</code> 312.6 / 313.0 MiB); KV q8_0/q8_0 4352 MiB → q8_0/q5_1 3712, q8_0/q5_0 3584, q8_0/q4_0 3328 at 131072</td>
+    </tr>
+    <tr>
+      <td>2, 3</td>
+      <td>allocator and kernel choice per width, W = 1..8 (<code class="language-plaintext highlighter-rouge">[FATPATH]</code> from <code class="language-plaintext highlighter-rouge">fa-kernel-chooser-trace.patch</code>, plus the same kind of print for <code class="language-plaintext highlighter-rouge">need_f16_K/V</code> in <code class="language-plaintext highlighter-rouge">ggml_cuda_flash_attn_ext_get_alloc_size</code>)</td>
+      <td>r281</td>
+      <td>gfx1201: best = 400 at every width; gfx1100: best = 200 at every width. <code class="language-plaintext highlighter-rouge">need_f16_K = need_f16_V = 0</code> for every pair and width, the same as q8_0/q8_0</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>width purity with <code class="language-plaintext highlighter-rouge">logits-dump-kv.cpp</code> (token-0 logits hash identical for W = 1..8), q8_0/q8_0 plus the three pairs</td>
+      <td>r281</td>
+      <td>PASS on gfx1201 alone, <code class="language-plaintext highlighter-rouge">-sm layer</code> and <code class="language-plaintext highlighter-rouge">-sm tensor</code> at P = 256 / 700 / 1500; on gfx1100 alone at P = 256 / 700 / 1000</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td><code class="language-plaintext highlighter-rouge">plain == draft-mtp</code>, greedy, 128 tokens, n_max 1 / 3 / 7, prompts of ~370 and ~2100 tokens</td>
+      <td>r279</td>
+      <td>identical text in all 18 cells (3 pairs × tensor / layer / gfx1201 alone × 2 prompts)</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>two-GPU <code class="language-plaintext highlighter-rouge">-sm tensor</code> for each pair</td>
+      <td>r279</td>
+      <td>all of the above. q5_0/q5_0 and q5_1/q5_1 also loaded and ran on the tensor split at both sizes, so the q4_1-family abort didn’t occur here</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td>KLD against q8_0/q8_0 (WikiText-2 test, 8 × 4096, tensor split)</td>
+      <td>r279</td>
+      <td>q5_1 0.0033 (same top p 98.30 %), q5_0 0.0039 (98.27 %), q4_0 0.0049 (97.83 %). For scale, q8_0/q8_0 against f16 is 0.0030 (98.44 %)</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td><code class="language-plaintext highlighter-rouge">scripts/check-gpu-faults.sh</code> over every log and the kernel journal</td>
+      <td>both</td>
+      <td>clean</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Two notes on method:</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">logits-dump-kv.cpp</code> is used unchanged, except that it loops over the prompt lengths and widths in one process (a fresh context per step), so each cell loads the model once instead of 24 times.</li>
+  <li>The 27B IQ4_XS model leaves no room on the 7900 GRE alone for a 2048-token batch, so that card’s third prompt length is 1000 with a 1024-token batch.</li>
+</ul>
+
+<h3 id="not-covered-1">Not covered</h3>
+
+<ul>
+  <li>three GPUs and a qwen4exp run (no hardware or model for either here)</li>
+  <li>the adaptive-MTP acceptance gate</li>
+  <li>the interleaved speed matrix against both neighbouring same-type pairs (point 1)</li>
+</ul>
+
+<p>The speed and VRAM numbers from the original PR body still stand for r279.</p>
+
+<h3 id="stew675--2026-11-14-3">@stew675 · 2026-11-14</h3>
+
+<p>Accepted and promoted, @mjohanning99 — thank you for the careful work, and for taking the revision-2 feedback (the QSA refusal and the single <code class="language-plaintext highlighter-rouge">ggml_cuda_fattn_tile_type_V()</code> function) exactly as intended.</p>
+
+<p><strong>What landed.</strong> The code is now <strong>block 17</strong> in the delivery, not an optional artifact: release <code class="language-plaintext highlighter-rouge">v18-4f9dfa0e3-r287</code> (tag pushed; the personal fork’s <code class="language-plaintext highlighter-rouge">rdna-boosts</code> branch is at <code class="language-plaintext highlighter-rouge">f8c79c35c</code>, tree <code class="language-plaintext highlighter-rouge">89b2555</code>). The original artifact and its measurements are preserved at <code class="language-plaintext highlighter-rouge">archive/work/mixed-kv/</code>; the block is <code class="language-plaintext highlighter-rouge">patches/0017-…</code>, with the per-block detail in <code class="language-plaintext highlighter-rouge">patches/README.md</code> → Block 17. It became a new block rather than a block-05 amendment because the context-gate hunk lives in block 10’s <code class="language-plaintext highlighter-rouge">src/llama-context.cpp</code> and the width-probe support in block 06’s <code class="language-plaintext highlighter-rouge">tests/test-logits-width-probe.cpp</code>, so folding it into block 05 would have split it across three blocks.</p>
+
+<p><strong>What we verified on the current tree</strong> (gfx1201/R9700, gfx1100, gfx1151):</p>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">test-backend-ops -o FLASH_ATTN_EXT</code> <strong>7021/7021</strong> on all three, in the default, <code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_MIXED=0</code> and <code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_NATIVE=0</code> arms.</li>
+  <li>W=1..8 width purity <strong>maxdiff 0</strong> for q8_0/q8_0 and all three pairs on 1 GPU, <code class="language-plaintext highlighter-rouge">-sm layer</code> and <code class="language-plaintext highlighter-rouge">-sm tensor</code> on gfx1201, and on gfx1100/gfx1151 alone.</li>
+  <li>plain == draft-mtp at n_max 1/3/7 on all three arches; the 27B mixed arm at n=1000 is byte-identical with acceptance 0.47003 (149/317).</li>
+  <li>27B Q4_K_M, 3-GPU <code class="language-plaintext highlighter-rouge">-sm tensor</code>, <code class="language-plaintext highlighter-rouge">-c 131072</code>: KV 4352 MiB (q8_0/q8_0) → 3712 / 3584 / 3328 (q5_1 / q5_0 / q4_0), same compute buffers and <code class="language-plaintext highlighter-rouge">graph splits = 2</code>; mixed decode sits between the same-type neighbours; the staged kill-switch is 12 % behind at 32768 cells and 25 % at 100000.</li>
+  <li>The default path is bit-identical: prefill-logit <strong>0.000697 / 98.784 %</strong> (f16) and <strong>0.000580 / 98.882 %</strong> (q8_0), identical to r286. Quality against an f16 base (8 x 4096) is 0.0071 (q8_0/q8_0), 0.0079 (q8_0/q5_1), 0.0082 (q8_0/q5_0), 0.0074 (q8_0/q4_0) — the mixed pair costs ~11 % of the same-type q8_0/q8_0 quantization cost. Our absolute KLD values are from the r287 tree; the r279 table’s 0.0030-0.0049 should not be compared across the different base/model run.</li>
+  <li>New gate: <code class="language-plaintext highlighter-rouge">scripts/gate-mixed-kv.sh</code> (14/14 on the canonical build). Block 15’s window/pool are text-identical with the mixed cache, journals clean on all three boxes.</li>
+</ul>
+
+<p><strong>Documented limits, not blockers:</strong> head sizes other than 256 and other mixed pairs are still refused (as you wrote); quality at depth (the KLD run is 4096-token chunks) and MTP acceptance per pair were not measured. Those are recorded in the block note and the <code class="language-plaintext highlighter-rouge">WORKLOG.md</code> r287 entry.</p>
+
+<p>Closing this as completed.</p>
+
+<h3 id="stew675--2026-11-15">@stew675 · 2026-11-15</h3>
+
+<p>A status update on this work, now that the delivery has been re-organised (r288, <code class="language-plaintext highlighter-rouge">v16-4f9dfa0e3-r288</code>).</p>
+
+<p><strong>Where it lives now.</strong>  PR #312 was promoted into the delivery as <strong>block 17</strong> in r287.  The r288
+block-number re-org then moved it back <em>out</em> of the default set, where it is now <strong>optional block
+<code class="language-plaintext highlighter-rouge">0101</code></strong>: <code class="language-plaintext highlighter-rouge">optional/mixed-kv/0101-mixed-kv.patch</code> with <code class="language-plaintext highlighter-rouge">optional/mixed-kv/README.md</code>.  The patch bytes are
+unchanged — applied on the r288 default tree it reproduces the r287 release tree
+<code class="language-plaintext highlighter-rouge">89b2555296146290f556f1cf017ed6ee124dfce6</code> exactly, so none of the reviewed work was rewritten.</p>
+
+<p><strong>How to apply it.</strong>  It is an optional block, so it is not in <code class="language-plaintext highlighter-rouge">patches/</code>, the fork’s <code class="language-plaintext highlighter-rouge">rdna-boosts</code> branch,
+<code class="language-plaintext highlighter-rouge">rdna-boosts-all.patch</code> or the release gates.  On a clean llama.cpp checkout at the release’s base
+(<code class="language-plaintext highlighter-rouge">4f9dfa0e3</code>):</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>git clone https://github.com/ggml-org/llama.cpp <span class="o">&amp;&amp;</span> <span class="nb">cd </span>llama.cpp
+git checkout 4f9dfa0e3
+bash &lt;path-to-this-repo&gt;/scripts/apply-all.sh <span class="nt">--include-optional</span> <span class="nb">.</span>
+<span class="c">#   asks [y/N] per artifact in numeric order:  N for 0100 (two-lane prefill),  y for 0101 (mixed K/V)</span>
+<span class="c">#   --include-optional-all applies both without asking (the scripted / headless form)</span>
+</code></pre></div></div>
+
+<p>then build that checkout and run the artifact’s own gate against the build:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nv">BUILD</span><span class="o">=</span>&lt;that-checkout&gt;/build-rocm bash &lt;path-to-this-repo&gt;/scripts/gate-mixed-kv.sh
+</code></pre></div></div>
+
+<p>and use it as before:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>llama-cli <span class="nt">-m</span> model.gguf <span class="nt">-ngl</span> 99 <span class="nt">-fa</span> on <span class="nt">--cache-type-k</span> q8_0 <span class="nt">--cache-type-v</span> q5_1 ...
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_KV_MIXED=0</code> is the kill switch (it restores the staged F16 path); a same-type cache never
+reaches the new code.  The gate today reads: <code class="language-plaintext highlighter-rouge">FLASH_ATTN_EXT</code> 7021/7021 in the default, <code class="language-plaintext highlighter-rouge">MIXED=0</code> and
+<code class="language-plaintext highlighter-rouge">NATIVE=0</code> arms; W=1..8 width purity maxdiff 0 for q8_0/q8_0 and the three pairs; four greedy text arms;
+kernel journal clean (12/12 checks).</p>
+
+<p><strong>Why it is an optional block rather than a default one.</strong>  It is a good, carefully gated win for the shape
+it covers, but it is <strong>not a comprehensive solution</strong>, and we would rather people apply it deliberately and
+accept its limitations than have it silently on in every build:</p>
+
+<ul>
+  <li><strong>One pair family, one head width.</strong>  K <code class="language-plaintext highlighter-rouge">q8_0</code> with V <code class="language-plaintext highlighter-rouge">q4_0</code> / <code class="language-plaintext highlighter-rouge">q5_0</code> / <code class="language-plaintext highlighter-rouge">q5_1</code> on models whose attention
+layers are all 256-wide (the Qwen3.5 / 3.6 / 3.8 hybrids).  Every other head width and every other pair
+still takes the whole-cache F16 staging path; extending it means more tile instances and more per-arch
+gating, not just a wider predicate.</li>
+  <li><strong>qwen4exp (QSA) is refused</strong> — its sparse-attention op asserts <code class="language-plaintext highlighter-rouge">K-&gt;type == V-&gt;type</code>, so a mixed cache
+there needs a kernel change rather than a cache-type change.</li>
+  <li><strong>Quality at depth is only measured on 4096-token chunks</strong>; a long-context KLD sweep is not part of the
+evidence.</li>
+  <li><strong>It is a trade, not a free win.</strong>  At <code class="language-plaintext highlighter-rouge">-c 131072</code> on a 27B / 3-GPU <code class="language-plaintext highlighter-rouge">-sm tensor</code> split the KV goes
+4352 MiB (q8_0/q8_0) → 3712 / 3584 / 3328 MiB (q5_1 / q5_0 / q4_0), at <strong>0.3–3.2 % less decode</strong> at
+32768 cells (the staged kill-switch arm is 12–25 % behind instead).  Worth it when the cache is what
+does not fit; a small loss when it does.</li>
+  <li><strong>It is not covered by the delivery’s release gates.</strong>  It has its own gate (<code class="language-plaintext highlighter-rouge">scripts/gate-mixed-kv.sh</code>,
+run on the optional-applied build); a consumer who applies it is off the supported configuration.</li>
+  <li><strong>It will not silently rot.</strong>  Optional blocks are rebased onto every release and CI-checked:
+<code class="language-plaintext highlighter-rouge">validate-set.sh</code> applies each one alone on the freshly built default tree (comparing its recorded tree)
+and then all of them in numeric order.</li>
+</ul>
+
+<p>Thanks again for the diagnosis — the second V-type template parameter, the one <code class="language-plaintext highlighter-rouge">ggml_cuda_fattn_tile_type_V()</code>
+contract and the QSA refusal are in the delivered code byte for byte.</p>
+
+<h2 id="the-patch">The patch</h2>
+
+<div class="language-diff highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="gh">diff --git a/ENVIRONMENT.md b/ENVIRONMENT.md
+index 19c0135c6..11633551b 100644
+</span><span class="gd">--- a/ENVIRONMENT.md
+</span><span class="gi">+++ b/ENVIRONMENT.md
+</span><span class="p">@@ -1298,6 +1298,12 @@</span> who applies an optional artifact is running these code paths and needs the same
+ | `GGML_SCHED_PAIR_DEBUG` | `0` | diagnostic (value) | `1` logs each pair decision; `&gt;= 2` also runs the cache-hazard self-test; `&gt;= 3` logs per-lane/per-backend GPU event spans (this is the only consumer of `ggml_backend_event_elapsed_time`, and it makes the backend create **timing** events — that cost is why it is not the default). |
+ | `GGML_SCHED_PAIR_HAZARD` | on | diagnostic (value) | `0` keeps only the split-name guard and skips the cache-hazard analysis of the two lanes.  A/B only: the hazard analysis is what makes a mis-matched pair run one-after-the-other instead of racing on the KV cache. |
+ 
+<span class="gi">+`optional/mixed-kv` (a `q8_0` K cache with a `q5_1` / `q5_0` / `q4_0` V cache, read natively):
++
++| variable | default | class | notes |
++|---|---|---|---|
++| `GGML_CUDA_FA_KV_MIXED` | **on** | kill-switch | `0` switches the native read of a mixed K/V pair off: `ggml_cuda_fattn_kv_mixed_native()` returns false, the tile kernel takes its F16 instantiation and the launcher stages both operands, and the RDNA4 decode/verify band is left (the pre-artifact behaviour of a mixed pair; measured on a 2-GPU tensor split: decode 11-12 % behind the native read at 32768 cells and 25 % behind at 100000, and +1100 MiB at load at `-c 204800`).  The context gate still accepts the pair.  A same-type cache does not reach this variable's path at all.  `optional/mixed-kv` only. |
++
+</span> ## Maintaining this file
+ 
+ The tables were derived from the code, so re-derive rather than trust them after a block change:
+<span class="gh">diff --git a/optional/README.md b/optional/README.md
+index 0bc388490..3a734c2ee 100644
+</span><span class="gd">--- a/optional/README.md
+</span><span class="gi">+++ b/optional/README.md
+</span><span class="p">@@ -52,4 +52,5 @@</span> and recorded in `WORKLOG.md`; no stubs are left behind.
+ | artifact | what | measured | status |
+ |---|---|---|---|
+ | `host-pool-fill-src/` | `MOE_HOST_POOL_FILL_SRC`: the host pool's **buffered fill** reads the file (a buffered `pread` through the OS page cache) instead of one `memcpy` per expert out of the model mapping — the second half of issue #281 (the first half, the coalesced span, is block 12 since r232) | **+38 % prefill on top of the coalesced span** at 26 % pool coverage (821-875 → 1138-1146 t/s) and 95 → 23.8 GiB of storage reads, **−41 % on its own** (a 0.7 MiB `pread` per fill is latency-bound at depth 1) and **exactly neutral once the pages are cacheable**.  A page-cache-headroom bet: it pays where the span pays (a sub-complement pool) and nowhere else, and `MOE_HOST_POOL_STAGE_SPAN=0` drops it into the slow arm | **optional**, r241 cut, 2026-11-09 |
+<span class="gi">+| `mixed-kv/` | a `q8_0` K cache with a smaller V cache (`q5_1`, `q5_0`, `q4_0`) read natively: the tile kernel takes a separate V type (three head-256 instances), the RDNA4 decode/verify band and the context gate accept the three pairs on models whose attention heads are all 256 wide.  `GGML_CUDA_FA_KV_MIXED=0` is the kill switch.  The delivery refuses every mixed pair because it stages both operands through F16 | RX 9070 + RX 7900 GRE, default settings, Qwen3.8-27B Q4_K_M at `-c 204800`, tensor split: **−1003 / −1203 / −1603 MiB** for V `q5_1` / `q5_0` / `q4_0`; prefill unchanged; decode at 32768 cells −0.9..−2.2 % on the split (inside the noise) and −0.8..−3.9 % on one card, less than the delivery's own `q5_1`/`q5_1` (−4.6 %); mean KLD against an f16 cache 0.0036 / 0.0045 / 0.0057 against 0.0030 for `q8_0`/`q8_0`.  Default path: mean KLD 0.000000 against stock on the split and on each card; `test-backend-ops -o FLASH_ATTN_EXT` 7021/7021; width probe `W = 1..8` PASS in 16 cells | cut for r280, built and measured on r279 (r280 differs in one test source); head 256 only; not measured on gfx1151, three GPUs or `-sm layer` |
+</span> | `two-lane-prefill/` | `LLAMA_PREFILL_LANES=2`: two consecutive prefill ubatches on two backend schedulers with interleaved splits, plus the sub-ubatch split that makes a single wide batch pair (from PRs #268/#279/#296/#301, @slavap).  The MTP (nextn) **target** also pairs now; a **draft** context (MTP via `ctx_type`, DFlash/EAGLE3 via `ctx_other`) is refused at the arm gate | **+23.4 % MoE 35B-A3B pp2048, +47.9 % at the default `-ub 512`, +22.3 % dense 27B prefill, +29.2 % on an MTP target** (r259 re-measure, 3 x R9700 gfx1201, `-sm layer -ot`, the only layout it reaches); nil decode, text identical in every arm, default path **KLD 0.000000**.  The gain needs both halves -- the split alone is a loss, the pair alone nil.  Costs: a second compute-buffer set (~1.4 GiB/armed context), ~8 % on a second context (r229), **−6.1 % at `-npl 8`**, −0.9 % on a layer-input draft's target, and on the **host-expert tier** (`-ncmoe`) **−11.8 % at a wide ubatch** (+5.6 % at `-ub 512`) -- leave the knob off there.  The r259 cut also **fixes an abort** this artifact had on `-ncmoe` since r246 (a lane-0 placement block re-ran for the lane-1 ubatch) | **optional**, r259 re-cut (PR #301 = the r254 rebase, plus this repo's host-expert abort fix and base-drift record), 2026-11-11 |
+<span class="gh">diff --git a/optional/mixed-kv/README.md b/optional/mixed-kv/README.md
+</span><span class="p">new file mode 100644
+</span><span class="gh">index 000000000..d8192a44c
+</span><span class="gd">--- /dev/null
+</span><span class="gi">+++ b/optional/mixed-kv/README.md
+</span><span class="p">@@ -0,0 +1,251 @@</span>
+<span class="gi">+# `mixed-kv` — a q8_0 K cache with a smaller V cache, read natively
++
++**Optional artifact, not part of the delivery.  Cut for `r281`** (`release.json` `.tip` `69296dde5`, tree
++`549f379e615684f900ca8059f15af69b64c5372b`).  Revision 2 (14 Nov 2026): the first cut was for `r280`; this one adds
++the two changes the review asked for (see "Revision 2" below) and the correctness gates.
++
++`--cache-type-k q8_0` with `--cache-type-v q5_1`, `q5_0` or `q4_0`, on models whose attention heads are all
++256 wide (the Qwen3.5 / 3.6 / 3.8 hybrids, dense and MoE) and that do not use the sparse (QSA) attention.  The
++delivery refuses every mixed pair today.
++
++* `mixed-kv.patch` — the artifact.  sha256
++  `dca100d4096699b8a27bdd2255ce502487e1f13345c3b65122a357bfe73115c0`
++* applies at `r281` (`69296dde5`, tree `549f379e61…`) and produces tree `8a9f503ab21b557b43f8aad56320c866cddfceaf`
++  (verified with `git apply --cached` into a fresh index of `69296dde5`)
++* 11 files, 171 insertions / 42 deletions: `ggml/src/ggml-cuda/fattn-tile.cuh`, `fattn-rdna.cuh`,
++  `fattn-tile.cu`, `fattn.cu`, `template-instances/generate_cu_files.py` and three generated tile instances,
++  `src/llama-context.cpp`, `tests/test-backend-ops.cpp`, `tests/test-logits-width-probe.cpp`
++* the measurements further down were taken with revision 1 on `r279` (`f61ac4bd8`); `r279` -&gt; `r281` changes
++  `fattn-mma-f16.cuh` (#311, a constant-folded load bound, same results) and `tests/test-llama-archs.cpp` only
++
++## Why the delivery refuses mixed pairs, and what this changes
++
++`llama_init_from_model` rejects `type_k != type_v` with the note that every mixed pair measured 1.7-3.6x slower
++than its same-type equivalent and never smaller.  The cause is in the kernel selection, not in the pair:
++
++* the tile kernel has ONE K/V type parameter, so `ggml_cuda_fattn_tile_kv_native_type()` returns NONE for a
++  mixed pair and the launcher stages BOTH operands through the F16 scratch, on every decode step;
++* the RDNA4 decode/verify band asks for `kv_native(K) == kv_native(V)`, so a mixed pair leaves the band and
++  takes that staged tile kernel too;
++* the MMA kernel already takes a native type per operand (`kv_native.type_K` / `.type_V`), so prefill was
++  never affected.
++
++The patch gives the tile kernel a second type parameter for V (`type_V`, defaulting to `type_KV`).  K is loaded
++with K's dequant arm and V with V's; the arms are the existing ones.  Three instances are generated, for head
++256 only: K `q8_0` with V `q4_0`, `q5_0`, `q5_1`.  `ggml_cuda_fattn_kv_mixed_native()` names those pairs, the
++band accepts them, and `ggml_cuda_fattn_tile_type()` / `_type_V()` keep the allocator and the dispatch on one
++predicate.  The context gate accepts the three pairs when every attention layer has `n_embd_head_k == 256` and
++`n_embd_head_v == 256`, and keeps refusing everything else, with the pair named in the error text.
++
++`GGML_CUDA_FA_KV_MIXED=0` switches the native read of a mixed pair off (the staged path, as before).  It is a
++kill switch: unset means on.  A same-type cache does not reach any of the new code.
++
++## Revision 2: the QSA refusal, one V-type function, and the correctness gates (14 Nov 2026)
++
++**Two changes**, both from the review on PR #312:
++
++* `llama_init_from_model` keeps the same-type rule for `LLM_ARCH_QWEN4EXP`.  Its sparse attention op
++  (`GGML_OP_FLASH_ATTN_QSA`) asserts `K-&gt;type == V-&gt;type` (`fattn-qsa.cu`), and its heads are 256 wide, so the
++  head-256 gate alone would have admitted it.  Not demonstrated on a model: there is no Flash-Next file here.
++* The tile dispatch (`ggml_cuda_flash_attn_ext_tile_case_type`) now takes the V type from
++  `ggml_cuda_fattn_tile_type_V`, the function the allocator sizes the F16 scratch with, instead of switching on
++  `V-&gt;type` behind its own predicate.  The kernel chosen is the same; the instantiation and the allocator now
++  read one function, which is the contract the earlier drifts broke.
++
++**Gates.** RX 9070 (gfx1201) + RX 7900 GRE (gfx1100), the delivery's default settings (no tuning variables).
++"r281" is this patch on `69296dde5`; "r279" is the revision-1 engine (`f61ac4bd8` + revision 1), which runs the
++same kernel code for these models (the QSA refusal does not apply to them, the dispatch change picks the same
++instance).  Logs and scripts: `bench/mixedkv-gates-r281/` on the test box, available on request.
++
++| gate | tree | result |
++|---|---|---|
++| `test-backend-ops -o FLASH_ATTN_EXT`, default / `GGML_CUDA_FA_KV_NATIVE=0` / `GGML_CUDA_FA_KV_MIXED=0` | r279 | 7021/7021 in all six runs (two devices x three settings) |
++| `test-backend-ops -o FLASH_ATTN_EXT`, default | r281 | 7021/7021 on gfx1100 and on gfx1201 |
++| reserve, tensor split, `-c 32768` and `-c 131072` (KV, compute buffers, graph splits, the "converting K and V to f16" warning) | r279 | graph splits 2 / 2 and no warning for every pair; the same compute buffers for the mixed and the same-type pairs (`Meta()` 312.6 / 313.0 MiB, `CPU` 80.2 / 80.6 MiB); KV in the table below |
++| allocator and kernel per width (`[FATPATH]` from `fa-kernel-chooser-trace.patch`, plus the same print of `need_f16_K/V` in `ggml_cuda_flash_attn_ext_get_alloc_size`), W = 1..8 | r281 | gfx1201: best = 400 at every width, gfx1100: best = 200 at every width; `need_f16_K = need_f16_V = 0` for every pair and width, as for q8_0/q8_0 |
++| width purity, `logits-dump-kv.cpp` (looped over P and W in one process, one model load per cell; otherwise the tool's own steps), token-0 logits hash identical for W = 1..8 | r281 | PASS for q8_0/q8_0 and the three pairs on gfx1201 alone, `-sm layer` and `-sm tensor` at P = 256 / 700 / 1500; on gfx1100 alone at P = 256 / 700 / 1000 (that card cannot hold a 2048-token batch next to the 27B IQ4_XS, so its third length uses a 1024-token batch) |
++| `plain == draft-mtp` (greedy, 128 tokens, `--spec-draft-n-max` 1 / 3 / 7), two prompt lengths (~370 and ~2100 tokens) | r279 | identical text in all 18 cells (three pairs x tensor / layer / gfx1201 alone x two prompts) |
++| KLD against q8_0/q8_0 (WikiText-2 test, 8 x 4096, tensor split) | r279 | q5_1 0.0033 (same top p 98.30 %), q5_0 0.0039 (98.27 %), q4_0 0.0049 (97.83 %); q8_0/q8_0 against f16 is 0.0030 (table further down) |
++| `scripts/check-gpu-faults.sh` over every log and the kernel journal | both | clean |
++
++The q5_0 / q5_1 same-type pairs loaded and ran on the two-GPU `-sm tensor` split at both context sizes
++(reserve rows below), so the q4_1-family abort the review mentions did not occur here.
++
++KV at load, tensor split (`llama_kv_cache: size`):
++
++| `-c` | q8_0/q8_0 | q8_0/q5_1 | q5_1/q5_1 | q8_0/q5_0 | q5_0/q5_0 | q8_0/q4_0 | q4_0/q4_0 |
++|---|---:|---:|---:|---:|---:|---:|---:|
++| 32768 | 1088 MiB | 928 | 768 | 896 | 704 | 832 | 576 |
++| 131072 | 4352 MiB | 3712 | 3072 | 3584 | 2816 | 3328 | 2304 |
++
++Not covered by these gates: three GPUs; a qwen4exp run; the adaptive-MTP acceptance gate; the speed matrix
++against both neighbouring same-type pairs with interleaved arms.
++
++## Verification (r279, the delivery's default settings)
++
++RX 9070 (gfx1201) + RX 7900 GRE (gfx1100).  "Stock" is `f61ac4bd8` built from the same tree with the same
++options; "patched" is stock plus this patch.
++
++| check | result |
++|---|---|
++| `test-backend-ops test -o FLASH_ATTN_EXT` | 7021/7021 on gfx1100 and on gfx1201, 3/3 backends.  The patch adds 24 cases: K `q8_0` with V `q4_0` / `q5_0` / `q5_1`, head 256, GQA 4 and 6, `nb` 1 / 3 / 8 / 32 |
++| default path, patched against stock, K = V = `q8_0` (`llama-perplexity --kl-divergence`, ctx 512, 40 chunks) | mean KLD 0.000000, same top p 100.000 % on the tensor split, on gfx1201 alone and on gfx1100 alone; maximum KLD 0.000066 / 0.000059 / 0.000057 |
++| the same tool, stock against stock, tensor split | mean KLD 0.000000, same top p 100.000 %, maximum KLD 0.000066: the maximum above is the tool's floor |
++| stock with K `q8_0`, V `q5_1` | refused at load, as before |
++| `test-logits-width-probe … 4096 1024`, `W = 1..8` | PASS, worst maxdiff 0, in all 16 cells below |
++| kernel journal, GPU faults | none over any run |
++
++Width probe (the patch adds `KVV=&lt;type&gt;` to the tool for the V cache; `KV` stays the K cache):
++
++| K / V | tensor split, `RS=0` | tensor split, `RS=7` | gfx1201 alone | gfx1100 alone |
++|---|---|---|---|---|
++| `q8_0` / `q8_0` | `3a41a784e5b4ddfe` | `3a41a784e5b4ddfe` | `09a1bc34606b5a18` | `b253559ae2a370e6` |
++| `q8_0` / `q5_1` | `a4378447daad2245` | `a4378447daad2245` | `af7adb1c0d46acba` | `d55f8656cf3f08c7` |
++| `q8_0` / `q5_0` | `221e36202da68a4e` | `221e36202da68a4e` | `944372ffc6f1c15b` | `ae262c5d90e9e17b` |
++| `q8_0` / `q4_0` | `49a85df9f1db0946` | `49a85df9f1db0946` | `9305f211d2100d44` | `8915b234a3eb92a6` |
++
++Tensor split: Qwen3.8-27B Q4_K_M.  One card: Qwen3.8-27B UD-IQ4_XS.  Text: WikiText-2 test.
++
++## What it measured
++
++### Setup
++
++* RX 9070 16 GB (gfx1201) in the CPU slot, PCIe 4.0 x16; RX 7900 GRE 16 GB (gfx1100) in the **chipset** slot of
++  a B550 board, PCIe 3.0 x4.  Ryzen 7 5700X3D, 64 GB.  Linux 7.3.3 (CachyOS), `linux-firmware-amdgpu` 20261019.
++* Built with ROCm 7.2.4 (AMD clang 22), `-DGGML_HIP=ON -DGPU_TARGETS="gfx1100;gfx1201"`, Release; run against
++  the ROCm 10.1 runtime libraries (HIP 7.16).
++* No `GGML_CUDA_*` / `LLAMA_*` variables set.  `-fa on -ngl 99 -ub 1024`.  Tensor split: `-sm tensor -dev
++  ROCm1/ROCm0` (the 9070 first), even split.
++* `llama-bench -p 2048 -n 64 -d 0,32768 -r 3` unless a table says otherwise; tok/s, the standard deviation of
++  the three repeats in brackets where it matters.  Arms are compared inside one session only: the same arm
++  moves by up to 0.7 % between sessions.
++
++### VRAM at load, tensor split, `-c 204800`, Qwen3.8-27B Q4_K_M (plain `llama-server`, no draft, no mmproj)
++
++| build, K / V | GRE + 9070, MiB | against `q8_0` / `q8_0` |
++|---|---:|---:|
++| stock, `q8_0` / `q8_0` | 12161 + 12168 | |
++| patched, `q8_0` / `q8_0` | 12161 + 12168 | 0 |
++| patched, `q8_0` / `q5_1` | 11661 + 11665 | −1003 |
++| patched, `q8_0` / `q5_0` | 11561 + 11565 | −1203 |
++| patched, `q8_0` / `q4_0` | 11361 + 11365 | −1603 |
++| patched, `q8_0` / `q4_0`, `GGML_CUDA_FA_KV_MIXED=0` | 11929 + 11897 | −503 (at load; the staging arena is taken in use) |
++
++### Quality against an f16 KV cache (tensor split, WikiText-2 test, 8 chunks of 4096)
++
++| K / V | mean KLD | median | 99 % | same top p | PPL / PPL(f16) |
++|---|---:|---:|---:|---:|---:|
++| `q8_0` / `q8_0` | 0.0030 ± 0.0008 | 0.00041 | 0.015 | 98.44 ± 0.10 % | 1.0045 |
++| `q8_0` / `q5_1` | 0.0036 ± 0.0008 | 0.00053 | 0.018 | 98.24 ± 0.10 % | 1.0061 |
++| `q8_0` / `q5_0` | 0.0045 ± 0.0012 | 0.00057 | 0.018 | 98.21 ± 0.10 % | 1.0031 |
++| `q8_0` / `q4_0` | 0.0057 ± 0.0013 | 0.00100 | 0.029 | 97.78 ± 0.12 % | 1.0087 |
++
++### Speed, tensor split, Qwen3.8-27B Q4_K_M
++
++| build, K / V | prefill d0 | decode d0 | prefill d32768 | decode d32768 |
++|---|---:|---:|---:|---:|
++| stock, `q8_0` / `q8_0` | 470.4 | 38.19 (0.38) | 413.4 | 36.44 (0.59) |
++| patched, `q8_0` / `q8_0` | 470.3 | 38.08 (0.35) | 413.3 | 36.35 (0.56) |
++| patched, `q8_0` / `q5_1` | 470.3 | 37.90 (0.34) | 413.3 | 35.91 (0.56) |
++| patched, `q8_0` / `q5_0` | 470.3 | 37.81 (0.33) | 413.1 | 35.62 (0.59) |
++| patched, `q8_0` / `q4_0` | 470.4 | 37.99 (0.32) | 413.2 | 36.10 (0.58) |
++| stock, `q8_0` / `q8_0`, repeated last | 470.2 | 38.19 (0.39) | 413.1 | 36.44 (0.57) |
++
++Prefill does not move.  Decode on an empty cache does not move.  At 32768 cells the mixed pairs read 0.9-2.2 %
++under `q8_0` / `q8_0`, inside the spread of three repeats.
++
++### The staged path against the native one (tensor split, `GGML_CUDA_FA_KV_MIXED=0`)
++
++| K / V, path | decode d0 | decode d32768 | decode d100000 |
++|---|---:|---:|---:|
++| `q8_0` / `q8_0`, stock | 38.19 | 36.44 | 32.12 (0.49) |
++| `q8_0` / `q5_1`, native | 37.90 | 35.91 | 31.26 (0.43) |
++| `q8_0` / `q5_1`, staged | 37.84 | 31.74 | **23.29** (0.28) |
++| `q8_0` / `q4_0`, native | 37.99 | 36.10 | |
++| `q8_0` / `q4_0`, staged | 37.95 | 32.05 | |
++
++(`-d 100000` is `llama-bench -p 0 -n 64 -d 100000 -r 3`.)  The staged path is level on an empty cache, 11-12 %
++behind at 32768 cells and 25 % behind at 100000: its cost is the whole-cache conversion, so it grows with
++depth, which is the direction of the 1.7-3.6x the gate's comment records.  The native mixed pair is 2.7 %
++under `q8_0` / `q8_0` at 100000 cells.
++
++### Speed, one card, Qwen3.8-27B GSQ-RCO IQ3_S
++
++All arms of one card in one session, stock repeated after the patched build:
++
++| build, K / V | gfx1201: prefill d0 | decode d0 | prefill d32768 | decode d32768 | gfx1100: prefill d0 | decode d0 | prefill d32768 | decode d32768 |
++|---|---:|---:|---:|---:|---:|---:|---:|---:|
++| patched, `q8_0` / `q8_0` | 857.7 | 35.59 | 649.1 | 32.19 | 387.1 | 33.24 | 315.3 | 30.12 |
++| stock, `q8_0` / `q8_0` | 854.0 | 35.49 | 649.3 | 32.16 | 384.3 | 33.16 | 314.4 | 30.03 |
++| stock, `q5_1` / `q5_1` | 854.0 | 35.33 | 648.1 | 30.69 | 384.0 | 32.96 | 314.6 | 28.66 |
++| stock, `q4_0` / `q4_0` | 854.6 | 35.41 | 651.6 | 31.34 | 384.1 | 33.01 | 314.8 | 29.03 |
++| patched, `q8_0` / `q5_1` | 855.2 | 35.38 | 649.5 | 31.02 | 383.8 | 32.93 | 314.3 | 29.51 |
++
++Decode repeats are within 0.03-0.11 tok/s here.  The first arm of a session reads up to 0.8 % higher in
++prefill whichever build it is (gfx1100: 387.2 for stock when stock ran first, 387.1 for the patched build
++when it ran first, 384.3 for the other one both times), so the builds do not differ.
++
++An earlier session with all three mixed pairs, against the patched `q8_0` / `q8_0` of that session
++(31.95 on gfx1201, 30.01 on gfx1100) at 32768 cells: V `q4_0` 31.29 / 29.77 (−2.1 % / −0.8 %), V `q5_1`
++30.96 / 29.55 (−3.1 % / −1.5 %), V `q5_0` 30.70 / 29.11 (−3.9 % / −3.0 %).
++
++### Decode at depth is slower with the smaller V types — and that is not the mixing
++
++At 32768 cells on one card a `q5_1` V decodes 1.7-3.6 % under `q8_0` / `q8_0`.  The delivery's own same-type
++caches are slower still: stock `q5_1` / `q5_1` is 4.6 % under on both cards and stock `q4_0` / `q4_0` 2.6-3.3 %.
++So the cost comes with the cache type, a mixed pair pays less of it than the matching small pair, and it keeps
++the keys at 8 bits.  Nothing is lost on an empty cache or in prefill, and on the tensor split, where each card
++reads two of the four KV heads, it sits inside the noise.
++
++Part of it on gfx1201 is the fetch-ahead band, which only `q8_0` / `q8_0` takes.  One session, gfx1201 alone,
++`llama-bench -p 0 -n 64 -d 0,32768 -r 3`:
++
++| arm | decode d0 | decode d32768 |
++|---|---:|---:|
++| `q8_0` / `q8_0` | 35.32 | 31.90 |
++| `q8_0` / `q8_0`, `GGML_HIP_FA_BAND_FETCH_AHEAD=0` | 35.34 | 31.42 (−1.5 %) |
++| `q8_0` / `q4_0` | 35.35 | 31.27 (−2.0 %) |
++| `q8_0` / `q5_1` | 35.34 | 31.00 (−2.8 %) |
++
++So about 1.5 points of the gap are the missing fetch-ahead and the rest is the dequant arm (the nibble types
++go byte by byte through FP32 where `q8_0` multiplies packed halves).  That reading is ours and is not tested
++further.  Letting a mixed pair take the fetch-ahead variant for its `q8_0` K is an obvious follow-up; it is not
++in this patch.
++
++### A second model: Index-Translate 35B-A3B (qwen35moe) Q5_K_M, tensor split
++
++| build, K / V | prefill d0 | decode d0 | prefill d32768 | decode d32768 |
++|---|---:|---:|---:|---:|
++| patched, `q8_0` / `q8_0` | 3319 | 112.9 (3.0) | 2406 | 110.9 (4.5) |
++| stock, `q8_0` / `q8_0` | 3326 | 113.2 (2.4) | 2407 | 110.7 (4.4) |
++| stock, `q8_0` / `q8_0`, again | 3323 | 113.3 (2.5) | 2405 | 110.9 (4.5) |
++| patched, `q8_0` / `q5_1` (earlier session) | 3298 | 111.6 (2.5) | 2397 | 106.2 (4.4) |
++| patched, `q8_0` / `q4_0` (earlier session) | 3298 | 111.8 (2.5) | 2403 | 106.8 (4.3) |
++
++It loads and runs with a mixed pair; stock and patched agree; the decode spread is too wide to rank the pairs.
++(The very first arm on this file, before it was in the page cache, read 2374 / 2094 in prefill and is left out.)
++
++## What it does not cover
++
++* Head sizes other than 256.  The mixed instances exist for `(256, 256)` only; the gate refuses a mixed pair on
++  any other model, so nothing takes the staged path by accident.  Adding a size is the generator list, the
++  extern declarations and the three `256` checks; the kernel body does not change.
++* K types other than `q8_0`, and V types other than `q4_0` / `q5_0` / `q5_1`.
++* gfx1151 and CDNA.  Three GPUs.  Speed on `-sm layer` (its correctness is in the revision-2 gates).
++* A K-quant model on one card (the two 27B files that fit one 16 GB card here are IQ quants).
++* Quality at depth (the KLD run is 4096-token chunks) and MTP acceptance per pair (the text equality with
++  draft-mtp is in the revision-2 gates).
++* The vec kernel.  `GGML_CUDA_FA_QUANTS` lists same-type pairs only, and the HIP chooser does not reach it for
++  a quantized cache, so nothing here depends on it.
++
++## Questions
++
++* **Always compiled.**  The three tile instances are globbed like every other `fattn-tile*.cu`, whatever
++  `GGML_CUDA_FA_QUANTS` says.  Compiling them on demand would need more than the CMake list: the gate lives in
++  `llama_init_from_model`, which cannot see how the backend was built, so a default build would accept the
++  pair and stage it.  It needs a backend query for "this pair is native".  I left it always-on; it is three
++  translation units.
++* **On by default.**  A mixed pair is only reached with two different `--cache-type-*` values, so no extra
++  opt-in variable is asked for; `GGML_CUDA_FA_KV_MIXED=0` is the way out.
++* **A block, not an artifact?**  Unlike `ce-q8-wire` this needs no special hardware and the default path is
++  bit-identical, so it may belong in block 05.  It is cut as an artifact because the gates above are mine.
+</span><span class="gh">diff --git a/optional/mixed-kv/mixed-kv.patch b/optional/mixed-kv/mixed-kv.patch
+</span><span class="p">new file mode 100644
+</span><span class="gh">index 000000000..b41c091ae
+</span><span class="gd">--- /dev/null
+</span><span class="gi">+++ b/optional/mixed-kv/mixed-kv.patch
+</span><span class="p">@@ -0,0 +1,593 @@</span>
+<span class="gi">+From b9ef21140ec34fc5819f766ca03736c1943ae61e Mon Sep 17 00:00:00 2001
++From: Marvin Johanning &lt;email@marvinjohanning.de&gt;
++Date: Sat, 14 Nov 2026 16:30:09 +0100
++Subject: [PATCH] ggml-cuda, llama: native mixed K/V cache types (q8_0 K with
++ q4_0 / q5_0 / q5_1 V)
++
++The tile flash-attention kernel takes a separate V type, with instances for head 256.
++The RDNA4 decode/verify band and the context gate accept the three pairs on models whose
++attention heads are all 256 wide and that do not use the sparse (QSA) attention, whose op
++requires K-&gt;type == V-&gt;type. The allocator and the tile instantiation take the V type from
++the same function (ggml_cuda_fattn_tile_type_V). GGML_CUDA_FA_KV_MIXED=0 keeps the staged path.
++test-logits-width-probe takes KVV=&lt;type&gt; for the V cache.
++---
++ ggml/src/ggml-cuda/fattn-rdna.cuh             | 34 +++++++-
++ ggml/src/ggml-cuda/fattn-tile.cu              | 24 ++++++
++ ggml/src/ggml-cuda/fattn-tile.cuh             | 83 +++++++++++--------
++ ggml/src/ggml-cuda/fattn.cu                   |  2 +-
++ ...tn-tile-instance-dkq256-dv256-q8_0-q4_0.cu |  5 ++
++ ...tn-tile-instance-dkq256-dv256-q8_0-q5_0.cu |  5 ++
++ ...tn-tile-instance-dkq256-dv256-q8_0-q5_1.cu |  5 ++
++ .../template-instances/generate_cu_files.py   | 12 +++
++ src/llama-context.cpp                         | 23 ++++-
++ tests/test-backend-ops.cpp                    |  9 ++
++ tests/test-logits-width-probe.cpp             | 11 +--
++ 11 files changed, 171 insertions(+), 42 deletions(-)
++ create mode 100644 ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q4_0.cu
++ create mode 100644 ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q5_0.cu
++ create mode 100644 ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q5_1.cu
++
++diff --git a/ggml/src/ggml-cuda/fattn-rdna.cuh b/ggml/src/ggml-cuda/fattn-rdna.cuh
++index 1c2626477..4c86ee4b4 100644
++--- a/ggml/src/ggml-cuda/fattn-rdna.cuh
+++++ b/ggml/src/ggml-cuda/fattn-rdna.cuh
++@@ -265,6 +265,29 @@ static inline int ggml_cuda_fattn_tile_kv_native_type(const ggml_tensor * K, con
++     return tk != FATTN_KV_NATIVE_NONE &amp;&amp; tk == ggml_cuda_fattn_kv_native_type(V) ? tk : FATTN_KV_NATIVE_NONE;
++ }
++ 
+++// Mixed K/V: a q8_0 K with a smaller quantized V (q4_0 / q5_0 / q5_1), each operand read through its own
+++// dequant arm.  The MMA kernel takes a native type per operand; the tile kernel has one instance per pair,
+++// for head 256 only (ggml_cuda_fattn_tile_kv_mixed_ok).  GGML_CUDA_FA_KV_MIXED=0: off, a mixed pair is then
+++// staged through F16 as before.
+++static inline bool ggml_cuda_fattn_kv_mixed_native(const ggml_tensor * K, const ggml_tensor * V) {
+++    static const bool on = []() {
+++        const char * env = getenv("GGML_CUDA_FA_KV_MIXED");
+++        return env == nullptr || atoi(env) != 0;
+++    }();
+++    if (!on || K == nullptr || V == nullptr) {
+++        return false;
+++    }
+++    if (ggml_cuda_fattn_kv_native_type(K) != FATTN_KV_NATIVE_Q8_0) {
+++        return false;
+++    }
+++    const int tv = ggml_cuda_fattn_kv_native_type(V);
+++    return tv == FATTN_KV_NATIVE_Q4_0 || tv == FATTN_KV_NATIVE_Q5_0 || tv == FATTN_KV_NATIVE_Q5_1;
+++}
+++
+++static inline bool ggml_cuda_fattn_tile_kv_mixed_ok(const ggml_tensor * K, const ggml_tensor * V) {
+++    return ggml_cuda_fattn_kv_mixed_native(K, V) &amp;&amp; K-&gt;ne[0] == 256 &amp;&amp; V-&gt;ne[0] == 256;
+++}
+++
++ // The native K/V type a kernel instantiated with `type_KV` reads through the *dequant loaders*
++ // (constexpr, because the tile and vec kernels fix their K/V type at compile time).  BF16 and F16 are
++ // read through the kernel's own T_KV, so they map to NONE here.
++@@ -306,11 +329,19 @@ static inline ggml_type ggml_cuda_fattn_tile_type(const ggml_tensor * K, const g
++     if (K-&gt;type == GGML_TYPE_BF16 &amp;&amp; V-&gt;type == GGML_TYPE_BF16 &amp;&amp; bf16_mma_hardware_available(cc)) {
++         return GGML_TYPE_BF16;
++     }
+++    if (ggml_cuda_fattn_tile_kv_mixed_ok(K, V)) {
+++        return K-&gt;type;
+++    }
++     const int tile_native = ggml_cuda_fattn_tile_kv_native_type(K, V);
++     return (tile_native == FATTN_KV_NATIVE_BF16) ? GGML_TYPE_F16
++                                                  : ggml_cuda_fattn_native_ggml_type(tile_native);
++ }
++ 
+++// The tile instantiation's V type: its K/V type, except for a mixed pair the tile kernel has an instance for.
+++static inline ggml_type ggml_cuda_fattn_tile_type_V(const ggml_tensor * K, const ggml_tensor * V, const int cc) {
+++    return ggml_cuda_fattn_tile_kv_mixed_ok(K, V) ? V-&gt;type : ggml_cuda_fattn_tile_type(K, V, cc);
+++}
+++
++ // Decode/verify band (n_q &lt;= 8) on RDNA4: the whole GQA group is folded into one block
++ // (ncols2 = 8) via the WMMA kernel instead of the tile kernel's ncols2 = 2, which fetches and
++ // dequantizes every K/V element once per head pair (3x for GQA 6).  This is the default; the env var
++@@ -456,7 +487,8 @@ static inline bool ggml_cuda_fattn_band_wmma_applies(const int cc, const ggml_te
++     // is the default since the r6 flip; it is deliberately NOT banded while it is staged, where the
++     // whole-cache conversion dominates (that staged case only appears under GGML_CUDA_FA_KV_NATIVE=0).
++     const int  kv_native = ggml_cuda_fattn_kv_native_type(K);
++-    const bool kv_quant  = kv_native != FATTN_KV_NATIVE_NONE &amp;&amp; kv_native == ggml_cuda_fattn_kv_native_type(V);
+++    const bool kv_quant  = (kv_native != FATTN_KV_NATIVE_NONE &amp;&amp; kv_native == ggml_cuda_fattn_kv_native_type(V)) ||
+++        ggml_cuda_fattn_kv_mixed_native(K, V);
++     const bool kv_f16    = K-&gt;type == GGML_TYPE_F16 &amp;&amp; V-&gt;type == GGML_TYPE_F16;
++     const bool kv_ok     = kv_quant || kv_f16;
++ 
++diff --git a/ggml/src/ggml-cuda/fattn-tile.cu b/ggml/src/ggml-cuda/fattn-tile.cu
++index 54a08ded6..b04f8f7b3 100644
++--- a/ggml/src/ggml-cuda/fattn-tile.cu
+++++ b/ggml/src/ggml-cuda/fattn-tile.cu
++@@ -11,6 +11,30 @@ static void ggml_cuda_flash_attn_ext_tile_case_type(ggml_backend_cuda_context &amp;
++     // scratch the launcher may stage into cannot disagree.
++     const ggml_type tile_type = ggml_cuda_fattn_tile_type(K, V, ggml_cuda_info().devices[ggml_cuda_get_device()].cc);
++ 
+++#ifdef FAST_FP16_AVAILABLE
+++    // mixed K/V pairs (instantiated for head 256 only): the V type comes from ggml_cuda_fattn_tile_type_V, the same
+++    // function the allocator sizes the F16 scratch with, so the instantiation and the scratch cannot disagree.
+++    if constexpr (DKQ == 256 &amp;&amp; DV == 256) {
+++        const ggml_type tile_type_V = ggml_cuda_fattn_tile_type_V(K, V, ggml_cuda_info().devices[ggml_cuda_get_device()].cc);
+++        if (tile_type_V != tile_type) {
+++            GGML_ASSERT(tile_type == GGML_TYPE_Q8_0);
+++            switch (tile_type_V) {
+++                case GGML_TYPE_Q4_0:
+++                    ggml_cuda_flash_attn_ext_tile_case&lt;DKQ, DV, GGML_TYPE_Q8_0, GGML_TYPE_Q4_0&gt;(ctx, dst);
+++                    return;
+++                case GGML_TYPE_Q5_0:
+++                    ggml_cuda_flash_attn_ext_tile_case&lt;DKQ, DV, GGML_TYPE_Q8_0, GGML_TYPE_Q5_0&gt;(ctx, dst);
+++                    return;
+++                case GGML_TYPE_Q5_1:
+++                    ggml_cuda_flash_attn_ext_tile_case&lt;DKQ, DV, GGML_TYPE_Q8_0, GGML_TYPE_Q5_1&gt;(ctx, dst);
+++                    return;
+++                default:
+++                    GGML_ABORT("fatal error");
+++            }
+++        }
+++    }
+++#endif // FAST_FP16_AVAILABLE
+++
++     switch (tile_type) {
++         case GGML_TYPE_BF16:
++             // BF16 K/V is read natively and accumulated in FP32 (native-BF16 hardware only).
++diff --git a/ggml/src/ggml-cuda/fattn-tile.cuh b/ggml/src/ggml-cuda/fattn-tile.cuh
++index 3072e9b61..69119f1e1 100644
++--- a/ggml/src/ggml-cuda/fattn-tile.cuh
+++++ b/ggml/src/ggml-cuda/fattn-tile.cuh
++@@ -927,7 +927,7 @@ static __device__ __forceinline__ void flash_attn_tile_iter_KQ(
++ 
++ // Function that performs a single iteration of the main loop over up to nbatch_fa tokens.
++ template &lt;int warp_size, int nwarps, int ncols1, int ncols2, int DKQ, int DV, int nbatch_fa, int nbatch_K,
++-    bool use_logit_softcap, bool oob_check, ggml_type type_KV, typename T_Q, typename T_KV, typename T_KQ, typename T_acc, typename T_KV_tmp&gt;
+++    bool use_logit_softcap, bool oob_check, ggml_type type_KV, ggml_type type_V, typename T_Q, typename T_KV, typename T_KQ, typename T_acc, typename T_KV_tmp&gt;
++ static __device__ __forceinline__ void flash_attn_tile_iter(
++         const half2 * __restrict__ Qg_base,
++         const int   * __restrict__ q_row,
++@@ -1137,8 +1137,8 @@ static __device__ __forceinline__ void flash_attn_tile_iter(
++     static_assert(nbatch_V % np == 0, "bad nbatch_V");
++ #pragma unroll
++     for (int k0 = 0; k0 &lt; nbatch_fa; k0 += nbatch_V) {
++-        if constexpr (ggml_cuda_fattn_native_type_from_kernel&lt;type_KV&gt;() != FATTN_KV_NATIVE_NONE) {
++-            flash_attn_tile_load_tile_native&lt;type_KV, warp_size, nwarps, nbatch_V, DV, 0, oob_check&gt;
+++        if constexpr (ggml_cuda_fattn_native_type_from_kernel&lt;type_V&gt;() != FATTN_KV_NATIVE_NONE) {
+++            flash_attn_tile_load_tile_native&lt;type_V, warp_size, nwarps, nbatch_V, DV, 0, oob_check&gt;
++                 (kv_q8.V + int64_t(k_VKQ_0 + k0)*kv_q8.stride_V, KV_tmp, kv_q8.stride_V, 0, k_VKQ_sup - k0);
++         } else {
++             flash_attn_tile_load_tile&lt;warp_size, nwarps, nbatch_V, DV, 0, oob_check&gt;
++@@ -1296,7 +1296,7 @@ static __device__ __forceinline__ void flash_attn_tile_iter(
++ #pragma clang diagnostic push
++ #pragma clang diagnostic ignored "-Wpass-failed"
++ #endif // __clang__
++-template&lt;int DKQ, int DV, int ncols1, int ncols2, bool use_logit_softcap, ggml_type type_KV&gt; // D == head size
+++template&lt;int DKQ, int DV, int ncols1, int ncols2, bool use_logit_softcap, ggml_type type_KV, ggml_type type_V&gt; // D == head size
++ __launch_bounds__(ggml_cuda_fattn_tile_get_nthreads(DKQ, DV, ncols1*ncols2),
++                        ggml_cuda_fattn_tile_get_occupancy(DKQ, DV, ncols1*ncols2))
++ static __global__ void flash_attn_tile(
++@@ -1386,12 +1386,15 @@ static __global__ void flash_attn_tile(
++     // tile kernel reads bf16 natively through its own type_KV, so it never needs the bf16 arm here.
++     constexpr int kv_native_self = ggml_cuda_fattn_native_type_from_kernel&lt;type_KV&gt;();
++     constexpr bool kv_is_native  = kv_native_self != FATTN_KV_NATIVE_NONE;
+++    // mixed K/V: type_V differs from type_KV only for two natively read quantized types (both staged as half2)
+++    constexpr int kv_native_self_V = ggml_cuda_fattn_native_type_from_kernel&lt;type_V&gt;();
+++    static_assert(type_V == type_KV || (kv_is_native &amp;&amp; kv_native_self_V != FATTN_KV_NATIVE_NONE), "bad mixed K/V tile types");
++     const fattn_kv_native_t kv_q8 = {
++         kv_is_native ? K + nb13*sequence + nb12*(head0 / gqa_ratio) : nullptr,
++         kv_is_native ? V + nb23*sequence + nb22*(head0 / gqa_ratio) : nullptr,
++         nb11, nb21,
++         kv_native_self,
++-        kv_native_self,
+++        kv_native_self_V,
++     };
++ 
++     const half * maskh = mask ? (const half *) (mask + nb33*(sequence % ne33)) : nullptr;
++@@ -1568,14 +1571,14 @@ static __global__ void flash_attn_tile(
++                 continue;
++             }
++             constexpr bool oob_check = false;
++-            flash_attn_tile_iter&lt;warp_size, nwarps, ncols1, ncols2, DKQ, DV, nbatch_fa, nbatch_K, use_logit_softcap, oob_check, type_KV&gt;
+++            flash_attn_tile_iter&lt;warp_size, nwarps, ncols1, ncols2, DKQ, DV, nbatch_fa, nbatch_K, use_logit_softcap, oob_check, type_KV, type_V&gt;
++                 (Qg_base, q_row, Q_tmp, K_h2, V_h2, maskh, ne01, logit_softcap, slope, KQ, KV_tmp,
++                 stride_K2, stride_V2, stride_mask, derived, KQ_max, KQ_sum, VKQ, k_VKQ_0_cur, k_VKQ_max, col_Q_0, kv_q8);
++         }
++         if (k_VKQ_0 &lt; k_VKQ_max &amp;&amp;
++                 !(kq_blocks != nullptr &amp;&amp; fattn_kq_group_masked(kq_blocks_tile, k_VKQ_0/nbatch_fa, nbatch_fa))) {
++             constexpr bool oob_check = true;
++-            flash_attn_tile_iter&lt;warp_size, nwarps, ncols1, ncols2, DKQ, DV, nbatch_fa, nbatch_K, use_logit_softcap, oob_check, type_KV&gt;
+++            flash_attn_tile_iter&lt;warp_size, nwarps, ncols1, ncols2, DKQ, DV, nbatch_fa, nbatch_K, use_logit_softcap, oob_check, type_KV, type_V&gt;
++                 (Qg_base, q_row, Q_tmp, K_h2, V_h2, maskh, ne01, logit_softcap, slope, KQ, KV_tmp,
++                 stride_K2, stride_V2, stride_mask, derived, KQ_max, KQ_sum, VKQ, k_VKQ_0, k_VKQ_max, col_Q_0, kv_q8);
++         }
++@@ -1595,14 +1598,14 @@ static __global__ void flash_attn_tile(
++ #if defined(RDNA2)
++             if (k_VKQ_0 + nbatch_fa &gt; k_VKQ_max) {
++                 constexpr bool oob_check_tail = true;
++-                flash_attn_tile_iter&lt;warp_size, nwarps, ncols1, ncols2, DKQ, DV, nbatch_fa, nbatch_K, use_logit_softcap, oob_check_tail, type_KV&gt;
+++                flash_attn_tile_iter&lt;warp_size, nwarps, ncols1, ncols2, DKQ, DV, nbatch_fa, nbatch_K, use_logit_softcap, oob_check_tail, type_KV, type_V&gt;
++                     (Qg_base, q_row, Q_tmp, K_h2, V_h2, maskh, ne01, logit_softcap, slope, KQ, KV_tmp,
++                     stride_K2, stride_V2, stride_mask, derived, KQ_max, KQ_sum, VKQ, k_VKQ_0, k_VKQ_max, col_Q_0, kv_q8);
++                 continue;
++             }
++ #endif // defined(RDNA2)
++             constexpr bool oob_check = false;
++-            flash_attn_tile_iter&lt;warp_size, nwarps, ncols1, ncols2, DKQ, DV, nbatch_fa, nbatch_K, use_logit_softcap, oob_check, type_KV&gt;
+++            flash_attn_tile_iter&lt;warp_size, nwarps, ncols1, ncols2, DKQ, DV, nbatch_fa, nbatch_K, use_logit_softcap, oob_check, type_KV, type_V&gt;
++                 (Qg_base, q_row, Q_tmp, K_h2, V_h2, maskh, ne01, logit_softcap, slope, KQ, KV_tmp,
++                 stride_K2, stride_V2, stride_mask, derived, KQ_max, KQ_sum, VKQ, k_VKQ_0, k_VKQ_max, col_Q_0, kv_q8);
++         }
++@@ -1775,7 +1778,7 @@ static __global__ void flash_attn_tile(
++ #pragma clang diagnostic pop
++ #endif // __clang__
++ 
++-template &lt;int DKQ, int DV, int ncols2, bool use_logit_softcap, ggml_type type_KV&gt;
+++template &lt;int DKQ, int DV, int ncols2, bool use_logit_softcap, ggml_type type_KV, ggml_type type_V&gt;
++ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context &amp; ctx, ggml_tensor * dst) {
++     const ggml_tensor * Q = dst-&gt;src[0];
++     const ggml_tensor * K = dst-&gt;src[1];
++@@ -1783,9 +1786,10 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context &amp; ctx, ggm
++ 
++     // K/V types other than the kernel KV type are converted to it by the launcher.
++     const bool need_f16_K = K-&gt;type != type_KV;
++-    const bool need_f16_V = V-&gt;type != type_KV;
+++    const bool need_f16_V = V-&gt;type != type_V;
++ 
++-    // This kernel has ONE K/V type parameter, so its native read type is fixed by type_KV and applies
+++    // Outside the mixed pairs (type_V != type_KV, both read natively, nothing for the launcher to stage) this
+++    // kernel has ONE K/V type, so its native read type is fixed by type_KV and applies
++     // to both operands (FATTN_KV_NATIVE_NONE = the launcher stages).  Passing it to launch_fattn is
++     // what keeps the launcher from skipping the staging of a q8_0/q4_0 operand this F16 instantiation
++     // would then read as F16 (mixed K/V pairs, test-backend-ops FLASH_ATTN_EXT).
++@@ -1809,7 +1813,7 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context &amp; ctx, ggm
++         constexpr int cols_per_block = ncols2 &gt; 2 ? ncols2 : 2;
++         const int nwarps    = ggml_cuda_fattn_tile_get_nthreads (DKQ, DV, cols_per_block, cc) / warp_size;
++         const int nbatch_fa = ggml_cuda_fattn_tile_get_nbatch_fa(DKQ, DV, cols_per_block, cc);
++-        fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV&gt;;
+++        fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV, type_V&gt;;
++         // The q_h2 argument must mirror the kernel-side q_global condition
++         // (GGML_CUDA_FATTN_TILE_Q_GLOBAL &amp;&amp; DKQ &lt;= 256 &amp;&amp; ncols &gt;= 64): the wide RDNA2 kernels
++         // read Q from the Q_h2 global half2 buffer, and omitting the argument here (default
++@@ -1842,7 +1846,7 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context &amp; ctx, ggm
++             constexpr int cols_per_block = 64;
++             const int nwarps    = ggml_cuda_fattn_tile_get_nthreads (DKQ, DV, cols_per_block, cc) / warp_size;
++             const int nbatch_fa = ggml_cuda_fattn_tile_get_nbatch_fa(DKQ, DV, cols_per_block, cc);
++-            fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV&gt;;
+++            fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV, type_V&gt;;
++             launch_fattn&lt;DV, cols_per_block/ncols2, ncols2&gt;
++                 (ctx, dst, fattn_kernel, nwarps, nbytes_shared, nbatch_fa,
++                 need_f16_K, need_f16_V, false, false, kv_native_tile, warp_size, false,
++@@ -1860,7 +1864,7 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context &amp; ctx, ggm
++             constexpr int cols_per_block = 32;
++             const int nwarps    = ggml_cuda_fattn_tile_get_nthreads (DKQ, DV, cols_per_block, cc) / warp_size;
++             const int nbatch_fa = ggml_cuda_fattn_tile_get_nbatch_fa(DKQ, DV, cols_per_block, cc);
++-            fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV&gt;;
+++            fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV, type_V&gt;;
++             launch_fattn&lt;DV, cols_per_block/ncols2, ncols2&gt;
++                 (ctx, dst, fattn_kernel, nwarps, nbytes_shared, nbatch_fa,
++                 need_f16_K, need_f16_V, false, false, kv_native_tile, warp_size, false,
++@@ -1874,7 +1878,7 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context &amp; ctx, ggm
++             constexpr int cols_per_block = 16;
++             const int nwarps    = ggml_cuda_fattn_tile_get_nthreads (DKQ, DV, cols_per_block, cc) / warp_size;
++             const int nbatch_fa = ggml_cuda_fattn_tile_get_nbatch_fa(DKQ, DV, cols_per_block, cc);
++-            fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV&gt;;
+++            fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV, type_V&gt;;
++             launch_fattn&lt;DV, cols_per_block/ncols2, ncols2&gt;
++                 (ctx, dst, fattn_kernel, nwarps, nbytes_shared, nbatch_fa,
++                 need_f16_K, need_f16_V, false, false, kv_native_tile, warp_size, false,
++@@ -1888,7 +1892,7 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context &amp; ctx, ggm
++             constexpr int cols_per_block = 8;
++             const int nwarps    = ggml_cuda_fattn_tile_get_nthreads (DKQ, DV, cols_per_block, cc) / warp_size;
++             const int nbatch_fa = ggml_cuda_fattn_tile_get_nbatch_fa(DKQ, DV, cols_per_block, cc);
++-            fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV&gt;;
+++            fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV, type_V&gt;;
++             launch_fattn&lt;DV, cols_per_block/ncols2, ncols2&gt;
++                 (ctx, dst, fattn_kernel, nwarps, nbytes_shared, nbatch_fa,
++                 need_f16_K, need_f16_V, false, false, kv_native_tile, warp_size, false,
++@@ -1902,7 +1906,7 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context &amp; ctx, ggm
++             constexpr int cols_per_block = 4;
++             const int nwarps    = ggml_cuda_fattn_tile_get_nthreads (DKQ, DV, cols_per_block, cc) / warp_size;
++             const int nbatch_fa = ggml_cuda_fattn_tile_get_nbatch_fa(DKQ, DV, cols_per_block, cc);
++-            fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV&gt;;
+++            fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV, type_V&gt;;
++             launch_fattn&lt;DV, cols_per_block/ncols2, ncols2&gt;
++                 (ctx, dst, fattn_kernel, nwarps, nbytes_shared, nbatch_fa,
++                 need_f16_K, need_f16_V, false, false, kv_native_tile, warp_size, false,
++@@ -1915,7 +1919,7 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context &amp; ctx, ggm
++         constexpr int cols_per_block = 2;
++         const int nwarps    = ggml_cuda_fattn_tile_get_nthreads (DKQ, DV, cols_per_block, cc) / warp_size;
++         const int nbatch_fa = ggml_cuda_fattn_tile_get_nbatch_fa(DKQ, DV, cols_per_block, cc);
++-        fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV&gt;;
+++        fattn_kernel_t fattn_kernel = flash_attn_tile&lt;DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap, type_KV, type_V&gt;;
++         launch_fattn&lt;DV, cols_per_block/ncols2, ncols2&gt;
++             (ctx, dst, fattn_kernel, nwarps, nbytes_shared, nbatch_fa,
++                 need_f16_K, need_f16_V, false, false, kv_native_tile, warp_size, false,
++@@ -1926,7 +1930,7 @@ static void launch_fattn_tile_switch_ncols1(ggml_backend_cuda_context &amp; ctx, ggm
++     GGML_ABORT("fatal error");
++ }
++ 
++-template &lt;int DKQ, int DV, bool use_logit_softcap, ggml_type type_KV&gt;
+++template &lt;int DKQ, int DV, bool use_logit_softcap, ggml_type type_KV, ggml_type type_V&gt;
++ static void launch_fattn_tile_switch_ncols2(ggml_backend_cuda_context &amp; ctx, ggml_tensor * dst) {
++     const ggml_tensor * KQV  = dst;
++     const ggml_tensor * Q    = dst-&gt;src[0];
++@@ -1962,12 +1966,12 @@ static void launch_fattn_tile_switch_ncols2(ggml_backend_cuda_context &amp; ctx, ggm
++         // Therefore, use a GQA ratio of 16 with 16 columns / block to stay below 48 kiB of SRAM / block.
++ #ifdef GGML_USE_HIP
++         if (use_gqa_opt &amp;&amp; gqa_ratio % 32 == 0) {
++-            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 32, use_logit_softcap, type_KV&gt;(ctx, dst);
+++            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 32, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++             return;
++         }
++ #else
++         if (use_gqa_opt &amp;&amp; gqa_ratio % 16 == 0) {
++-            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 16, use_logit_softcap, type_KV&gt;(ctx, dst);
+++            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 16, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++             return;
++         }
++ #endif // GGML_USE_HIP
++@@ -1976,11 +1980,11 @@ static void launch_fattn_tile_switch_ncols2(ggml_backend_cuda_context &amp; ctx, ggm
++ 
++     if constexpr (DKQ == 576) {
++         if (use_gqa_opt &amp;&amp; gqa_ratio % 16 == 0) {
++-            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 16, use_logit_softcap, type_KV&gt;(ctx, dst);
+++            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 16, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++             return;
++         }
++         if (use_gqa_opt &amp;&amp; gqa_ratio % 4 == 0) {
++-            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 4, use_logit_softcap, type_KV&gt;(ctx, dst);
+++            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 4, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++             return;
++         }
++     }
++@@ -1988,11 +1992,11 @@ static void launch_fattn_tile_switch_ncols2(ggml_backend_cuda_context &amp; ctx, ggm
++     if constexpr (DKQ == 192) {
++         // MiMo-V2.5 / V2.5-Pro / V2-Flash: gqa_ratio is 8 (SWA) or 16 (full attn)
++         if (use_gqa_opt &amp;&amp; gqa_ratio % 16 == 0) {
++-            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 16, use_logit_softcap, type_KV&gt;(ctx, dst);
+++            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 16, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++             return;
++         }
++         if (use_gqa_opt &amp;&amp; gqa_ratio % 8 == 0) {
++-            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 8, use_logit_softcap, type_KV&gt;(ctx, dst);
+++            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 8, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++             return;
++         }
++         GGML_ABORT("flash-attn tile (192/128): expected GQA ratio multiple of 8");
++@@ -2000,39 +2004,39 @@ static void launch_fattn_tile_switch_ncols2(ggml_backend_cuda_context &amp; ctx, ggm
++ 
++     if constexpr (DKQ &lt;= 512 &amp;&amp; DKQ != 320 &amp;&amp; DKQ != 192) {
++         if (!rdna_cap_ncols2 &amp;&amp; use_gqa_opt &amp;&amp; gqa_ratio % 8 == 0) {
++-            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 8, use_logit_softcap, type_KV&gt;(ctx, dst);
+++            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 8, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++             return;
++         }
++ 
++         if (!rdna_cap_ncols2 &amp;&amp; use_gqa_opt &amp;&amp; gqa_ratio % 4 == 0) {
++-            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 4, use_logit_softcap, type_KV&gt;(ctx, dst);
+++            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 4, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++             return;
++         }
++ 
++         if (use_gqa_opt &amp;&amp; gqa_ratio % 2 == 0) {
++-            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 2, use_logit_softcap, type_KV&gt;(ctx, dst);
+++            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 2, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++             return;
++         }
++ 
++         if constexpr (DV &lt;= 256) {
++-            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 1, use_logit_softcap, type_KV&gt;(ctx, dst);
+++            launch_fattn_tile_switch_ncols1&lt;DKQ, DV, 1, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++             return;
++         }
++     }
++     GGML_ABORT("fatal error");
++ }
++ 
++-template &lt;int DKQ, int DV, ggml_type type_KV&gt;
+++template &lt;int DKQ, int DV, ggml_type type_KV, ggml_type type_V = type_KV&gt;
++ void ggml_cuda_flash_attn_ext_tile_case(ggml_backend_cuda_context &amp; ctx, ggml_tensor * dst) {
++     float logit_softcap;
++     memcpy(&amp;logit_softcap, (const float *) dst-&gt;op_params + 2, sizeof(float));
++ 
++     if (logit_softcap == 0.0f) {
++         constexpr bool use_logit_softcap = false;
++-        launch_fattn_tile_switch_ncols2&lt;DKQ, DV, use_logit_softcap, type_KV&gt;(ctx, dst);
+++        launch_fattn_tile_switch_ncols2&lt;DKQ, DV, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++     } else {
++         constexpr bool use_logit_softcap = true;
++-        launch_fattn_tile_switch_ncols2&lt;DKQ, DV, use_logit_softcap, type_KV&gt;(ctx, dst);
+++        launch_fattn_tile_switch_ncols2&lt;DKQ, DV, use_logit_softcap, type_KV, type_V&gt;(ctx, dst);
++     }
++ }
++ 
++@@ -2075,6 +2079,19 @@ void ggml_cuda_flash_attn_ext_tile(ggml_backend_cuda_context &amp; ctx, ggml_tensor
++     EXTERN_DECL_FATTN_TILE_CASE_TYPE(DKQ, DV, GGML_TYPE_Q5_1);            \
++     EXTERN_DECL_FATTN_TILE_CASE_TYPE(DKQ, DV, GGML_TYPE_IQ4_NL)
++ 
+++// Mixed K/V pairs (q8_0 K with a smaller V), head 256 only: see ggml_cuda_fattn_tile_kv_mixed_ok.
+++#define DECL_FATTN_TILE_CASE_MIXED(DKQ, DV, TK, TV)                       \
+++    template void ggml_cuda_flash_attn_ext_tile_case                      \
+++    &lt;DKQ, DV, TK, TV&gt;(ggml_backend_cuda_context &amp; ctx, ggml_tensor * dst)
+++
+++#define EXTERN_DECL_FATTN_TILE_CASE_MIXED(DKQ, DV, TK, TV)                \
+++    extern template void ggml_cuda_flash_attn_ext_tile_case               \
+++    &lt;DKQ, DV, TK, TV&gt;(ggml_backend_cuda_context &amp; ctx, ggml_tensor * dst)
+++
+++EXTERN_DECL_FATTN_TILE_CASE_MIXED(256, 256, GGML_TYPE_Q8_0, GGML_TYPE_Q4_0);
+++EXTERN_DECL_FATTN_TILE_CASE_MIXED(256, 256, GGML_TYPE_Q8_0, GGML_TYPE_Q5_0);
+++EXTERN_DECL_FATTN_TILE_CASE_MIXED(256, 256, GGML_TYPE_Q8_0, GGML_TYPE_Q5_1);
+++
++ EXTERN_DECL_FATTN_TILE_CASES( 40,  40);
++ EXTERN_DECL_FATTN_TILE_CASES( 64,  64);
++ EXTERN_DECL_FATTN_TILE_CASES( 72,  72);
++diff --git a/ggml/src/ggml-cuda/fattn.cu b/ggml/src/ggml-cuda/fattn.cu
++index 35ae5603b..b44f93c55 100644
++--- a/ggml/src/ggml-cuda/fattn.cu
+++++ b/ggml/src/ggml-cuda/fattn.cu
++@@ -925,7 +925,7 @@ size_t ggml_cuda_flash_attn_ext_get_alloc_size(int device, const ggml_tensor * d
++             // into the neighbouring buffer).
++             const ggml_type tile_type = ggml_cuda_fattn_tile_type(K, V, ggml_cuda_info().devices[device].cc);
++             need_f16_K = K-&gt;type != tile_type;
++-            need_f16_V = V-&gt;type != tile_type;
+++            need_f16_V = V-&gt;type != ggml_cuda_fattn_tile_type_V(K, V, ggml_cuda_info().devices[device].cc);
++         } break;
++         case BEST_FATTN_KERNEL_MMA_F16: {
++             // V4 / block 15: a q8_0 (dequantized) or bf16 (converted) K/V cache is read natively by
++diff --git a/ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q4_0.cu b/ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q4_0.cu
++new file mode 100644
++index 000000000..abe0dcf25
++--- /dev/null
+++++ b/ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q4_0.cu
++@@ -0,0 +1,5 @@
+++// This file has been autogenerated by generate_cu_files.py, do not edit manually.
+++
+++#include "../fattn-tile.cuh"
+++
+++DECL_FATTN_TILE_CASE_MIXED(256, 256, GGML_TYPE_Q8_0, GGML_TYPE_Q4_0);
++diff --git a/ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q5_0.cu b/ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q5_0.cu
++new file mode 100644
++index 000000000..53b0e3c3f
++--- /dev/null
+++++ b/ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q5_0.cu
++@@ -0,0 +1,5 @@
+++// This file has been autogenerated by generate_cu_files.py, do not edit manually.
+++
+++#include "../fattn-tile.cuh"
+++
+++DECL_FATTN_TILE_CASE_MIXED(256, 256, GGML_TYPE_Q8_0, GGML_TYPE_Q5_0);
++diff --git a/ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q5_1.cu b/ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q5_1.cu
++new file mode 100644
++index 000000000..56f32e18b
++--- /dev/null
+++++ b/ggml/src/ggml-cuda/template-instances/fattn-tile-instance-dkq256-dv256-q8_0-q5_1.cu
++@@ -0,0 +1,5 @@
+++// This file has been autogenerated by generate_cu_files.py, do not edit manually.
+++
+++#include "../fattn-tile.cuh"
+++
+++DECL_FATTN_TILE_CASE_MIXED(256, 256, GGML_TYPE_Q8_0, GGML_TYPE_Q5_1);
++diff --git a/ggml/src/ggml-cuda/template-instances/generate_cu_files.py b/ggml/src/ggml-cuda/template-instances/generate_cu_files.py
++index 64dcacf05..7b4bf9077 100755
++--- a/ggml/src/ggml-cuda/template-instances/generate_cu_files.py
+++++ b/ggml/src/ggml-cuda/template-instances/generate_cu_files.py
++@@ -17,6 +17,13 @@ SOURCE_FATTN_TILE = """// This file has been autogenerated by generate_cu_files.
++ DECL_FATTN_TILE_CASE_TYPE({head_size_kq}, {head_size_v}, {type_kv});
++ """
++ 
+++SOURCE_FATTN_TILE_MIXED = """// This file has been autogenerated by generate_cu_files.py, do not edit manually.
+++
+++#include "../fattn-tile.cuh"
+++
+++DECL_FATTN_TILE_CASE_MIXED(256, 256, GGML_TYPE_Q8_0, {type_v});
+++"""
+++
++ SOURCE_FATTN_VEC = """// This file has been autogenerated by generate_cu_files.py, do not edit manually.
++ 
++ #include "../fattn-vec.cuh"
++@@ -104,6 +111,11 @@ for head_size_kq in HEAD_SIZES_KQ:
++         with open(f"fattn-tile-instance-dkq{head_size_kq}-dv{head_size_v}-{get_short_name(type_kv)}.cu", "w") as f:
++             f.write(SOURCE_FATTN_TILE.format(head_size_kq=head_size_kq, head_size_v=head_size_v, type_kv=type_kv))
++ 
+++# mixed K/V pairs of the tile kernel (q8_0 K, smaller V), head 256 only
+++for type_v in ["GGML_TYPE_Q4_0", "GGML_TYPE_Q5_0", "GGML_TYPE_Q5_1"]:
+++    with open(f"fattn-tile-instance-dkq256-dv256-q8_0-{get_short_name(type_v)}.cu", "w") as f:
+++        f.write(SOURCE_FATTN_TILE_MIXED.format(type_v=type_v))
+++
++ for type_k in TYPES_KV:
++     for type_v in TYPES_KV:
++         with open(f"fattn-vec-instance-{get_short_name(type_k)}-{get_short_name(type_v)}.cu", "w") as f:
++diff --git a/src/llama-context.cpp b/src/llama-context.cpp
++index 0e2c63874..4df3c7c3b 100644
++--- a/src/llama-context.cpp
+++++ b/src/llama-context.cpp
++@@ -6420,9 +6420,28 @@ llama_context * llama_init_from_model(
++     // split/flash-attention one - assumes type_k == type_v, so a mixed configuration is rejected
++     // rather than accepted as a slow-but-valid one.  Both types default to f16, so only an explicit
++     // --cache-type-k (or --cache-type-v) can trigger this.
++-    if (params.type_k != params.type_v) {
+++    // Exception: a q8_0 K with a q4_0 / q5_0 / q5_1 V on a model whose attention heads are all 256 wide.  The HIP
+++    // flash-attention kernels read that pair natively (ggml_cuda_fattn_kv_mixed_native and
+++    // ggml_cuda_fattn_tile_kv_mixed_ok in ggml/src/ggml-cuda/fattn-rdna.cuh), so it is smaller and not staged.
+++    // The tile kernel's mixed instances exist for head 256 only, so any other head size keeps the rule.
+++    bool kv_mixed_native = params.type_k == GGML_TYPE_Q8_0 &amp;&amp;
+++        (params.type_v == GGML_TYPE_Q4_0 || params.type_v == GGML_TYPE_Q5_0 || params.type_v == GGML_TYPE_Q5_1);
+++    // The sparse attention op (GGML_OP_FLASH_ATTN_QSA, built by qwen4exp) requires K-&gt;type == V-&gt;type
+++    // (ggml/src/ggml-cuda/fattn-qsa.cu), so a model that uses it keeps the rule although its heads are 256 wide.
+++    if (model-&gt;arch == LLM_ARCH_QWEN4EXP) {
+++        kv_mixed_native = false;
+++    }
+++    for (uint32_t il = 0; kv_mixed_native &amp;&amp; il &lt; model-&gt;hparams.n_layer_all; ++il) {
+++        if (model-&gt;hparams.has_kv(il) &amp;&amp;
+++                (model-&gt;hparams.n_embd_head_k(il) != 256 || model-&gt;hparams.n_embd_head_v(il) != 256)) {
+++            kv_mixed_native = false;
+++        }
+++    }
+++    if (params.type_k != params.type_v &amp;&amp; !kv_mixed_native) {
++         LLAMA_LOG_ERROR("%s: models require the same K and V cache types, got K=%s and V=%s; "
++-                "set --cache-type-v to match --cache-type-k (both default to f16)\n",
+++                "set --cache-type-v to match --cache-type-k (both default to f16); the one mixed form is "
+++                "K=q8_0 with V=q4_0, q5_0 or q5_1 on a model whose attention heads are all 256 wide and that does not use "
+++                "the sparse (QSA) attention\n",
++                 __func__, ggml_type_name(params.type_k), ggml_type_name(params.type_v));
++         return nullptr;
++     }
++diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
++index 1c165cd41..58bef42a7 100644
++--- a/tests/test-backend-ops.cpp
+++++ b/tests/test-backend-ops.cpp
++@@ -13540,6 +13540,15 @@ static std::vector&lt;std::unique_ptr&lt;test_case&gt;&gt; make_test_cases_eval() {
++         }
++     }
++ 
+++    // mixed K/V cache types (q8_0 K, smaller V) at head 256: decode / verify widths and a prefill width, GQA 4 and 6
+++    for (ggml_type type_V : { GGML_TYPE_Q4_0, GGML_TYPE_Q5_0, GGML_TYPE_Q5_1, }) {
+++        for (int gqa : { 4, 6, }) {
+++            for (int nb : { 1, 3, 8, 32, }) {
+++                test_cases.emplace_back(new test_flash_attn_ext(256, 256, 4, {gqa, 1}, 1024, nb, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_Q8_0, type_V));
+++            }
+++        }
+++    }
+++
++     // KV-head counts that do not divide the device count
++     for (int hs : { 128, 256, 512, }) {
++         for (int nh : { 1, 2, 6, }) {
++diff --git a/tests/test-logits-width-probe.cpp b/tests/test-logits-width-probe.cpp
++index 120e9f8ff..411d0872f 100644
++--- a/tests/test-logits-width-probe.cpp
+++++ b/tests/test-logits-width-probe.cpp
++@@ -21,6 +21,7 @@
++ // Env: RS=0|from_w|&lt;n&gt;  pins llama_context_params.n_rs_seq (default 0 = plain decode)
++ //      FA=0|1|auto     (default auto)
++ //      KV=f16|bf16|q8_0|q4_0|... (default f16)
+++//      KVV=q4_0|q5_0|q5_1 the V cache type when it differs from KV (the mixed pairs: KV=q8_0)
++ // Exit: 0 all rows bit-identical across widths, 2 otherwise.
++ 
++ #include "llama.h"
++@@ -43,9 +44,9 @@ static uint64_t fnv1a(const void * p, size_t n) {
++     return h;
++ }
++ 
++-static ggml_type kv_from_env() {
++-    const char * s = getenv("KV");
++-    if (!s) return GGML_TYPE_F16;
+++static ggml_type kv_from_env(const char * name = "KV", ggml_type dflt = GGML_TYPE_F16) {
+++    const char * s = getenv(name);
+++    if (!s) return dflt;
++     if (!strcmp(s, "f16"))   return GGML_TYPE_F16;
++     if (!strcmp(s, "bf16"))  return GGML_TYPE_BF16;
++     if (!strcmp(s, "q8_0"))  return GGML_TYPE_Q8_0;
++@@ -54,7 +55,7 @@ static ggml_type kv_from_env() {
++     if (!strcmp(s, "q5_0"))  return GGML_TYPE_Q5_0;
++     if (!strcmp(s, "q5_1"))  return GGML_TYPE_Q5_1;
++     if (!strcmp(s, "iq4_nl"))return GGML_TYPE_IQ4_NL;
++-    fprintf(stderr, "unknown KV=%s\n", s);
+++    fprintf(stderr, "unknown %s=%s\n", name, s);
++     exit(1);
++ }
++ 
++@@ -168,7 +169,7 @@ int main(int argc, char ** argv) {
++                                 : (fa &amp;&amp; (!strcmp(fa, "1") || !strcmp(fa, "on")))  ? LLAMA_FLASH_ATTN_TYPE_ENABLED
++                                 : LLAMA_FLASH_ATTN_TYPE_AUTO;
++         }
++-        cp.type_k = kv_type; cp.type_v = kv_type;
+++        cp.type_k = kv_type; cp.type_v = kv_from_env("KVV", kv_type);
++         llama_context * ctx = llama_init_from_model(model, cp);
++         if (!ctx) { fprintf(stderr, "ctx init failed (W=%d)\n", W); return 1; }
++ 
++-- 
++2.56.1
++
+</span></code></pre></div></div>
+
+
+			</main>
+
+			<footer class="orion-foot">
+				<p>© 2019 – 2026 marvinjohanning.de · <a href="/impressum.html">Impressum</a></p>
+
+			</footer>
+		</div>
+	</body>
+</html>

@@ -35,11 +35,11 @@ description: "Software Marvin Johanning has built or contributed to: Nachtzug, L
 
 	<article class="orion-card">
 		<p><b><a href="https://github.com/stew675/llama-cpp-rdna-boosts">llama.cpp RDNA performance work</a></b> <span class="orion-quiet">· HIP/C++</span> <span class="orion-pill">open source</span></p>
-		<p>Performance engineering on the RDNA/HIP backend of <code>llama.cpp</code>, contributed to <code>stew675/llama-cpp-rdna-boosts</code> from a dual-GPU test box (RX 7900 GRE and RX 9070 XT). Two performance patches of mine were taken into the release as optional blocks, and I file detailed reports on mixed RDNA3/RDNA4 tensor splits, sampler fast paths and KV cache window handling.</p>
+		<p>Performance engineering on the RDNA/HIP backend of <code>llama.cpp</code>, contributed to <code>stew675/llama-cpp-rdna-boosts</code> from a dual-GPU test box (RX 7900 GRE behind a PCIe Gen 3 x4 chipset link and an RX 9070). Two performance patches of mine were taken into the release as optional blocks, and I file detailed reports on mixed RDNA3/RDNA4 tensor splits, sampler fast paths and KV cache window handling.</p>
 		<p><b>Patches</b></p>
 		<nav class="orion-list is-lined" aria-label="Pull requests to rdna-boosts">
-			<a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/298"><span>ce-q8-wire: an 8-bit (q8_0) wire for the copy-engine all-reduce</span><span>PR #298 · merged</span></a>
-			<a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/312"><span>mixed-kv: a q8_0 K cache with a smaller V cache, read natively</span><span>PR #312 · merged</span></a>
+			<a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/298"><span>ce-q8-wire: an 8-bit (q8_0) wire for the copy-engine all-reduce</span><span>PR #298 · landed in r259</span></a>
+			<a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/312"><span>mixed-kv: a q8_0 K cache with a smaller V cache, read natively</span><span>PR #312 · landed in r280</span></a>
 		</nav>
 		<p><b>Patches and reports</b> — the full list with the patch behind every entry, including the per-model <code>env</code> preset in the router config (issue #422, shipped in r431) and the original hybrid all-reduce: <a href="/contributions.html">the contributions page</a>.</p>
 		<p><b>Reports and findings</b></p>

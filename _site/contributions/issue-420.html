@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="description" content="Hiya stew! I've been wondering why the layer split doesn't work well with Inkling and it seems the cause is a rather simple one? It seems like the mai…" />
+		<title>Issue #420 — Inkling 2 Mini (inkling2loop): the default layer split puts all weights on the first GPU and the looped layers' KV cache on the second (3–5× slower than one card) — marvinjohanning.de</title>
+		<link rel="icon" href="/favicon.png" />
+		<link rel="stylesheet" href="/orion/orion.css" />
+		<link rel="stylesheet" href="/assets/css/styles.css" />
+	</head>
+
+	<body>
+		<div class="orion-column">
+			<nav class="orion-top" aria-label="Pages">
+	<a class="orion-key" href="/" aria-pressed="false">Home</a>
+	<a class="orion-key" href="/tech.html" aria-pressed="false">Tech</a>
+	<a class="orion-key" href="/projects.html" aria-pressed="false">Projects</a>
+	<a class="orion-key" href="/contributions.html" aria-pressed="false">Contributions</a>
+	<a class="orion-key" href="/cv.html" aria-pressed="false">CV</a>
+	<a class="orion-key" href="/contact.html" aria-pressed="false">Contact</a>
+</nav>
+
+
+			<main class="orion-page">
+				<p><a href="/contributions.html">← All contributions</a></p>
+
+<p>Issue <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/420">#420</a> — Inkling 2 Mini (inkling2_loop): the default layer split puts all weights on the first GPU and the looped layers’ KV cache on the second (3–5× slower than one card)</p>
+
+<p><strong>closed</strong> 2026-12-03 · landed as <a href="https://github.com/stew675/llama-cpp-rdna-boosts/commit/8bab87e5e21a098b906e9016c6fb315b12a27cfa">8bab87e5e2</a> (2026-12-04) · <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/420">on GitHub</a></p>
+
+<h2 id="the-report">The report</h2>
+
+<p>Hiya stew! I’ve been wondering why the layer split doesn’t work well with Inkling and it seems the cause is a rather simple one? It seems like the main thing holding it back is the fact that the current implementation doesn’t really properly account for the fact that some of the layers are looped and have more cache. Therefore, some of the cache doesn’t end up on the same GPU as the layer it belongs to. I had my agent write up a fix for this, see below.</p>
+
+<hr />
+
+<p>Written by an LLM for @mjohanning99</p>
+
+<p><strong>What happens.</strong> With two GPUs and the default layer split (<code class="language-plaintext highlighter-rouge">-sm layer</code>, no <code class="language-plaintext highlighter-rouge">-ts</code>), Inkling 2 Mini is far slower than on either card alone. Measured on r400 (RX 9070 + RX 7900 GRE, IQ3_S from ISTA-DASLab, <code class="language-plaintext highlighter-rouge">llama-bench</code> pp2048 / tg128, q8_0 cache, ub 512), tok/s at depth 0 / 8,192:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Set-up</th>
+      <th>Prompt reading</th>
+      <th>Writing</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>9070 alone</td>
+      <td>1,463 / 1,218</td>
+      <td>58.2 / 56.6</td>
+    </tr>
+    <tr>
+      <td>GRE alone</td>
+      <td>1,399 / 1,177</td>
+      <td>48.0 / 46.7</td>
+    </tr>
+    <tr>
+      <td>both, default layer split</td>
+      <td>374 / 351</td>
+      <td>18.6 / 11.5</td>
+    </tr>
+    <tr>
+      <td>both, <code class="language-plaintext highlighter-rouge">-ts 5.5,43.5</code> (split just before the loop)</td>
+      <td>1,318 / 1,111</td>
+      <td>50.7 / 49.8</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>A Q4_K_XL file (15.9 GB of weights) did not fit at all with the default split, although the two cards have 32 GB between them. This is probably the slowness you mentioned in discussion #405.</p>
+
+<p><strong>Cause.</strong> <code class="language-plaintext highlighter-rouge">inkling2_loop</code> has 24 layers with weights, and layers 6–17 run three times, so <code class="language-plaintext highlighter-rouge">n_layer</code> is 48: one cache slot per pass. <code class="language-plaintext highlighter-rouge">llama_model_base::load_tensors()</code> shares out the 48 <em>slots</em> over the devices. Only slots 0–23 hold weights, though: slots 24–47 reuse the weights of layers 6–17 (<code class="language-plaintext highlighter-rouge">layer_phys(il)</code>). So with a 50:50 split all 24 layers’ weights land on device 0, and device 1 holds only the KV cache of passes 2 and 3. Every looped layer in those passes reads its weights on one card and its cache on the other.</p>
+
+<p>The code is upstream llama.cpp’s, so the same thing should happen without rdna-boosts. We haven’t checked that.</p>
+
+<p><strong>Workaround.</strong> Put the split just before the loop, so each loop layer’s weights and cache stay on one card: <code class="language-plaintext highlighter-rouge">-dev ROCm0,ROCm1 -sm layer -ts 5.5,43.5</code>, which gives layers 0–5 to the first device and the rest to the second. Tensor split and relaxed-tensor are refused for this architecture, so the layer split is the only choice for two cards.</p>
+
+<p><strong>Proposed fix.</strong> Give <code class="language-plaintext highlighter-rouge">llama_model</code> a hook that names the layer whose weights a slot uses, have the split count only the layers with weights, and place each slot on the same device as its layer. Every other architecture keeps <code class="language-plaintext highlighter-rouge">layer_weights(il) == il</code>, so their placement doesn’t change. For <code class="language-plaintext highlighter-rouge">inkling2_loop</code>, <code class="language-plaintext highlighter-rouge">n-gpu-layers</code> and <code class="language-plaintext highlighter-rouge">tensor-split</code> then count the 24 layers plus the output.</p>
+
+<div class="language-diff highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="gd">--- a/src/llama-model.h
+</span><span class="gi">+++ b/src/llama-model.h
+</span><span class="p">@@ struct llama_model {
++    // the layer whose weights cache slot il uses; models that run some layers several times (inkling2_loop) override
++    // it, so the layer split places each slot and its KV cache on the device that holds those weights
++    virtual int layer_weights(int il) const { return il; }
++
+--- a/src/models/models.h
++++ b/src/models/models.h
+@@</span> struct llama_model_inkling2_loop : public llama_model_inkling2 {
+     int n_layer_phys() const override { return n_phys; }
+     int layer_phys(int il) const;
+<span class="gi">+    int layer_weights(int il) const override { return layer_phys(il); }
+</span><span class="gd">--- a/src/llama-model.cpp
+</span><span class="gi">+++ b/src/llama-model.cpp
+</span>@@ bool llama_model_base::load_tensors(llama_model_loader &amp; ml) {
+<span class="gd">-    const int i_gpu_start = std::max(n_layer_all + 1 - n_gpu_layers, 0);
+-    const int act_gpu_layers = devices.empty() ? 0 : std::min(n_gpu_layers, n_layer_all + 1);
+</span><span class="gi">+    int n_layer_place = 0;
++    for (int il = 0; il &lt; n_layer_all; ++il) {
++        n_layer_place = std::max(n_layer_place, layer_weights(il) + 1);
++    }
++    const int i_gpu_start = std::max(n_layer_place + 1 - n_gpu_layers, 0);
++    const int act_gpu_layers = devices.empty() ? 0 : std::min(n_gpu_layers, n_layer_place + 1);
+</span>     auto get_layer_buft_list = [&amp;](int il) -&gt; llama_model::impl::layer_dev {
+         const bool is_swa = il &lt; n_layer_all &amp;&amp; hparams.is_swa(il);
+<span class="gd">-        if (il &lt; i_gpu_start || (il - i_gpu_start) &gt;= act_gpu_layers) {
+</span><span class="gi">+        const int ip = il &lt; n_layer_all ? layer_weights(il) : n_layer_place;
++        if (ip &lt; i_gpu_start || (ip - i_gpu_start) &gt;= act_gpu_layers) {
+</span>             ...
+<span class="gd">-        const int layer_gpu = std::upper_bound(splits.begin(), splits.begin() + n_devices(), float(il - i_gpu_start)/act_gpu_layers) - splits.begin();
+</span><span class="gi">+        const int layer_gpu = std::upper_bound(splits.begin(), splits.begin() + n_devices(), float(ip - i_gpu_start)/act_gpu_layers) - splits.begin();
+</span></code></pre></div></div>
+
+<p><strong>Tested on r400</strong> (same cards, file and settings as above). With the fix, the default 50:50 split places the weights on both cards (5,064 MiB of model on the second), pipeline parallelism comes on, and the answers are correct:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Set-up</th>
+      <th>Prompt reading</th>
+      <th>Writing</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>9070 alone</td>
+      <td>1,476 / 1,228</td>
+      <td>58.1 / 56.5</td>
+    </tr>
+    <tr>
+      <td>both, default split, before the fix</td>
+      <td>374 / 351</td>
+      <td>18.6 / 11.5</td>
+    </tr>
+    <tr>
+      <td>both, <code class="language-plaintext highlighter-rouge">-ts 5.5,43.5</code>, before the fix</td>
+      <td>1,318 / 1,111</td>
+      <td>50.7 / 49.8</td>
+    </tr>
+    <tr>
+      <td><strong>both, default 50:50 split, with the fix</strong></td>
+      <td><strong>1,240 / 1,078</strong></td>
+      <td><strong>49.4 / 48.3</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>On our mixed pair, 50:50 is a little slower than the workaround, because the slower GRE now does half the work. What the fix buys is that any split behaves sensibly, and a file or context too big for one card fits without hand placement.</p>
+
+<p><code class="language-plaintext highlighter-rouge">metis16</code> re-runs layers in the same way and would need the same override; we have not looked at it.</p>
+
+<h2 id="discussion">Discussion</h2>
+
+<h3 id="stew675--2026-12-03">@stew675 · 2026-12-03</h3>
+
+<p>Thank you @mjohanning99 for digging into this.  Investigating Inkling-2-Mini’s issues have been on my personal TODO list (not documented) but I just haven’t had the time to get to it.  I’ve first had to fix all the fallout from the horror re-base 2 days ago.</p>
+
+<p>I will get to this, and I truly believe that the issues go even deeper than you’ve uncovered.  I appreciate the hints and nudges though.  This will make the eventual investigation campaign much smoother.</p>
+
+<h3 id="stew675--2026-12-04">@stew675 · 2026-12-04</h3>
+
+<p>Thanks @mjohanning99, this is fixed in r427 (tag <code class="language-plaintext highlighter-rouge">v18-81a22ceb7-r427</code>), and your diagnosis was exactly right.</p>
+
+<p><strong>What was wrong.</strong> Confirming your analysis, and it turned out to be wider than one arch. <code class="language-plaintext highlighter-rouge">nanbeige</code> and <code class="language-plaintext highlighter-rouge">metis16</code> repeat layers the same way (<code class="language-plaintext highlighter-rouge">il % n_layer_phys</code>), so all three now provide the hook. Two more things in the same class fell out of it:</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">-ngl</code> and <code class="language-plaintext highlighter-rouge">tensor-split</code> divided the 48 slots too: <code class="language-plaintext highlighter-rouge">-ngl 13</code> reported “offloaded 13/49” and offloaded the wrong layers. They now count the 24 weight layers plus the output layer, so the same command reads “offloaded 13/25”.</li>
+  <li><code class="language-plaintext highlighter-rouge">-ncmoe</code> had the same defect and was <em>silent</em>: its tail bound asked for <code class="language-plaintext highlighter-rouge">blk.36..47</code> on a 24 block file, matched nothing, and hosted nothing at all. <code class="language-plaintext highlighter-rouge">-ncmoe 4</code> now hosts <code class="language-plaintext highlighter-rouge">blk.20..23</code>.</li>
+</ul>
+
+<p>That changes your workaround’s spelling: <code class="language-plaintext highlighter-rouge">tensor-split</code> now counts weight layers, so <code class="language-plaintext highlighter-rouge">-ts 5.5,43.5</code> (slot space) becomes <code class="language-plaintext highlighter-rouge">-ts 6,19</code> for the same boundary on two cards, or <code class="language-plaintext highlighter-rouge">-ts 6,12,7</code> for three (prelude, loop core, epilogue plus the output layer).</p>
+
+<p><strong>Measured here</strong> (two identical R9700s, gfx1201, Inkling 2 Mini Q8_0, q8_0 cache, ub 512, pp2048 / tg128 at depth 0). The pre-fix default split is worse than your report on a larger quant, where it also failed a 6.4 GiB compute buffer allocation:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>arm</th>
+      <th>pp2048</th>
+      <th>tg128</th>
+      <th>model buffers</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1 card</td>
+      <td>1718</td>
+      <td>39.4</td>
+      <td>26.0 GiB on one card</td>
+    </tr>
+    <tr>
+      <td>2 cards, default split, before</td>
+      <td>940</td>
+      <td>18.7</td>
+      <td>25.6 + 0.5 GiB</td>
+    </tr>
+    <tr>
+      <td>2 cards, default split, after</td>
+      <td>1580</td>
+      <td>35.5</td>
+      <td>13.9 + 12.2 GiB</td>
+    </tr>
+    <tr>
+      <td>2 cards, split before the loop (<code class="language-plaintext highlighter-rouge">-ts 6,19</code>)</td>
+      <td>1665</td>
+      <td>39.3</td>
+      <td> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>There was a second symptom your notes hinted at. With a layer’s weights on one card and its KV on the other, llama.cpp’s fused op probe prints <code class="language-plaintext highlighter-rouge">layer N is assigned to device ROCm1 but Flash Attention is assigned to device ROCm0</code> and stands Flash Attention down, so the pre-fix arm did not just move slower: it answered differently (269 vs 283 chars on the same prompt and seed). The gate checks that warning as well as the placement, so a future change cannot quietly reintroduce it.</p>
+
+<p><strong>What it does not buy, honestly.</strong> A layer split cannot make one sequence faster than one card: the layers are a serial chain, and every boundary adds a copy plus a synchronize. One card reads 1718 / 39.4, the pair reads 1580 / 35.5, so about 0.92x / 0.90x. The loop core is 36 of the 48 layer visits, so a three way split leaves the middle card as the critical path (39.3 t/s, one card’s rate), and three concurrent sequences read 66.5 t/s against 90.1 on one card because llama.cpp decodes them in one batched graph, so the stages never overlap. The win is the one you identified: any split now behaves sensibly, and a file or context too big for one card fits two or three. Your own table shows the same shape on the mixed pair.</p>
+
+<p><strong>Guarding it.</strong> <code class="language-plaintext highlighter-rouge">scripts/gate-loop-layer-split.sh</code> (gate 55) runs on a two card layer split and requires: every looped cache slot on the card that holds its weights, a real byte split across both cards, no cross device Flash Attention warning, <code class="language-plaintext highlighter-rouge">-ngl</code> and <code class="language-plaintext highlighter-rouge">-tensor-split</code> counting weight layers, and two spellings of one placement reading the same text across repeats. It is negative tested against the r426 binary (6 checks fail). <code class="language-plaintext highlighter-rouge">LLAMA_LAYER_WEIGHTS=0</code> restores the old placement as an A/B and bisect arm (<code class="language-plaintext highlighter-rouge">DIAGNOSTIC.md</code> 42).</p>
+
+<p>Since the code is upstream llama.cpp’s, the same change is also staged as an upstream PR candidate under <code class="language-plaintext highlighter-rouge">upstream/loop-layer-split/</code>, with <code class="language-plaintext highlighter-rouge">nanbeige</code> and <code class="language-plaintext highlighter-rouge">metis16</code> covered and the caveat that neither had a file here to run.</p>
+
+<p>Thanks again for the precise report and the diff. The <code class="language-plaintext highlighter-rouge">layer_weights</code> hook is what shipped, and the credit is in <code class="language-plaintext highlighter-rouge">CONTRIBUTORS.md</code>. Closing this as fixed; reopen it if any split still reads wrong on your mixed pair.</p>
+
+<p>My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.</p>
+
+
+			</main>
+
+			<footer class="orion-foot">
+				<p>© 2019 – 2026 marvinjohanning.de · <a href="/impressum.html">Impressum</a></p>
+
+			</footer>
+		</div>
+	</body>
+</html>

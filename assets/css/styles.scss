@@ -14,10 +14,37 @@ p {
 	hyphens: auto;
 }
 
+/* Rouge token colours for the diff viewer on the contribution pages. */
+.highlight .gd {
+	color: var(--orion-bad);
+	background: color-mix(in srgb, var(--orion-bad) 12%, transparent);
+}
+
+.highlight .gi {
+	color: var(--orion-ok);
+	background: color-mix(in srgb, var(--orion-ok) 12%, transparent);
+}
+
+.highlight .gh {
+	color: var(--orion-ink-quiet);
+}
+
 /* The nav keys stretch to fill the width of the top row, and wrap to a
    second row on narrow screens instead of overflowing. */
 .orion-top .orion-key {
 	flex: 1 1 auto;
+}
+
+/* Contribution cards are whole-page links; keep their text in ink colour
+   and only hint at the link on hover. */
+a.orion-card {
+	color: var(--orion-ink);
+	text-decoration: none;
+}
+
+a.orion-card:hover,
+a.orion-card:focus-visible {
+	border-color: var(--orion-line-strong);
 }
 
 /* Paragraphs (e.g. a row of keys) that follow a card stack need their own

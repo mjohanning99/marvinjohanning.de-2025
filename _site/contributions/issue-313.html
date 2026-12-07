@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="description" content="Hi stew! Thanks again for all your hard work. In my previous PR you mentioned the streamed KV cache, which I had completely forgotten about, so I gave…" />
+		<title>Issue #313 — --kv-window aborts on prompt-cache save under -sm tensor (mixed gfx1100 + gfx1201) — marvinjohanning.de</title>
+		<link rel="icon" href="/favicon.png" />
+		<link rel="stylesheet" href="/orion/orion.css" />
+		<link rel="stylesheet" href="/assets/css/styles.css" />
+	</head>
+
+	<body>
+		<div class="orion-column">
+			<nav class="orion-top" aria-label="Pages">
+	<a class="orion-key" href="/" aria-pressed="false">Home</a>
+	<a class="orion-key" href="/tech.html" aria-pressed="false">Tech</a>
+	<a class="orion-key" href="/projects.html" aria-pressed="false">Projects</a>
+	<a class="orion-key" href="/contributions.html" aria-pressed="false">Contributions</a>
+	<a class="orion-key" href="/cv.html" aria-pressed="false">CV</a>
+	<a class="orion-key" href="/contact.html" aria-pressed="false">Contact</a>
+</nav>
+
+
+			<main class="orion-page">
+				<p><a href="/contributions.html">← All contributions</a></p>
+
+<p>Issue <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/313">#313</a> — <code class="language-plaintext highlighter-rouge">--kv-window</code> aborts on prompt-cache save under <code class="language-plaintext highlighter-rouge">-sm tensor</code> (mixed gfx1100 + gfx1201)</p>
+
+<p><strong>closed</strong> 2026-11-14 · landed as <a href="https://github.com/stew675/llama-cpp-rdna-boosts/commit/fe8cf406e1c31d3019b18bab2ef6a27a6312b641">fe8cf406e1</a> (2026-11-14) · <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/313">on GitHub</a></p>
+
+<h2 id="the-report">The report</h2>
+
+<p>Hi stew!</p>
+
+<p>Thanks again for all your hard work. In my previous PR you mentioned the streamed KV cache, which I had completely forgotten about, so I gave it a try on my setup, since it would help me get a larger context too and it’s a great feature! Unfortunately, I ran into an ROCm error when trying to run it on my mixed pair graphics cards.</p>
+
+<p>The server aborts with ROCm error: invalid argument as soon as it saves a slot into the prompt cache, unless I start it with –cache-ram 0 and thereby disable cram entirely.</p>
+
+<p>I saw that in an earlier commit you came across a similar error, so perhaps they are related (commit <code class="language-plaintext highlighter-rouge">r204</code> and your <code class="language-plaintext highlighter-rouge">hipMemcpy2DAsync</code> error). This seems to be a problem with tensor split and using two architectures. Layer split with my cards works, just tensor split breaks. It works fine on each card individually (9070 alone and 7900 GRE alone), just not when combined in tensor split. Card order does not matter in tensor split, it fails with both <code class="language-plaintext highlighter-rouge">ROCm1,ROCm0</code> and <code class="language-plaintext highlighter-rouge">ROCm0,ROCm1</code>.</p>
+
+<p>Also, just as an aside, on my setup the decode drops quite a lot once the context is past the window, more than in your numbers. Probably because my PCIe link is quite terribly slow, to be frank haha If you’re interested in some concrete numbers for this, they’re at the bottom ! But that is not related to this issue per se. I just thought it might be a good addition for the README so that folk with less optimal setups have something to perhaps compare to!</p>
+
+<p>Again, if you need me to test anything else or if I maybe setup the KV streaming wrong I’d be glad to run some more tests! Thank you.</p>
+
+<p>Below is the LLM-assisted write-up with all the details. As always, if you’d like me to run further tests, I’d be happy to.</p>
+
+<hr />
+
+<h2 id="the-crash">The crash</h2>
+
+<p><strong>Setup:</strong> RX 9070 (gfx1201, PCIe 4.0 x16) + RX 7900 GRE (gfx1100, PCIe 3.0 x4 through the chipset), Linux 7.3.3
+(CachyOS), <strong>stock r279</strong> (<code class="language-plaintext highlighter-rouge">f61ac4bd8</code>, built from the release with ROCm 7.2.4, run on the ROCm 10.1 runtime;
+no tuning variables set).
+Model Qwen3.8-27B Q4_K_M, <code class="language-plaintext highlighter-rouge">-ctk q8_0 -ctv q8_0 -fa on -np 1 -ub 1024</code>, no MTP.</p>
+
+<p><strong>Reproduction:</strong> start the server with a window, send one long prompt (about 10,800 tokens), then send any
+different prompt. Handing the slot to the second request saves the first one into the RAM prompt cache, and the
+server aborts there:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>llama-server -m Qwen3.8-27B-Q4_K_M.gguf -dev ROCm1,ROCm0 -sm tensor -c 65536 -ctk q8_0 -ctv q8_0 \
+    -ngl 99 -fa on -np 1 -ub 1024 --jinja --kv-window 32768
+</code></pre></div></div>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ROCm error: invalid argument
+  current device: 1, in function ggml_backend_cuda_buffer_get_tensor_2d at ggml/src/ggml-cuda/ggml-cuda.cu:2445
+  hipMemcpy2DAsync(pin, size, (const char *) tensor-&gt;data + offset + e0 * stride_tensor, stride_tensor, size, n, hipMemcpyDeviceToHost, ((hipStream_t)2))
+</code></pre></div></div>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>#5  ggml_backend_cuda_buffer_get_tensor_2d
+#6  ggml_backend_cuda_kv_region_get_tensor_2d
+#7  ggml_backend_tensor_get_2d
+#8  ggml_backend_meta_get_tensor_impl
+#9  ggml_backend_tensor_get_n
+#11 llama_io_write_host::~llama_io_write_host
+#13 llama_context::state_seq_get_data
+#14 server_slot::prompt_save
+#15 server_context_impl::get_available_slot
+</code></pre></div></div>
+
+<p>Nothing had spilled yet at that point (about 10,800 of 32,768 window cells used). No GPU fault in the kernel log.</p>
+
+<p><strong>What I tried</strong> (same command, one change each, stock r279):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Arm</th>
+      <th>Result</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>tensor split, no window</td>
+      <td>OK</td>
+    </tr>
+    <tr>
+      <td>tensor split, <code class="language-plaintext highlighter-rouge">--kv-window 32768</code></td>
+      <td><strong>abort</strong> (device 1, the first listed)</td>
+    </tr>
+    <tr>
+      <td>the same with the GRE listed first (<code class="language-plaintext highlighter-rouge">-dev ROCm0,ROCm1</code>)</td>
+      <td><strong>abort</strong> (device 0, again the first listed)</td>
+    </tr>
+    <tr>
+      <td>the same with <code class="language-plaintext highlighter-rouge">LLAMA_STATE_ASYNC=0</code></td>
+      <td><strong>abort</strong>, identical line and stack</td>
+    </tr>
+    <tr>
+      <td>tensor split, <code class="language-plaintext highlighter-rouge">--kv-window 8192</code> (cells already spilled at the save)</td>
+      <td><strong>abort</strong>, identical</td>
+    </tr>
+    <tr>
+      <td>tensor split, <code class="language-plaintext highlighter-rouge">--kv-window 32768</code>, <code class="language-plaintext highlighter-rouge">GGML_CUDA_BOUNCE_MIN=0</code></td>
+      <td><strong>abort</strong>, now in the plain 2-D copy (<code class="language-plaintext highlighter-rouge">ggml-cuda.cu:2454</code>, <code class="language-plaintext highlighter-rouge">hipMemcpy2DAsync(data, stride_data, …)</code>)</td>
+    </tr>
+    <tr>
+      <td>tensor split, <code class="language-plaintext highlighter-rouge">--kv-window 8192</code>, <code class="language-plaintext highlighter-rouge">GGML_CUDA_BOUNCE_MIN=0</code></td>
+      <td><strong>abort</strong>, same plain 2-D copy as the row above</td>
+    </tr>
+    <tr>
+      <td>tensor split, <code class="language-plaintext highlighter-rouge">--kv-window 32768</code>, <code class="language-plaintext highlighter-rouge">--cache-ram 0</code></td>
+      <td>OK (no slot save)</td>
+    </tr>
+    <tr>
+      <td>layer split, <code class="language-plaintext highlighter-rouge">--kv-window 32768</code></td>
+      <td>OK</td>
+    </tr>
+    <tr>
+      <td>9070 alone, <code class="language-plaintext highlighter-rouge">--kv-window 32768</code> (IQ4_XS, <code class="language-plaintext highlighter-rouge">-c 40960</code>)</td>
+      <td>OK</td>
+    </tr>
+    <tr>
+      <td>7900 GRE alone, the same</td>
+      <td>OK</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The window was set explicitly (no <code class="language-plaintext highlighter-rouge">--fit</code>), and every windowed run logged <code class="language-plaintext highlighter-rouge">WINDOWED KV ENABLED: the newest 32768 of
+up to … cells stay in VRAM</code>.</p>
+
+<p><strong>Where I think it is</strong> (reading the code, not verified): under <code class="language-plaintext highlighter-rouge">-sm tensor</code> the save reads each device’s slice with
+<code class="language-plaintext highlighter-rouge">ggml_backend_tensor_get_2d</code>, and <code class="language-plaintext highlighter-rouge">ggml_backend_cuda_kv_region_get_tensor_2d</code> checks the range and hands it straight
+to <code class="language-plaintext highlighter-rouge">ggml_backend_cuda_buffer_get_tensor_2d</code>. So the source of the 2-D device-to-host copy is the window’s VMM-mapped
+range, and ROCm rejects it, whether it goes through the pinned bounce (#147) or, with <code class="language-plaintext highlighter-rouge">GGML_CUDA_BOUNCE_MIN=0</code>,
+straight into the caller’s buffer. Layer split and a single card presumably don’t take this 2-D path, which would
+fit them working. Your r204 notes describe the same error in the batched save (<code class="language-plaintext highlighter-rouge">hipMemcpy2DAsync</code> <code class="language-plaintext highlighter-rouge">invalid argument</code> from a
+region range, fixed by routing the region-backed directions through the region’s own copy). With
+<code class="language-plaintext highlighter-rouge">LLAMA_STATE_ASYNC=0</code> the abort is unchanged, so this looks like a neighbouring path that still reaches the plain
+2-D copy. Your notes also say the tensor-split save passed on two identical R9700s, while here it fails on one card of
+each architecture and works on each card alone and on a layer split. So the mix of gfx1100 and gfx1201 under a
+tensor split looks like the most likely trigger; I can’t confirm it without two identical cards. The build/runtime
+mismatch above (built with 7.2.4, running on 10.1 libraries) is the other difference from your box, and I can rerun on a pure 7.2.4
+runtime if that helps rule it out.</p>
+
+<h2 id="window-speeds-on-a-slower-link">Window speeds on a slower link</h2>
+
+<p>Additionally, you may be interested in some KV streaming speeds from a less optimal setup. Your notes measure about
+56 GB/s host-to-card on your R9700s, whereas here the 9070 gets about 28 GB/s (PCIe 4.0 x16) and the 7900 GRE about
+3.25 GB/s, since it sits behind the chipset on PCIe 3.0 x4. Especially with the chipset link, the drop-off past the
+window is quite noticeable, so in case it is useful for the docs or for <code class="language-plaintext highlighter-rouge">--fit</code>’s advice, here is what I measured.</p>
+
+<p><strong>Two cards, stock r279</strong>, default settings (no tuning variables), q8_0/q8_0, <code class="language-plaintext highlighter-rouge">-dev ROCm1,ROCm0 -sm tensor -c 204800 -b 4096
+-ub 1024</code>, MTP (<code class="language-plaintext highlighter-rouge">--spec-type draft-mtp-adaptive,ngram-mod --spec-draft-n-max 7</code>), <code class="language-plaintext highlighter-rouge">--cache-ram 0</code> in both arms, so
+the only difference is <code class="language-plaintext highlighter-rouge">--kv-window 32768</code>:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th style="text-align: right">No window</th>
+      <th style="text-align: right"><code class="language-plaintext highlighter-rouge">--kv-window 32768</code></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>VRAM after load, GRE / 9070</td>
+      <td style="text-align: right">14,444 / 13,763 MiB</td>
+      <td style="text-align: right">11,550 / 10,795 MiB</td>
+    </tr>
+    <tr>
+      <td>prompt 10,930 tokens (inside the window)</td>
+      <td style="text-align: right">456 t/s</td>
+      <td style="text-align: right">457 t/s</td>
+    </tr>
+    <tr>
+      <td>prompt 62,564 tokens (about 30k cells past the window)</td>
+      <td style="text-align: right">403 t/s</td>
+      <td style="text-align: right">382 t/s (−5 %)</td>
+    </tr>
+    <tr>
+      <td>decode after that prompt, 48 tokens</td>
+      <td style="text-align: right">52.6 t/s</td>
+      <td style="text-align: right"><strong>0.40 t/s</strong> (116 s)</td>
+    </tr>
+    <tr>
+      <td>MTP draft acceptance in that request</td>
+      <td style="text-align: right">0.55</td>
+      <td style="text-align: right">0.49</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Each card alone</strong> (stock r279, default settings, Qwen3.8-27B UD-IQ4_XS, <code class="language-plaintext highlighter-rouge">-c 65536 --kv-window 8192</code>, q8_0/q8_0,
+no MTP, <code class="language-plaintext highlighter-rouge">--cache-ram 0</code>; 32 tokens of decode after each prompt):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th style="text-align: right">RX 9070 alone (PCIe 4.0 x16)</th>
+      <th style="text-align: right">RX 7900 GRE alone (PCIe 3.0 x4, chipset)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>prompt 10,779 tokens (about 2,600 cells spilled)</td>
+      <td style="text-align: right">1,008 t/s</td>
+      <td style="text-align: right">336 t/s</td>
+    </tr>
+    <tr>
+      <td>decode after it</td>
+      <td style="text-align: right">32.9 t/s</td>
+      <td style="text-align: right">29.2 t/s</td>
+    </tr>
+    <tr>
+      <td>prompt 62,413 tokens (about 54,000 cells spilled)</td>
+      <td style="text-align: right">760 t/s</td>
+      <td style="text-align: right">247 t/s</td>
+    </tr>
+    <tr>
+      <td>decode after it</td>
+      <td style="text-align: right"><strong>10.6 t/s</strong></td>
+      <td style="text-align: right"><strong>0.24 t/s</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The 9070 lands about where your cost model puts it: about 1.8 GB of spilled KV per step at 28 GB/s is roughly 65 ms
+on top of a normal step. The GRE is far below its own link: its host-to-card copies measure 3.25 GB/s, but 1.8 GB
+per step at 0.24 t/s is under 0.5 GB/s. I don’t know whether that is the chipset path or how gfx1100 reads pinned
+host memory in place. On the tensor split every step waits for the GRE, which would explain the 0.4–0.6 t/s there.</p>
+
+<p>Logs and scripts are on hand if you want any of them.</p>
+
+<h2 id="discussion">Discussion</h2>
+
+<h3 id="kapitalmouse--2026-11-14">@kapitalmouse · 2026-11-14</h3>
+
+<p>chiming in that i have also encountered this same issue when experimenting with kv-window – it looked like a fantastic feature to support a ~160k f16 kv but spill over to dram before compaction. it simply didn’t load. i have a bifurcated PCIe5 x8 motherboard, but one of my devices is PCIe4 only.</p>
+
+<p>using the suggested settings into llama bench before realizing that LLAMA_ARG_KV_WINDOW isn’t registered with llama-bench; with LLAMA_KV_RESIDENT_CELLS=8196 i get a crash with a similar log as noted in the earlier issue:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ROCm error: invalid argument
+  current device: 1, in function ggml_backend_cuda_buffer_get_tensor_2d ggml-cuda.cu:2277
+  hipMemcpy2DAsync(pin, size, (const char *) tensor-&gt;data + offset + e0 * stride_tensor, stride_tensor, size, n, hipMemcpyDeviceToHost, ((hipStream_t)2)) ggml-cuda.cu:143: ROCm error
+</code></pre></div></div>
+
+<p>As a work around, i have a 20 kB, ~3k word file i told to summarize, setting <code class="language-plaintext highlighter-rouge">-n 2048</code> so that different generated response lengths don’t bias the speed report much.</p>
+
+<p>VRAM only:</p>
+
+<p>GGML_CUDA_ALLREDUCE=hybrid ./llama-cli -hf ukisai/Swift-1.5-Qwen3.8-27B-GGUF:Q5_K_M -ngl 999 -b 8192 -ub 2048 -ts 24,16 -sm tensor -dev ROCm1,ROCm0 -st -c 65536 -n 2048</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[ Prompt: 1400.2 t/s \| Generation: 46.2 t/s ]
+</code></pre></div></div>
+<p>using <code class="language-plaintext highlighter-rouge">LLAMA_ARG_KV_WINDOW=8192</code> otherwise same command</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[ Prompt: 1199.3 t/s \| Generation: 31.4 t/s ]
+</code></pre></div></div>
+<p>using <code class="language-plaintext highlighter-rouge">LLAMA_ARG_KV_WINDOW=1</code> to test catastrophic DRAM-only decode conditions, otherwise same command</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[ Prompt: 407.2 t/s \| Generation: 18.5 t/s ]
+</code></pre></div></div>
+<p>Without bench working i can’t give the most precise perf examples, but i see roughly a worse-case of 70% penalty when not having to route thru the chipset.</p>
+
+<h3 id="stew675--2026-11-14">@stew675 · 2026-11-14</h3>
+
+<p>Thank you for the feed-back @mjohanning99 and @kapitalmouse</p>
+
+<p>Working on this right now</p>
+
+<h3 id="stew675--2026-11-14-1">@stew675 · 2026-11-14</h3>
+
+<p>Thanks both, and especially for the two detailed reports. r286 fixes this.</p>
+
+<h2 id="the-crash-1">The crash</h2>
+
+<p>Your stack named the path exactly: <code class="language-plaintext highlighter-rouge">ggml_backend_cuda_kv_region_get_tensor_2d</code> then
+<code class="language-plaintext highlighter-rouge">ggml_backend_cuda_buffer_get_tensor_2d</code>, i.e. the <strong>buffer interface</strong>, the synchronous direction. r204 had
+converted the windowed KV region’s 2-D state copies to 1-D, but only on the <strong>async</strong> side; the two sync
+directions still issued <code class="language-plaintext highlighter-rouge">hipMemcpy2DAsync</code> against the region’s VA, which mixes device memory and host memory
+inside one reservation. Some drivers refuse a 2-D copy on that VA, and yours is one of them.</p>
+
+<p>The reason you reached the sync path at all is the batched save’s 256 MiB cap: a 27B slot at ~10.8k tokens is
+around 670 MiB of state (I measured 324 MiB at 5246 tokens), so <code class="language-plaintext highlighter-rouge">flush_async</code> declines and the destructor falls
+back to the per-tensor sync copy. That is also why <code class="language-plaintext highlighter-rouge">LLAMA_STATE_ASYNC=0</code> changed nothing for you.</p>
+
+<p>So a region-backed buffer’s 2-D directions are now 1-D only, in both interfaces: the row block is gathered or
+scattered on the device (a new <code class="language-plaintext highlighter-rouge">ggml_cuda_cpy_2d_rows</code>, 16-byte units, row from the grid) and crosses the link
+as one contiguous copy per chunk. The delivery no longer depends on the driver accepting a 2-D copy on a
+region-backed VA at all, which is the same rule already recorded for the movable-boundary slab.</p>
+
+<p>Note for reproducing on other hardware: on my gfx1201 boxes (ROCm 10.1.0 and 7.14.1) the 2-D copy is accepted,
+so it does not abort here. I could only force the path with <code class="language-plaintext highlighter-rouge">LLAMA_STATE_ASYNC_MAX_MIB=1</code> plus a window. Your
+mixed gfx1100 + gfx1201 pair is what exposed it.</p>
+
+<h2 id="a-much-bigger-problem-the-same-loop-was-hiding">A much bigger problem the same loop was hiding</h2>
+
+<p>The async fallback r204 added did one synchronous copy <strong>per row</strong>, and a split splice’s row is 544 bytes. On a
+windowed 2-GPU split that made a slot save plus reload take <strong>4686 ms</strong> instead of the synchronous path’s 41 ms,
+191x, on the server’s default in-RAM prompt cache (<code class="language-plaintext highlighter-rouge">--cache-ram</code>). It is now <strong>24.5 ms</strong>, and the batched path is
+faster than the synchronous one again, as intended. The state gate now fails if the batched save+load ever
+exceeds 3x the synchronous arm, so this cannot come back silently.</p>
+
+<h2 id="your-llama-bench-report-kapitalmouse">Your llama-bench report, kapitalmouse</h2>
+
+<p>You were right. <code class="language-plaintext highlighter-rouge">--kv-window</code> and <code class="language-plaintext highlighter-rouge">--kv-attendance-pool</code> were registered only for server, perplexity and CLI, so
+the common parser never added them to llama-bench, llama-batched-bench or llama-parallel, and neither did their
+<code class="language-plaintext highlighter-rouge">LLAMA_ARG_*</code> env forms. They are normal common options now, and llama-bench (which has its own argument parser)
+takes <code class="language-plaintext highlighter-rouge">--kv-window &lt;auto|N&gt;</code> properly and prints it as a column.</p>
+
+<h2 id="about-the-decode-numbers-and-what-a-window-actually-costs">About the decode numbers, and what a window actually costs</h2>
+
+<p>mjohanning99’s aside was worth chasing, and the honest answer changed two things in the delivery.</p>
+
+<p>The spill is never copied: the attention kernel reads the host mapping in place. I measured that read path
+directly on gfx1201: 27.9 GB/s for a <code class="language-plaintext highlighter-rouge">hipHostMalloc</code> mapping and 29.0 GB/s for the <code class="language-plaintext highlighter-rouge">cuMemCreate(HOST)</code> mapping a
+spill actually uses, so it runs at roughly link speed, because a spilled tensor’s leading cells are one
+contiguous run. The decode curve agrees: one extra 4 MiB spill unit per tensor costs 4.6 ms of a 60 ms step at a
+31k request, i.e. 15 to 30 GB/s.</p>
+
+<p>So the per-token cost is <code class="language-plaintext highlighter-rouge">spilled bytes / your read rate</code>, and it is linear in how far a request outgrows the
+window. Measured on one R9700, 27B, q8_0 KV, 32 greedy tokens:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>request</th>
+      <th>window</th>
+      <th>decode</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>5246 tokens</td>
+      <td>off, 2048, 4096</td>
+      <td>30.5 t/s (spill below one map unit: free)</td>
+    </tr>
+    <tr>
+      <td>5246 tokens</td>
+      <td>512 or 1</td>
+      <td>27.3 t/s (-10%)</td>
+    </tr>
+    <tr>
+      <td>10492 tokens</td>
+      <td>off / 4096 / 2048</td>
+      <td>30.0 / 27.0 / 24.3 t/s (-10% / -19%)</td>
+    </tr>
+    <tr>
+      <td>31000 tokens</td>
+      <td>off / 8192 / 4096</td>
+      <td>29.0 / 16.8 / 15.6 t/s (-42% / -46%)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Two consequences for your boxes. The spill is quantised to a whole 4 MiB map unit per tensor, which is why a
+shallow window costs nothing at all and a deep one costs a lot, abruptly. And the rate is a property of your
+card’s host aperture, not of the link’s spec sheet: your GRE behind the chipset reads its spill at under 1 GB/s
+against 3.25 GB/s of DMA, which is what turns a 30k cell spill into 0.24 t/s. That is real physics for this
+feature, not a bug: at those depths the alternative to a spilled KV is an OOM.</p>
+
+<p>What I changed is that the model no longer assumes the link rate. The window’s startup line and <code class="language-plaintext highlighter-rouge">--fit</code>’s
+per-token estimate now divide by a per-device calibration of the in-place read path, so on your pair the numbers
+you get are your pair’s, and the startup line states the read time at full spill before you start generating.
+<code class="language-plaintext highlighter-rouge">--kv-window auto</code> and <code class="language-plaintext highlighter-rouge">--fit</code> are worth reading before committing to a deep window on that machine.</p>
+
+<p>I also added a consumer section to the README with the table above, since you suggested giving people on slower
+links something to compare against.</p>
+
+<p>Measurements, including the two measurement traps I fell into on the way (the region debug knob makes any
+spilling timing meaningless, and a strided probe is not the shape a spill has), are in
+<code class="language-plaintext highlighter-rouge">benchmarks/2026-11-14-kv-window-313.md</code>.</p>
+
+<p>Please give r286 a run on your pair when you get a chance: the abort should be gone with the window at 32768,
+your existing flags unchanged. If the deep-decode cost is still worse than the model predicts for your GRE,
+send me the <code class="language-plaintext highlighter-rouge">WINDOWED KV ENABLED</code> line and I will look at the aperture read rate on that card specifically.</p>
+
+<h3 id="stew675--2026-11-14-2">@stew675 · 2026-11-14</h3>
+
+<p>One follow-up for @kapitalmouse, since your numbers are the one data point our model does not explain.</p>
+
+<p>Your arm was <code class="language-plaintext highlighter-rouge">LLAMA_ARG_KV_WINDOW=8192</code> with roughly a 5k token prompt and <code class="language-plaintext highlighter-rouge">-n 2048</code>, and you measured 31.4 t/s
+against 46.2 t/s. With a window that is deeper than the request, nothing is supposed to spill at all: the spill
+is quantised to a whole 4 MiB map unit per tensor, which at this shape is ~3.6k cells, so a window at 8192 with
+~5k used cells spills zero and costs zero. On my box that arm reads exactly the same as no window.</p>
+
+<p>So if you still have the log, the two lines that would settle it are:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>WINDOWED KV ENABLED: the newest ...        (it reports the spill at full context and the measured read rate)
+common_params_fit_impl: the KV cache is ... (the window it actually took)
+</code></pre></div></div>
+
+<p>If that first line says a window of 8192 and your prompt really was under ~4.6k tokens (8192 minus one map unit),
+then something else cost you that 32% and I would like to see it. If the prompt was deeper than that, the number
+is the depth effect from the table above and it is behaving as designed.</p>
+
+<p>Same offer to @mjohanning99: the <code class="language-plaintext highlighter-rouge">WINDOWED KV ENABLED</code> line and the <code class="language-plaintext highlighter-rouge">in-place host read ... measures</code> line from
+your pair would tell me whether the GRE’s aperture read rate is what I expect, and whether the model’s prediction
+matches your measured decode.</p>
+
+<h3 id="kapitalmouse--2026-11-14-1">@kapitalmouse · 2026-11-14</h3>
+
+<p>i was a little bit confused as well, because my personal model did lead to it not spilling (the reason i tried tok=1). the operator seems to suggest 5996 reading tokens, so the +2024 output limit would land just short of pushing the 8192 spill. good read.</p>
+
+<h2 id="retest">retest</h2>
+
+<p>on the same version as before… (git commit hash ed10e2c4, i wanna say r283)
+<strong>Single Device only</strong></p>
+
+<h3 id="-dev-rocm1-only-pcie-v4-x8">-dev ROCm1 only (PCIE v4 x8)</h3>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0.15.897.699 W llama_kv_cache: WINDOWED KV ENABLED: the newest 8192 of up to 65536 cells stay in VRAM, everything older spills to pinned system RAM (2.0 KiB per cell).  The spill grows with the used extent, up to 3584.00 MiB at full context, and every spilled cell is read over the PCIe link per step (14 GB/s, calibrated).  Unset LLAMA_KV_RESIDENT_CELLS or LLAMA_KV_REGION to keep the KV fully resident.
+</code></pre></div></div>
+
+<h2 id="on-r286">on r286</h2>
+
+<p>with your updated logging:</p>
+
+<h3 id="-dev-rocm1-rdna3-7900-xtx">-dev ROCm1 (RDNA3, 7900 XTX)</h3>
+
+<p>0.01.787.101 I ggml_backend_cuda_kv_region_spill_ram_budget: windowed KV spill ceiling: 85% of MemAvailable = 50213.3 MiB (LLAMA_KV_SPILL_RAM_PCT)
+/0.01.841.796 I ggml_cuda_kv_region_spill_read_gbps: device 1: in-place host read (a spilled KV cell) measures 9.69 GB/s over 128.0 MiB
+0.01.841.801 W common_params_fit_impl: the KV cache is WINDOWED: 8192 of 65536 cells resident (512.0 MiB of 4096.0 MiB), 3584.0 MiB spilled to pinned system RAM
+0.01.841.806 W common_params_fit_impl:   -&gt; it costs 3584.0 MiB less VRAM (20368.3 MiB projected vs a 1024 MiB target, 4007.7 MiB free); the spill reads 64.0 KiB per cell over the link (10 GB/s, calibrated) on every step, so a token at the full context reads 3584.0 MiB = about 387.9 ms at that rate, and nothing spills below depth 8192</p>
+
+<h3 id="-dev-rocm0-rdna4-9070-xt-using-a-smaller-model-since-i-cant-run-q27b-on-it-16-gb-vram">-dev ROCm0 (RDNA4, 9070 XT) using a smaller model since i can’t run Q27B on it (16 GB VRAM)</h3>
+
+<p>0.01.572.294 I ggml_cuda_kv_region_spill_read_gbps: device 0: in-place host read (a spilled KV cell) measures 13.20 GB/s over 128.0 MiB
+0.01.572.300 W common_params_fit_impl: the KV cache is WINDOWED: 8192 of 10000 cells resident (185.5 MiB of 226.4 MiB), 40.9 MiB spilled to pinned system RAM
+0.01.572.306 W common_params_fit_impl:   -&gt; it costs 40.9 MiB less VRAM (3077.3 MiB projected vs a 1024 MiB target, 13014.7 MiB free); the spill reads 23.2 KiB per cell over the link (13 GB/s, calibrated) on every step, so a token at the full context reads 40.9 MiB = about 3.3 ms at that rate, and nothing spills below depth 8192
+0.01.572.307 I common_fit_params: successfully fit params to free device memory</p>
+
+<h3 id="-devrocm1rocm0-vram-offload-only">-devROCm1,ROCm0, VRAM offload only</h3>
+
+<p>i didn’t see the specific byline on multiple devices that you were looking for even with -lz 4 with full vram offload. note i didn’t run with -cram 0 if that’s a problem. There’s a substantial decode regression compared to my previous test because i am experimenting with my cxx compiler settings (and these are apparently very bad ones).</p>
+
+<table>
+  <tbody>
+    <tr>
+      <td>[ Prompt: 1177.4 t/s</td>
+      <td>Generation: 26.8 t/s ]</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 id="-devrocm1rocm0-8k-window">-devROCm1,ROCm0, 8k window</h3>
+
+<p>Approx 30% degradation</p>
+
+<p>[ Prompt: 913.8 t/s | Generation: 19.1 t/s ]</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0.01.681.034 W common_params_fit_impl: the windowed KV needs one region-backed KV cache to size against (this config has 2 device(s)); the window is left as configured
+0.01.681.040 I common_params_fit_impl: projected memory use with initial parameters [MiB]:
+0.01.681.041 I common_params_fit_impl:   - ROCm1 (AMD Radeon RX 7900 XTX (gfx1100)):  24560 total,  16066 used,   8309 free vs. target of   1024
+0.01.681.042 I common_params_fit_impl:   - ROCm0 (AMD Radeon RX 9070 XT (gfx1201)) :  16304 total,  10886 used,   5205 free vs. target of   2181
+0.01.681.042 I common_params_fit_impl: projected to use 26952 MiB of device memory vs. 40468 MiB of free device memory
+0.01.681.042 I common_params_fit_impl: targets for free memory can be met on all devices, no changes needed
+0.16.044.540 W llama_kv_cache: WINDOWED KV ENABLED: the newest 8192 of up to 65536 cells stay in VRAM, everything older spills to pinned system RAM (2.0 KiB per cell).  The spill grows with the used extent, up to 3584.00 MiB at full context, and every spilled cell is read IN PLACE over the PCIe link on every step (9.51 GB/s in place, calibrated, the measured in-place read rate), so a token at the full context reads 3584.0 MiB in about 367.9 ms -- and that is linear in how far a request outgrows the window, so judge W against the depth you actually run; a card that reads its host aperture below its DMA link scales it up from there.    Unset LLAMA_KV_RESIDENT_CELLS or LLAMA_KV_REGION to keep the KV fully resident.
+
+0.45.406.528 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.45.406.554 I slot   operator(): id  0 | task 0 | new prompt, n_ctx_slot = 65536, n_keep = 0, task.n_tokens = 5996
+0.45.406.574 I slot   operator(): id  0 | task 0 | cached n_tokens = 0, memory_seq_rm [0, end)
+0.45.553.386 I ggml_cuda_op_gated_delta_net_impl: chunked GDN prefill n=42 K=1 n_seqs=1 (chunked 26 + sequential tail 16, snapshots written; rollback bound n_rs_batch=0 is NOT a selection input, see the note above; GGML_CUDA_GDN_TAIL=0 restores whole-batch chunking)
+0.45.663.084 I slot   operator(): id  0 | task 0 | cached n_tokens = 42, memory_seq_rm [42, end)
+0.45.740.042 I slot create_check: id  0 | task 0 | created context checkpoint 1 of 32 (pos_min = 41, pos_max = 41, n_tokens = 42, size = 149.626 MiB)
+0.45.742.676 I sched_graph_realloc: graph reallocation: nodes = 3889 (changed = 0), splits = 3, n_same = 2, n_diff = 0
+0.47.091.570 I sched_graph_realloc: graph reallocation: nodes = 3889 (changed = 0), splits = 3, n_same = 3, n_diff = 0
+0.48.797.147 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3944, progress = 0.66, t =   3.39 s / 1163.23 tokens per second
+0.48.797.149 I slot   operator(): id  0 | task 0 | cached n_tokens = 3944, memory_seq_rm [3944, end)
+0.49.301.204 I slot create_check: id  0 | task 0 | created context checkpoint 2 of 32 (pos_min = 3943, pos_max = 3943, n_tokens = 3944, size = 149.626 MiB)
+0.49.303.222 I sched_graph_realloc: graph reallocation: nodes = 3889 (changed = 0), splits = 3, n_same = 4, n_diff = 0
+0.51.305.305 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5992, progress = 1.00, t =   5.90 s / 1015.81 tokens per second
+0.51.305.307 I slot   operator(): id  0 | task 0 | cached n_tokens = 5992, memory_seq_rm [5992, end)
+0.51.305.647 I slot init_sampler: id  0 | task 0 | init sampler, took 0.33 ms, tokens: text = 5996, total = 5996
+0.51.862.503 I slot create_check: id  0 | task 0 | created context checkpoint 3 of 32 (pos_min = 5991, pos_max = 5991, n_tokens = 5992, size = 149.626 MiB)
+0.51.969.034 I sched_graph_realloc: graph reallocation: nodes = 3881 (changed = 0), splits = 3, n_same = 5, n_diff = 0
+</code></pre></div></div>
+
+<h3 id="two-devices-only-window1">two devices. only window=1</h3>
+
+<p>(roughly 70% degradation)</p>
+
+<table>
+  <tbody>
+    <tr>
+      <td>[ Prompt: 294.2 t/s</td>
+      <td>Generation: 10.3 t/s ]</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>0.01.672.219 W common_params_fit_impl: the windowed KV needs one region-backed KV cache to size against (this config has 2 device(s)); the window is left as configured
+0.01.672.224 I common_params_fit_impl: projected memory use with initial parameters [MiB]:
+0.01.672.225 I common_params_fit_impl:   - ROCm1 (AMD Radeon RX 7900 XTX (gfx1100)):  24560 total,  16066 used,   8309 free vs. target of   1024
+0.01.672.225 I common_params_fit_impl:   - ROCm0 (AMD Radeon RX 9070 XT (gfx1201)) :  16304 total,  10886 used,   5205 free vs. target of   2181
+0.01.672.225 I common_params_fit_impl: projected to use 26952 MiB of device memory vs. 40468 MiB of free device memory
+0.01.672.225 I common_params_fit_impl: targets for free memory can be met on all devices, no changes needed
+0.01.672.226 I common_fit_params: successfully fit params to free device memory
+0.01.672.228 I common_fit_params: fitting params to free memory took 0.19 seconds
+0.16.259.221 W llama_kv_cache: WINDOWED KV ENABLED: the newest 1 of up to 65536 cells stay in VRAM, everything older spills to pinned system RAM (2.0 KiB per cell).  The spill grows with the used extent, up to 4095.94 MiB at full context, and every spilled cell is read IN PLACE over the PCIe link on every step (9.52 GB/s in place, calibrated, the measured in-place read rate), so a token at the full context reads 4095.9 MiB in about 420.1 ms – and that is linear in how far a request outgrows the window, so judge W against the depth you actually run; a card that reads its host aperture below its DMA link scales it up from there.    Unset LLAMA_KV_RESIDENT_CELLS or LLAMA_KV_REGION to keep the KV fully resident.</p>
+
+<h3 id="bench">BENCH</h3>
+
+<p>confirmed the settings are working so i pulled your changes, unfortunately, i fault:</p>
+
+<p>GGML_CUDA_ALLREDUCE=hybrid ./llama-bench -hf ukisai/Swift-1.5-Qwen3.8-27B-GGUF:Q5_K_M -ngl 999 -b 8192 -ub 2048 -ts 24/16 -sm tensor -dev ROCm1/ROCm0 -d 0,8096,16384,65536 -p 4096 -n 64 –kv-window auto,8192</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>| model                          |       size |     params | backend    | ngl | n_batch | n_ubatch |     sm | dev          | ts           |  kv_window |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | -------: | -----: | ------------ | ------------ | ---------: | --------------: | -------------------: |
+| qwen35 27B Q5_K - Medium       |  19.48 GiB |    27.32 B | ROCm       | 999 |    8192 |     2048 | tensor | ROCm1/ROCm0  | 24.00/16.00  |         -1 |          pp4096 |       1463.37 ± 3.53 |
+| qwen35 27B Q5_K - Medium       |  19.48 GiB |    27.32 B | ROCm       | 999 |    8192 |     2048 | tensor | ROCm1/ROCm0  | 24.00/16.00  |         -1 |            tg64 |         47.20 ± 0.26 |
+| qwen35 27B Q5_K - Medium       |  19.48 GiB |    27.32 B | ROCm       | 999 |    8192 |     2048 | tensor | ROCm1/ROCm0  | 24.00/16.00  |         -1 |  pp4096 @ d8096 |       1339.74 ± 2.95 |
+| qwen35 27B Q5_K - Medium       |  19.48 GiB |    27.32 B | ROCm       | 999 |    8192 |     2048 | tensor | ROCm1/ROCm0  | 24.00/16.00  |         -1 |    tg64 @ d8096 |         46.11 ± 0.35 |
+| qwen35 27B Q5_K - Medium       |  19.48 GiB |    27.32 B | ROCm       | 999 |    8192 |     2048 | tensor | ROCm1/ROCm0  | 24.00/16.00  |         -1 | pp4096 @ d16384 |       1236.55 ± 1.98 |
+| qwen35 27B Q5_K - Medium       |  19.48 GiB |    27.32 B | ROCm       | 999 |    8192 |     2048 | tensor | ROCm1/ROCm0  | 24.00/16.00  |         -1 |   tg64 @ d16384 |         45.10 ± 0.34 |
+| qwen35 27B Q5_K - Medium       |  19.48 GiB |    27.32 B | ROCm       | 999 |    8192 |     2048 | tensor | ROCm1/ROCm0  | 24.00/16.00  |         -1 | pp4096 @ d65536 |        844.94 ± 1.66 |
+| qwen35 27B Q5_K - Medium       |  19.48 GiB |    27.32 B | ROCm       | 999 |    8192 |     2048 | tensor | ROCm1/ROCm0  | 24.00/16.00  |         -1 |   tg64 @ d65536 |         40.04 ± 0.26 |
+| qwen35 27B Q5_K - Medium       |  19.48 GiB |    27.32 B | ROCm       | 999 |    8192 |     2048 | tensor | ROCm1/ROCm0  | 24.00/16.00  |       8192 |          pp4096 |       1460.31 ± 0.65 |
+| qwen35 27B Q5_K - Medium       |  19.48 GiB |    27.32 B | ROCm       | 999 |    8192 |     2048 | tensor | ROCm1/ROCm0  | 24.00/16.00  |       8192 |            tg64 |         47.13 ± 0.19 |
+Warning: Queue error - HSA_STATUS_ERROR_MEMORY_FAULT
+
+****************************************************************************
+*** GPU HANG ANALYSIS - VGPU(0x3d439020) Queue(0x7f665a126000)
+****************************************************************************
+SWq=0x7f665a126000, HWq=0x7f6307600000, id=8, priority=1, Dispatch Header = 0xd02 (type=2, barrier=1, acquire=2, release=1), setup=3, grid=[256, 2048, 1], workgroup=[256, 1, 1], private_seg_size=0, group_seg_size=128, kernel_obj=0x7f611ea6c980, kernarg_address=0x7f62ca81a600, completion_signal=0x0, rptr=2397026, wptr=2397079
+****************************************************************************
+
+:0:rocdevice.cpp            :3948: 19827231760 us:  [host: three-keels, GPU index: 0, faulting addr: 0x7f62d7200000, kernel: void rms_norm_mul_rope_f32&lt;256, false, __half, 0, 0, false&gt;(float const*, __half*, int, int, int, long, long, long, long, long, long, float, float const*, long, long, long, HIP_vector_type&lt;unsigned int, 3u&gt;, HIP_vector_type&lt;unsigned int, 3u&gt;, HIP_vector_type&lt;unsigned int, 3u&gt;, HIP_vector_type&lt;unsigned int, 3u&gt;, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, bool, float, rope_kv_cache, mrope_sections, int)]
+Memory access fault by GPU node-1 (Agent handle: 0x2ee49ab0) on address 0x7f62d7200000. Reason: Page not present or supervisor privilege.
+Failed to write segment data: Invalid argument
+GPU coredump: handler exited with error (status: 1)
+</code></pre></div></div>
+
+<h3 id="kapitalmouse--2026-11-14-2">@kapitalmouse · 2026-11-14</h3>
+
+<p>follow up: fault is delayed when doing ctk q8_0 ctv q8_0</p>
+
+<p>GGML_CUDA_ALLREDUCE=hybrid ./llama-bench -hf ukisai/Swift-1.5-Qwen3.8-27B-GGUF:Q5_K_M -ngl 999 -b 8192 -ub 2048 -ts 24/16 -sm tensor -dev ROCm1/ROCm0 -d 0,8096,16384,65536 -p 4096 -n 64 –kv-window 8192 -ctk q8_0 -ctv q8_0</p>
+
+<p>ggml_cuda_init: found 2 ROCm devices (Total VRAM: 40864 MiB):
+  Device 0: AMD Radeon RX 9070 XT, gfx1201 (0x1201), VMM: yes, Wave Size: 32, VRAM: 16304 MiB
+  Device 1: AMD Radeon RX 7900 XTX, gfx1100 (0x1100), VMM: yes, Wave Size: 32, VRAM: 24560 MiB</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>model</th>
+      <th style="text-align: right">size</th>
+      <th style="text-align: right">params</th>
+      <th>backend</th>
+      <th style="text-align: right">ngl</th>
+      <th style="text-align: right">n_batch</th>
+      <th style="text-align: right">n_ubatch</th>
+      <th style="text-align: right">type_k</th>
+      <th style="text-align: right">type_v</th>
+      <th style="text-align: right">sm</th>
+      <th>dev</th>
+      <th>ts</th>
+      <th style="text-align: right">kv_window</th>
+      <th style="text-align: right">test</th>
+      <th style="text-align: right">t/s</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>qwen35 27B Q5_K - Medium</td>
+      <td style="text-align: right">19.48 GiB</td>
+      <td style="text-align: right">27.32 B</td>
+      <td>ROCm</td>
+      <td style="text-align: right">999</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">2048</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">tensor</td>
+      <td>ROCm1/ROCm0</td>
+      <td>24.00/16.00</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">pp4096</td>
+      <td style="text-align: right">1470.10 ± 2.89</td>
+    </tr>
+    <tr>
+      <td>qwen35 27B Q5_K - Medium</td>
+      <td style="text-align: right">19.48 GiB</td>
+      <td style="text-align: right">27.32 B</td>
+      <td>ROCm</td>
+      <td style="text-align: right">999</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">2048</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">tensor</td>
+      <td>ROCm1/ROCm0</td>
+      <td>24.00/16.00</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">tg64</td>
+      <td style="text-align: right">46.41 ± 0.24</td>
+    </tr>
+    <tr>
+      <td>qwen35 27B Q5_K - Medium</td>
+      <td style="text-align: right">19.48 GiB</td>
+      <td style="text-align: right">27.32 B</td>
+      <td>ROCm</td>
+      <td style="text-align: right">999</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">2048</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">tensor</td>
+      <td>ROCm1/ROCm0</td>
+      <td>24.00/16.00</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">pp4096 @ d8096</td>
+      <td style="text-align: right">1234.79 ± 237.59</td>
+    </tr>
+    <tr>
+      <td>qwen35 27B Q5_K - Medium</td>
+      <td style="text-align: right">19.48 GiB</td>
+      <td style="text-align: right">27.32 B</td>
+      <td>ROCm</td>
+      <td style="text-align: right">999</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">2048</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">tensor</td>
+      <td>ROCm1/ROCm0</td>
+      <td>24.00/16.00</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">tg64 @ d8096</td>
+      <td style="text-align: right">45.76 ± 0.38</td>
+    </tr>
+    <tr>
+      <td>qwen35 27B Q5_K - Medium</td>
+      <td style="text-align: right">19.48 GiB</td>
+      <td style="text-align: right">27.32 B</td>
+      <td>ROCm</td>
+      <td style="text-align: right">999</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">2048</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">tensor</td>
+      <td>ROCm1/ROCm0</td>
+      <td>24.00/16.00</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">pp4096 @ d16384</td>
+      <td style="text-align: right">1226.58 ± 2.14</td>
+    </tr>
+    <tr>
+      <td>qwen35 27B Q5_K - Medium</td>
+      <td style="text-align: right">19.48 GiB</td>
+      <td style="text-align: right">27.32 B</td>
+      <td>ROCm</td>
+      <td style="text-align: right">999</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">2048</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">q8_0</td>
+      <td style="text-align: right">tensor</td>
+      <td>ROCm1/ROCm0</td>
+      <td>24.00/16.00</td>
+      <td style="text-align: right">8192</td>
+      <td style="text-align: right">tg64 @ d16384</td>
+      <td style="text-align: right">8.94 ± 2.64</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>ggml_backend_cuda_kv_region_log: device 0: host growth refused (region 868 MiB, mapped 734 MiB, wanted 864..868 MiB, cap 0 MiB). A kernel read or write above the mapped extent FAULTS THE GPU instead of returning an error, so the batch is refused instead.  Lower -c, raise LLAMA_KV_REGION_MAP_MAX_MIB, or unset LLAMA_KV_REGION to keep the whole KV resident.</p>
+
+<p>llama-kv-cache.cpp:2790: grow_regions: the KV region/mirror cannot be grown to 49152 cells and a batch that needs more than the mapped extent would fault the GPU.  Lower -c, raise LLAMA_KV_REGION_MAP_MAX_MIB or LLAMA_KV_SPILL_RAM_PCT, or <code class="language-plaintext highlighter-rouge">--kv-attendance-pool off</code> / <code class="language-plaintext highlighter-rouge">--kv-region 0</code>.</p>
+
+<h3 id="stew675--2026-11-14-3">@stew675 · 2026-11-14</h3>
+
+<p>@kapitalmouse I created a new issue https://github.com/stew675/llama-cpp-rdna-boosts/issues/314 on your behalf to track fixes based upon your excellent feedback.</p>
+
+<p>I’ll start work on it as soon as this current re-org task is done</p>
+
+<p>My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.</p>
+
+
+			</main>
+
+			<footer class="orion-foot">
+				<p>© 2019 – 2026 marvinjohanning.de · <a href="/impressum.html">Impressum</a></p>
+
+			</footer>
+		</div>
+	</body>
+</html>

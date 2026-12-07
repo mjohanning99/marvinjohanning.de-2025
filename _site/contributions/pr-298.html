@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="description" content="Firstly, thank you so much for maintaining this fantastic llama.cpp fork that made things so much faster on my very suboptimal setup. Today, I had a b…" />
+		<title>PR #298 — optional: ce-q8-wire -- an 8-bit (q80) wire for the copy-engine all-reduce (r249 cut) — marvinjohanning.de</title>
+		<link rel="icon" href="/favicon.png" />
+		<link rel="stylesheet" href="/orion/orion.css" />
+		<link rel="stylesheet" href="/assets/css/styles.css" />
+	</head>
+
+	<body>
+		<div class="orion-column">
+			<nav class="orion-top" aria-label="Pages">
+	<a class="orion-key" href="/" aria-pressed="false">Home</a>
+	<a class="orion-key" href="/tech.html" aria-pressed="false">Tech</a>
+	<a class="orion-key" href="/projects.html" aria-pressed="false">Projects</a>
+	<a class="orion-key" href="/contributions.html" aria-pressed="false">Contributions</a>
+	<a class="orion-key" href="/cv.html" aria-pressed="false">CV</a>
+	<a class="orion-key" href="/contact.html" aria-pressed="false">Contact</a>
+</nav>
+
+
+			<main class="orion-page">
+				<p><a href="/contributions.html">← All contributions</a></p>
+
+<p>PR <a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/298">#298</a> — optional: ce-q8-wire – an 8-bit (q8_0) wire for the copy-engine all-reduce (r249 cut)</p>
+
+<p><strong>closed</strong> 2026-11-10 · landed as <a href="https://github.com/stew675/llama-cpp-rdna-boosts/commit/e9e6325b1a45fc4086428b02bc7ffc1cf8c26420">e9e6325b1a</a> (2026-11-11) · <a href="https://github.com/stew675/llama-cpp-rdna-boosts/pull/298">on GitHub</a></p>
+
+<h2 id="the-pull-request">The pull request</h2>
+
+<p>Firstly, thank you so much for maintaining this fantastic llama.cpp fork that made things so much faster on my very suboptimal setup. Today, I had a bit of an idea and decided to do a bunch of tests to see how viable it is and I think this could be a good addition to this fork! The idea was mine, the actual implementation and the writeup below was LLM-assisted.</p>
+
+<p>My setup is suboptimal in that I have one PCIe Gen 4 x16 and then one PCIe Gen 3 x4, the latter behind the chipset and, thus, much <em>much</em> slower. Prefill speeds, therefore, have not been great on my setup with tensor split. My idea, therefore, was the following: what if we made the allreduce copy engine copy things not as <code class="language-plaintext highlighter-rouge">bf16</code> but rather as <code class="language-plaintext highlighter-rouge">q8</code>. I knew that KV cache Q8 was nearly lossless in most applications and I was wondering if the same applied to the allreduce ce!</p>
+
+<p>Long story short: It seems to be the case! Additionally, using both Q8 KV cache <em>and</em> the <code class="language-plaintext highlighter-rouge">q8</code> allreduce copy engine is not noticably worse than using Q8 KV cache and bf16 ce! My proposal, therefore, is an optional (opt-in) environment variable that changes the ce to Q8 for folk who, like me, are on less-than-optimal hardware. Considering the quality loss in my benchmarks has been negligable, I think this would be a great addition to this fork, especially as I assume that a lot of folk will perhaps not have bifurcated motherboards. And leaving it as an opt-in would assure that, by default, quality is not affected. Note that this is not lossless by design, hence the opt-in!</p>
+
+<p>Below is my LLM’s writeup, the results of my benchmarks and the hardware I used. This is the first PR I have ever done to a project, so apologies if anything is off. If you need me to run any further tests or need me to provide more data, I would be happy to!</p>
+
+<hr />
+
+<p>A new optional artifact, <code class="language-plaintext highlighter-rouge">optional/ce-q8-wire/</code>: an opt-in 8-bit wire for the copy-engine all-reduce, for
+two-GPU tensor splits where one GPU sits on a slow link. Cut on r249.</p>
+
+<h2 id="what-it-is">What it is</h2>
+
+<p><code class="language-plaintext highlighter-rouge">GGML_CUDA_AR_CE_WIRE=q8|q8h</code> makes the two-rank copy-engine all-reduce (<code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=ce</code>) send its
+partial sums as q8_0 blocks (32 values, one fp16 scale: 53 % of the bf16 bytes) instead of bf16. <code class="language-plaintext highlighter-rouge">q8h</code>
+first multiplies each block by the normalized 32-point Walsh-Hadamard matrix, so a single outlier is spread
+over the block; the ranks reduce in the rotated domain. The branch mirrors the bf16 path’s four phases
+(same scratch, events and ordering), and each rank dequantizes its own reduced half too, so both ranks hold
+identical values.</p>
+
+<p>It only engages for exactly two ranks, wave32 devices, <code class="language-plaintext highlighter-rouge">ne</code> divisible by 64 and prefill-sized tensors (the
+internal pipeline, i.e. decode and MTP verify, is untouched). Unset, the delivery’s path runs unchanged.
+It is lossy, so it is opt-in rather than a kill-switch. That’s why I’m proposing it as an <code class="language-plaintext highlighter-rouge">optional/</code>
+artifact rather than a block: it needs hardware the delivery doesn’t validate (a heterogeneous pair with a
+slow link).</p>
+
+<h2 id="verification">Verification</h2>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">optional/ce-q8-wire/ce-q8-wire.patch</code>, sha256 <code class="language-plaintext highlighter-rouge">53b0613e355873549a6d4f7d360271d5f7daef2069ca965bb0bad19c4fda28c2</code>.</li>
+  <li>Applies at <code class="language-plaintext highlighter-rouge">release.json</code> tree <code class="language-plaintext highlighter-rouge">262b72c37b55c4dde7bcccbf765d6251fc384abc</code> (strict <code class="language-plaintext highlighter-rouge">git am</code> on a fresh
+checkout of <code class="language-plaintext highlighter-rouge">076daf709</code>); produces tree <code class="language-plaintext highlighter-rouge">e1f98ce63d09274d11c6627bfcc4674e69a6463b</code>.
+<code class="language-plaintext highlighter-rouge">apply-all.sh --include-optional-all</code> applies it together with the two existing artifacts.</li>
+  <li>One file, <code class="language-plaintext highlighter-rouge">ggml/src/ggml-cuda/ggml-cuda.cu</code>, +234 lines; no existing line changed.</li>
+  <li><strong>Default path:</strong> <code class="language-plaintext highlighter-rouge">scripts/gate-prefill-logits.sh --sm tensor --device 1,0 --kv q8_0</code> (base recorded with
+the unpatched r249 build): wire unset, <strong>mean KLD 0.000000, PASS</strong>, GPU-fault check clean.</li>
+  <li><strong>Wire on:</strong> the same gate with <code class="language-plaintext highlighter-rouge">--candidate-env "GGML_CUDA_AR_CE_WIRE=q8h"</code>: mean KLD 0.003321, same-top-p
+97.706 %, <strong>FAIL on top-p</strong>. Expected for a lossy opt-in; the README says so.</li>
+  <li><strong>Greedy text</strong> (1,673-token prompt so the 8-bit path engages, temp 0, seed 42, 32 tokens): unpatched ==
+patched with the wire unset, byte for byte; <code class="language-plaintext highlighter-rouge">q8h</code> picks different words for the same sentence,
+reproducibly.</li>
+</ul>
+
+<h2 id="measured">Measured</h2>
+
+<p>RX 9070 (gfx1201, CPU lanes) + RX 7900 GRE (gfx1100) on a B550 board whose second slot is <strong>chipset PCIe
+3.0 x4</strong>: 2.5 GB/s from the 9070 to the GRE. On this pair the 9070 alone prefilled faster than both cards in
+tensor split. ROCm 7.2.4, <code class="language-plaintext highlighter-rouge">-sm tensor</code>, ubatch 1024, <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=ce</code>, <code class="language-plaintext highlighter-rouge">GGML_CUDA_MMB_RDNA3=0</code>.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>r249, <code class="language-plaintext highlighter-rouge">llama-bench -p 4096 -n 64 -r 3</code>, q8_0 cache</th>
+      <th style="text-align: right">prefill @0</th>
+      <th style="text-align: right">prefill @16k</th>
+      <th style="text-align: right">decode</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Qwen3.8-27B Q4_K_M, unpatched</td>
+      <td style="text-align: right">876</td>
+      <td style="text-align: right">767</td>
+      <td style="text-align: right">36.9</td>
+    </tr>
+    <tr>
+      <td>same, patched, wire unset</td>
+      <td style="text-align: right">877</td>
+      <td style="text-align: right">771</td>
+      <td style="text-align: right">36.8</td>
+    </tr>
+    <tr>
+      <td>same, <code class="language-plaintext highlighter-rouge">q8h</code></td>
+      <td style="text-align: right"><strong>1059 (+21 %)</strong></td>
+      <td style="text-align: right"><strong>901 (+17 %)</strong></td>
+      <td style="text-align: right">36.8</td>
+    </tr>
+    <tr>
+      <td>Qwen3.5-35B-A3B Q6_K, unpatched → <code class="language-plaintext highlighter-rouge">q8h</code></td>
+      <td style="text-align: right">2829 → <strong>3302 (+17 %)</strong></td>
+      <td style="text-align: right"> </td>
+      <td style="text-align: right"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Quality on the full WikiText-2 test set (r245, same code: <code class="language-plaintext highlighter-rouge">ggml-cuda.cu</code> is unchanged r245 → r249), against
+an f16-cache, bf16-wire reference: <code class="language-plaintext highlighter-rouge">q8h</code> mean KLD 0.0114 / same-top 97.94 %; the q8_0 KV cache alone
+0.0100 / 98.03 %; both together 0.0109 / 98.06 %. So the wire costs about what a q8_0 cache costs, and the
+two don’t add up. More (other quants, server with MTP, code text, the MoE model) in the artifact’s README.</p>
+
+<h2 id="questions">Questions</h2>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">q8h</code> or <code class="language-plaintext highlighter-rouge">q8</code> only? I used <code class="language-plaintext highlighter-rouge">q8h</code>; <code class="language-plaintext highlighter-rouge">q8</code> is kept as the plain reference.</li>
+  <li>wave64 devices are refused (WARN + bf16) rather than adapted, since I couldn’t test them.</li>
+  <li>No <code class="language-plaintext highlighter-rouge">test-backend-ops</code>-style unit test is included. Happy to add one if you’d like it.</li>
+  <li>I haven’t added a <code class="language-plaintext highlighter-rouge">WORKLOG.md</code> entry, as that seemed to be yours to write.</li>
+  <li>I have only this one machine, so I couldn’t measure the gain on a fast (x8/x8) link, where it should be
+much smaller.</li>
+</ul>
+
+<h2 id="discussion">Discussion</h2>
+
+<h3 id="kapitalmouse--2026-11-10">@kapitalmouse · 2026-11-10</h3>
+
+<p>re Question#4: bifurcated (PCIe5 x8/x8), Qwen27B only, Q5KM rather Q4KM as author benched. Same split architecture (gfx 1100;1201)</p>
+
+<p>Using rather simple settings as a baseline</p>
+<blockquote>
+  <p>-sm tensor -ts 1/1 -b 8192 -ub 2048 -ctk q8_0 -ctv q8_0 GGML_CUDA_ALLREDUCE=ce GGML_CUDA_MMB_RDNA3=0</p>
+</blockquote>
+
+<p>f16-wire (base):</p>
+
+<p>pp4096@d0k: 1294 +- 0.18
+tg64@d0k: 43.5 +- 0.4</p>
+
+<p>pp4096@d16k: 1172 +- 1
+tg64@d16k: 42.4 +- 0.5</p>
+
+<p>q8h-wire (this block):
+pp4096@d0k: 1560 +- 0.9
+tg64@d0k: 43.6 +- 0.3</p>
+
+<p>pp4096@d16k: 1385 +- 5
+tg64@d16k: 42.4 +- 0.5</p>
+
+<p>Verified and replicated on my device.</p>
+
+<h3 id="stew675--2026-11-11">@stew675 · 2026-11-11</h3>
+
+<p>Thank you for the submission.  It’s an interesting idea that has definite merit for bandwidth constrained hardware configurations.</p>
+
+<p>I’ll investigate including it, either as a general all-reduce communication modifier, or as an all-reduce algorithm of its own type which compartmentalises the change.  eg. something like <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code>.  I think I’m leaning towards this approach.</p>
+
+<h3 id="mjohanning99--2026-11-11">@mjohanning99 · 2026-11-11</h3>
+
+<p>Thank you! I think moving it out of its own environment variable as I have in my PR and moving it as a separate option into <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE</code> would be a great idea, it keeps the number of environment variables down as well which I think is good!</p>
+
+<h3 id="stew675--2026-11-11-1">@stew675 · 2026-11-11</h3>
+
+<p>Almost done integrating.  A lot of changes made to integrate it.  Works well for 3 GPUs too for prefill.  Noticing a small decode regression of around 1%, but that’s fair tradeoff if people want the +10-15% prefill.</p>
+
+<h3 id="stew675--2026-11-11-2">@stew675 · 2026-11-11</h3>
+
+<p>Thanks Marvin, and sorry for the turnaround time. This landed as part of r259 and is released as <code class="language-plaintext highlighter-rouge">v16-a691b2345-r259</code>. Your concept is credited on the block commit (<code class="language-plaintext highlighter-rouge">Co-authored-by: Marvin Johanning</code>) and named in the release notes.</p>
+
+<h2 id="what-shipped-and-why-it-is-not-your-patch-verbatim">What shipped, and why it is not your patch verbatim</h2>
+
+<p>Your idea is right and your numbers reproduce, so the concept is exactly what went in. The integration had to change in six places:</p>
+
+<ol>
+  <li><strong>New env var became an algorithm name.</strong> Per the thread it is <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code>, not <code class="language-plaintext highlighter-rouge">GGML_CUDA_AR_CE_WIRE</code>. The wire is a property of the chain, fixed at init, so no new variable enters the catalogue. It also cannot be switched on by accident: <code class="language-plaintext highlighter-rouge">auto</code> never selects it.</li>
+  <li><strong><code class="language-plaintext highlighter-rouge">n == 2</code> became n ranks.</strong> This was the one that mattered most. Your gate required exactly two ranks, and this box has three, so the arm could not engage at all here. The reduce is rank-count agnostic already; phase 1b just sums n-1 dequantized peer slices through a pointer struct. Three devices is also where it pays best (numbers below).</li>
+  <li><strong>Element-aligned chunks became whole q8_0 blocks.</strong> <code class="language-plaintext highlighter-rouge">off[c] = c*ne/n + min(c, ne%n)</code> splits at element boundaries. The Hadamard rotation is per 32-value q8_0 block, so a chunk that starts or ends mid-block is rotated over different data on the two sides and the reduced sum is meaningless. It happens to be block aligned for <code class="language-plaintext highlighter-rouge">n == 2</code> (<code class="language-plaintext highlighter-rouge">ne % 64 == 0</code>) but not for <code class="language-plaintext highlighter-rouge">n == 3</code>. It now distributes whole blocks (<code class="language-plaintext highlighter-rouge">qblk[c] = nblk/n + (c &lt; nblk%n)</code>) and needs only <code class="language-plaintext highlighter-rouge">ne % 32 == 0</code>.</li>
+  <li><strong><code class="language-plaintext highlighter-rouge">q8</code> and <code class="language-plaintext highlighter-rouge">q8h</code> became <code class="language-plaintext highlighter-rouge">q8h</code> only.</strong> Your own data shows the two are the same mean KLD, with <code class="language-plaintext highlighter-rouge">q8h</code> better on median, 99th percentile and same-top-p for 0.5 % of speed, so the plain form is a reference arm rather than a product. The kernels always rotate now.</li>
+  <li><strong>Scratch sizing is explicit.</strong> Your note says the scratch is sized for bf16 so the q8 data always fits. That is true by inspection but not by construction, because the q8 receive regions are padded to whole blocks. The allocation now takes <code class="language-plaintext highlighter-rouge">max(bf16, q8)</code>, so a call that cannot use the wire still has a bf16 layout to fall back into.</li>
+  <li><strong>The wave64 refusal is gone.</strong> Every exchange is width 32 (a <code class="language-plaintext highlighter-rouge">threadIdx.x % 32</code> lane mapping plus width-32 shuffles), which is correct on wave64 too. Only wave32 is validated and the code says so.</li>
+</ol>
+
+<h2 id="measured-here-r259-3x-r9700-gfx1201-rocm-1010">Measured here (r259, 3x R9700 gfx1201, ROCm 10.1.0)</h2>
+
+<p><strong>Default arm unchanged:</strong> prefill-logit gate mean KLD <strong>0.000000 / same-top-p 100.000 %</strong> against an r258 base, on 2 devices (f16 KV), 2 devices (q8_0 KV) and 3 devices. Text is byte-identical to r258 on 3-GPU <code class="language-plaintext highlighter-rouge">-sm tensor</code>, 1 GPU <code class="language-plaintext highlighter-rouge">-sm layer</code> and a <code class="language-plaintext highlighter-rouge">draft-mtp</code> arm.</p>
+
+<p><strong><code class="language-plaintext highlighter-rouge">q8ce</code> selected:</strong> mean KLD <strong>0.000697 / 98.667 %</strong> (2 devices, f16 KV), <strong>0.000681 / 98.833 %</strong> (2 devices, q8_0 KV), <strong>0.000781 / 98.824 %</strong> (3 devices). All inside the gate’s limits (0.005 and 98.0 %), so it is quoted as a passing approximation, never as rounding.</p>
+
+<p>Prefill, <code class="language-plaintext highlighter-rouge">llama-bench -p 4096 -n 64</code>, two interleaved rounds:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>model, split</th>
+      <th style="text-align: right"><code class="language-plaintext highlighter-rouge">ce</code></th>
+      <th style="text-align: right"><code class="language-plaintext highlighter-rouge">q8ce</code></th>
+      <th> </th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>27B Q8_0, 3 GPUs</td>
+      <td style="text-align: right">2130</td>
+      <td style="text-align: right"><strong>2404</strong></td>
+      <td><strong>+12.9 %</strong>, tg64 flat</td>
+    </tr>
+    <tr>
+      <td>35B-A3B Q8_0, 3 GPUs</td>
+      <td style="text-align: right">4400</td>
+      <td style="text-align: right"><strong>4819</strong></td>
+      <td><strong>+9.5 %</strong>, tg64 flat</td>
+    </tr>
+    <tr>
+      <td>27B Q8_0, 2 GPUs (x8 pair)</td>
+      <td style="text-align: right">2202</td>
+      <td style="text-align: right"><strong>2257</strong></td>
+      <td><strong>+2.5 %</strong>, tg128 -0.7 %</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>So “it only pays on a slow link” is too narrow. On an all-x8 box the win grows with the rank count, because the exchange is a larger fraction of a prefill at 3 devices than at 2. Your +17-21 % and @kapitalmouse’s +18-21 % are recorded as the bandwidth-starved evidence, and the 2-device decode cost (-0.7 %) is recorded as this box’s fast-link artefact: the transfer finishes before the dequantize can hide behind it, which is not the case on the link the arm exists for.</p>
+
+<p>MTP is neutral (Protocol A, four axes, 2-GPU tensor split, <code class="language-plaintext highlighter-rouge">-n 3000</code>): acceptance 0.99200 / 0.91041 -&gt; 0.89967 / 0.82635 -&gt; 0.82982 / 0.59628 -&gt; 0.59333, and <code class="language-plaintext highlighter-rouge">draft-mtp n3</code> 69.7-99.8 t/s against <code class="language-plaintext highlighter-rouge">ce</code>’s 69.9-100.1, i.e. inside the run-to-run spread apart from a 1.2 % acceptance move on the code axis (a near-tie flipping one draft token). The draft and verify band is decode-sized, so it never reaches the wire. <code class="language-plaintext highlighter-rouge">llama-batched-bench -npl 1,4,8</code> is within noise at B=1 and no worse at B=4 and B=8.</p>
+
+<h2 id="your-open-questions">Your open questions</h2>
+
+<ul>
+  <li><strong><code class="language-plaintext highlighter-rouge">q8h</code> or <code class="language-plaintext highlighter-rouge">q8</code>:</strong> <code class="language-plaintext highlighter-rouge">q8h</code> only, per point 4.</li>
+  <li><strong>Blocks of 16:</strong> not tried here either. It is a plausible future direction (1.125 bytes per value), not part of this release.</li>
+  <li><strong>wave64:</strong> allowed now (point 6), still unvalidated.</li>
+  <li><strong>No unit test:</strong> agreed, and <code class="language-plaintext highlighter-rouge">test-backend-ops</code> still has no all-reduce oracle at all, which is the real gap. The evidence used is the prefill-logit KLD gate at 40 chunks over 2 and 3 devices, the four-axis MTP gate and <code class="language-plaintext highlighter-rouge">npl 1,4,8</code>, all recorded in <code class="language-plaintext highlighter-rouge">benchmarks/2026-11-11-allreduce-q8ce-wire.md</code>. If you want to write that oracle, a <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code> against <code class="language-plaintext highlighter-rouge">internal</code> matrix is the shape I would pick.</li>
+  <li><strong>WORKLOG entry:</strong> written (<code class="language-plaintext highlighter-rouge">WORKLOG.md</code> 261111.001).</li>
+</ul>
+
+<h2 id="where-it-lives">Where it lives</h2>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">patches/0001-...block-01-hybrid-HIP-all-reduce...patch</code>, so a consumer gets it by applying the set or by checking out the fork’s <code class="language-plaintext highlighter-rouge">rdna-boosts</code> branch.</li>
+  <li>Knob in <code class="language-plaintext highlighter-rouge">ENVIRONMENT.md</code>, engineering facts in <code class="language-plaintext highlighter-rouge">INVARIANTS.md</code> (r259), block notes in <code class="language-plaintext highlighter-rouge">patches/README.md</code>, numbers in <code class="language-plaintext highlighter-rouge">benchmarks/2026-11-11-allreduce-q8ce-wire.md</code>.</li>
+</ul>
+
+<p>One reproduction warning that is worth knowing: the first sweep I ran was on the default <code class="language-plaintext highlighter-rouge">layer</code> split, where there is no all-reduce at all, and every number came back identical between <code class="language-plaintext highlighter-rouge">ce</code> and <code class="language-plaintext highlighter-rouge">q8ce</code>. An all-reduce arm has to be measured with <code class="language-plaintext highlighter-rouge">-sm tensor</code> on at least 2 devices or you are measuring a 0-launch path. I kept that pass as the negative control in the record.</p>
+
+<p>Closing this PR as superseded, since the reworked form is in the release. If you want to keep iterating (the block-of-16 idea, or a <code class="language-plaintext highlighter-rouge">test-backend-ops</code> all-reduce oracle), open a fresh PR against the current release tree and I will take it. Thanks again for the work. This is a real win on bandwidth-constrained setups and a useful one on fast links too.</p>
+
+<h3 id="stew675--2026-11-11-3">@stew675 · 2026-11-11</h3>
+
+<p>All done.  Thank you for this @mjohanning99</p>
+
+<p>Despite the PR being marked as closed, it really is merged in with adaptations.  The format of this repo makes it fairly hard for GitHub to close PR’s with the `merged tag.  I made sure to give you co-contributor credit in the GitHub listing of contributors.</p>
+
+<h3 id="mjohanning99--2026-11-11-1">@mjohanning99 · 2026-11-11</h3>
+
+<p>Thank you for the fast merge! I built your version and can confirm it works at exactly the same speed!</p>
+
+<h2 id="the-patch">The patch</h2>
+
+<div class="language-diff highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="gh">diff --git a/ENVIRONMENT.md b/ENVIRONMENT.md
+index 1920b2e00..6ac08d437 100644
+</span><span class="gd">--- a/ENVIRONMENT.md
+</span><span class="gi">+++ b/ENVIRONMENT.md
+</span><span class="p">@@ -1195,6 +1195,12 @@</span> who applies an optional artifact is running these code paths and needs the same
+ | `GGML_SCHED_PAIR_DEBUG` | `0` | diagnostic (value) | `1` logs each pair decision; `&gt;= 2` also runs the cache-hazard self-test; `&gt;= 3` logs per-lane/per-backend GPU event spans (this is the only consumer of `ggml_backend_event_elapsed_time`, and it makes the backend create **timing** events — that cost is why it is not the default). |
+ | `GGML_SCHED_PAIR_HAZARD` | on | diagnostic (value) | `0` keeps only the split-name guard and skips the cache-hazard analysis of the two lanes.  A/B only: the hazard analysis is what makes a mis-matched pair run one-after-the-other instead of racing on the KV cache. |
+ 
+<span class="gi">+`optional/ce-q8-wire` (an 8-bit wire for the copy-engine all-reduce):
++
++| variable | default | class | notes |
++|---|---|---|---|
++| `GGML_CUDA_AR_CE_WIRE` | unset = `bf16` (the delivery's wire) | opt-in (value) | `q8` sends the copy-engine all-reduce's partial sums as q8_0 blocks (32 values, one fp16 scale: 53 % of the bf16 bytes); `q8h` first applies a normalized 32-point Walsh-Hadamard rotation to each block (spreads an outlier over the block; the ranks reduce in the rotated domain).  **Lossy**, so opt-in: it pays only on a slow inter-GPU link (measured: an RX 9070 on CPU lanes + an RX 7900 GRE on a chipset PCIe 3.0 x4 link, +17-21 % prefill).  Engages only on `GGML_CUDA_ALLREDUCE=ce` (or the auto chain's CE arm), exactly 2 ranks, wave32 devices and `ne` divisible by 64; anything else, and every decode-sized tensor (the internal pipeline), keeps the bf16 wire unchanged.  Unset is bit-identical to the delivery (`gate-prefill-logits.sh`: mean KLD 0.000000).  `optional/ce-q8-wire` only. |
++
+</span> ## Maintaining this file
+ 
+ The tables were derived from the code, so re-derive rather than trust them after a block change:
+<span class="gh">diff --git a/optional/README.md b/optional/README.md
+index 25f41074d..4de044403 100644
+</span><span class="gd">--- a/optional/README.md
+</span><span class="gi">+++ b/optional/README.md
+</span><span class="p">@@ -51,5 +51,6 @@</span> and recorded in `WORKLOG.md`; no stubs are left behind.
+ 
+ | artifact | what | measured | status |
+ |---|---|---|---|
+<span class="gi">+| `ce-q8-wire/` | `GGML_CUDA_AR_CE_WIRE=q8` / `q8h`: the copy-engine all-reduce sends its partial sums as q8_0 blocks (53 % of the bf16 bytes), `q8h` with a 32-point Hadamard rotation per block.  Lossy and opt-in; two ranks, wave32, `-sm tensor` with `GGML_CUDA_ALLREDUCE=ce` only | **+21 % prefill** (876 → 1059 t/s, 27B Q4_K_M, pp4096) and **+17 %** on 35B-A3B Q6_K (2829 → 3302) on an RX 9070 + RX 7900 GRE whose second card sits on a chipset PCIe 3.0 x4 link; decode unchanged.  Unset: `gate-prefill-logits.sh` mean KLD 0.000000 | **optional**, r249 cut (contributed), 2026-11-10 |
+</span> | `host-pool-fill-src/` | `MOE_HOST_POOL_FILL_SRC`: the host pool's **buffered fill** reads the file (a buffered `pread` through the OS page cache) instead of one `memcpy` per expert out of the model mapping — the second half of issue #281 (the first half, the coalesced span, is block 12 since r232) | **+38 % prefill on top of the coalesced span** at 26 % pool coverage (821-875 → 1138-1146 t/s) and 95 → 23.8 GiB of storage reads, **−41 % on its own** (a 0.7 MiB `pread` per fill is latency-bound at depth 1) and **exactly neutral once the pages are cacheable**.  A page-cache-headroom bet: it pays where the span pays (a sub-complement pool) and nowhere else, and `MOE_HOST_POOL_STAGE_SPAN=0` drops it into the slow arm | **optional**, r241 cut, 2026-11-09 |
+ | `two-lane-prefill/` | `LLAMA_PREFILL_LANES=2`: two consecutive prefill ubatches on two backend schedulers with interleaved splits, plus the sub-ubatch split that makes a single wide batch pair (from PRs #268/#279/#296, @slavap).  The MTP (nextn) **target** also pairs now; a **draft** context (MTP via `ctx_type`, DFlash/EAGLE3 via `ctx_other`) is refused at the arm gate | **+23.8 % MoE 35B-A3B pp2048, +32.2 % dense 27B prefill, +29.9 % on an MTP target** (r246 re-measure, 3 x R9700 gfx1201, `-sm layer -ot`, the only layout it reaches); nil decode, MTP text and draft acceptance identical, default path bit-identical.  The gain needs both halves -- the split alone is a loss, the pair alone nil.  Costs: a second compute-buffer set (~1.4 GiB/armed context), ~8 % on a second context (r229), **−6.1 % at `-npl 8`**, −0.9 % on a layer-input draft's target | **optional**, r247 re-cut (PR #296 + the WARN/predicate amendment; r247 = a mechanical rebase onto the new block-15 defaults), 2026-11-10 |
+<span class="gh">diff --git a/optional/ce-q8-wire/README.md b/optional/ce-q8-wire/README.md
+</span><span class="p">new file mode 100644
+</span><span class="gh">index 000000000..3467a7a69
+</span><span class="gd">--- /dev/null
+</span><span class="gi">+++ b/optional/ce-q8-wire/README.md
+</span><span class="p">@@ -0,0 +1,123 @@</span>
+<span class="gi">+# `ce-q8-wire` — `GGML_CUDA_AR_CE_WIRE`: an 8-bit wire for the copy-engine all-reduce
++
++**Optional artifact, not part of the delivery.  Cut on `r249`** (against `release.json` tree
++`262b72c37b…`).  Contributed; this file records what was measured on the contributor's machine and what
++the artifact cannot reach.
++
++* `ce-q8-wire.patch` — the artifact.  sha256 `53b0613e355873549a6d4f7d360271d5f7daef2069ca965bb0bad19c4fda28c2`
++* applies at `release.json` tree `262b72c37b55c4dde7bcccbf765d6251fc384abc` (r249), produces tree
++  `e1f98ce63d09274d11c6627bfcc4674e69a6463b` (strict `git am` on a fresh checkout of `.tip` `076daf709`;
++  `apply-all.sh --include-optional-all` applies it together with the other two artifacts)
++* one file, `ggml/src/ggml-cuda/ggml-cuda.cu`, +234 lines, no line of the existing code changed
++
++## What it does
++
++On a two-GPU tensor split the copy-engine all-reduce (`GGML_CUDA_ALLREDUCE=ce`) sends every partial sum as
++bf16.  When one GPU sits on a slow link, that exchange is what prefill waits on.  `GGML_CUDA_AR_CE_WIRE`
++lets it send **q8_0 blocks** instead (32 values, one fp16 scale: 34 bytes per 32 values, **53 % of the
++bf16 bytes**):
++
++| value | wire |
++|---|---|
++| unset / `bf16` | the delivery's bf16 wire, **bit-identical** (the 8-bit branch is never entered) |
++| `q8` | q8_0 blocks; the fp16 scale is rounded first, so quantize and dequantize use the same scale |
++| `q8h` | q8_0 blocks of each block multiplied by the normalized 32-point Walsh–Hadamard matrix (`H/√32`, orthogonal and its own inverse).  A single outlier is spread over the block instead of setting a coarse scale for the other 31; the transform is linear, so the ranks reduce in the rotated domain |
++
++The branch mirrors the bf16 path's four phases with the same scratch buffers, events and ordering, and
++returns early:
++
++| phase | bf16 (unchanged) | 8-bit |
++|---|---|---|
++| 0 | fp32 → bf16 | fp32 → q8_0 (`q8h`: rotate first) |
++| 1a | send one half | send the q8_0 half |
++| 1b | own bf16 half + received half | **own fp32 half** + dequantized received half, re-quantized to q8_0 |
++| 2a | send the reduced half | send the reduced q8_0 half |
++| 2b | bf16 → fp32, both halves | dequantize **both** halves, the rank's own too (`q8h`: rotate back) |
++
++Each rank dequantizes its own reduced half from the same q8_0 data it sends, so **both ranks hold
++identical values**, as the bf16 path converts its own half from bf16.  The scratch is sized for bf16, so the
++q8_0 data always fits.  Three kernels (`ggml_cuda_ce_q8_quant`, `_sum_requant`, `_dequant`), one 32-lane
++group per block, grid-stride; the rotation is five butterfly steps on `ggml_cuda_xor_lane` (DPP) on RDNA3/4
++and `__shfl_xor_sync` elsewhere.
++
++## Which layouts it reaches — and which it cannot
++
++| layout | result |
++|---|---|
++| `-sm tensor`, **2 GPUs**, `GGML_CUDA_ALLREDUCE=ce` (or the auto chain's CE arm) | **engages** for prefill-sized tensors (`ne` divisible by 64) |
++| decode-sized tensors (the internal pipeline) | **never**: the dispatcher sends them to the internal path, which is untouched; decode and the MTP verify batches are unchanged |
++| 3 or more GPUs | **never**: the branch requires `n == 2`; the bf16 wire runs |
++| `GGML_CUDA_ALLREDUCE=internal` / `nccl` / the RCCL arm | **never**: only the copy-engine path has the branch |
++| `-sm layer`, `-sm none` | **never**: no all-reduce |
++| a device whose warp size is not 32 (wave64, CDNA/GCN) | **refused**: one WARN, bf16 wire.  The kernels map one lane per value of a 32-value block; that is untested on wave64, so it is not allowed |
++
++## What it measures here
++
++**Hardware.**  RX 9070 (gfx1201, PCIe 4.0 x16 from the CPU) + RX 7900 GRE (gfx1100) on an ASUS ROG Strix
++B550-F: the GRE's slot is wired to the **B550 chipset at PCIe 3.0 x4**.  Measured copy speed: GRE → 9070
++3.55 GB/s, **9070 → GRE 2.51 GB/s** (with and without P2P; pulling is slower, 1.0–1.8 GB/s).  ROCm 7.2.4,
++Linux 7.3.1.  On this pair the 9070 alone prefills faster than both cards in tensor split (UD-IQ4_XS:
++1256 against 973 t/s at 60:40), which is what made the link the thing to attack.  Settings throughout:
++`-sm tensor`, 9070 first, ubatch 1024, `-fa on`, `GGML_CUDA_ALLREDUCE=ce`, `GGML_CUDA_MMB_RDNA3=0`.
++
++**The default path is bit-identical** (r249, `scripts/gate-prefill-logits.sh --sm tensor --device 1,0
++--kv q8_0`, Swift-1.5 Qwen3.8-27B Q4_K_M, base recorded with the unpatched r249 build `076daf709`, base
++PPL 6.0279): wire unset **mean KLD 0.000000, PASS**; GPU faults: journal and run logs clean.
++
++**The 8-bit wire is lossy, and the gate says so**: the same gate with `--candidate-env
++"GGML_CUDA_AR_CE_WIRE=q8h"` gives **mean KLD 0.003321** (limit 0.005) and **same-top-p 97.706 %** (limit
++98.0 %): **FAIL** on top-p, by design.  It is an approximation the user opts into, not a rounding-level
++change.
++
++**Greedy text** (r249, `llama-server` `/completion`, a 1,673-token prompt so the 8-bit path engages,
++`n_predict 32`, temperature 0, seed 42): unpatched == patched with the wire unset, byte for byte.  With `q8h`
++the 32 tokens begin the same and then choose different words for the same sentence ("…the career of English
++actor Robert Boulter across film, television, and theatre…" against "…Robert Boulter, detailing his
++extensive work in film, television, and theatre…"), reproducibly.
++
++**Speed** (r249, `llama-bench -p 4096 -n 64 -r 3`, q8_0 cache):
++
++| | prefill @0 | prefill @16k | decode @0 | decode @16k |
++|---|---:|---:|---:|---:|
++| 27B Q4_K_M, unpatched | 876 | 767 | 36.9 | 35.1 |
++| 27B Q4_K_M, patched, wire unset | 877 | 771 | 36.8 | 36.3 |
++| 27B Q4_K_M, **`q8h`** | **1059 (+21 %)** | **901 (+17 %)** | 36.8 | 36.3 |
++| 35B-A3B Q6_K, unpatched (two rounds) | 2829 / 2829 | | | |
++| 35B-A3B Q6_K, **`q8h`** (two rounds) | **3302 / 3307 (+17 %)** | | | |
++
++The same patch on r245 measured the same: +20–22 % prefill across three 27B quantisations (Q4_K_M,
++UD-Q4_K_XL, UD-IQ4_XS), +16 % in `llama-server` with MTP on a 15k-token prompt, +14 % on a 57k-token prompt
++with an image.  `ggml-cuda.cu` did not change between r245 and r249.
++
++**Quality** (r245, same code; `llama-perplexity --kl-divergence`, the **full** WikiText-2 test set, 72 chunks
++of 4096, against an f16-cache / bf16-wire reference, Swift Qwen3.8-27B Q4_K_M):
++
++| | mean KLD | median | 99 % | same top | PPL vs ref |
++|---|---:|---:|---:|---:|---:|
++| patched, wire unset (sanity) | 0.000000 | 0 | 0.00004 | 99.997 % | ±0.00 % |
++| `q8h`, f16 cache | 0.0114 | 0.00082 | 0.028 | 97.94 % | −0.10 % ± 0.06 |
++| q8_0 cache, bf16 wire (the yardstick) | 0.0100 | 0.00076 | 0.024 | 98.03 % | −0.14 % ± 0.06 |
++| q8_0 cache + `q8h` | 0.0109 | 0.00081 | 0.026 | 98.06 % | −0.06 % ± 0.06 |
++
++The 8-bit wire costs about as much as the q8_0 KV cache, and the two do not add up.  On source code (24
++chunks) it adds 0.00089 → 0.00101; on Qwen3.5-35B-A3B Q6_K (f16 cache) `q8h` gives 0.0065 against the q8_0
++cache's 0.0053.  `q8` and `q8h` measured nearly the same mean (0.0099 / 0.0098 on 10 chunks); `q8h` has the
++better median, 99th percentile and top-p, for 0.5 % of speed.
++
++## What it costs
++
++* **Lossy**: see above.  That is why it is opt-in and not a kill-switch.
++* **Only pays on a slow link.**  The gain is the fraction of prefill spent waiting on the exchange; with both
++  GPUs on CPU lanes (x8/x8) it should be much smaller.  Not measured on such a machine.
++* **Memory**: none extra; it reuses the bf16 scratch.
++* **Measurement noise on a shared link**: other chipset traffic (a large file write, a GPU-sensor monitor)
++  slowed single bf16 repetitions by 10–15 % here, the 8-bit runs much less; every number above is from a
++  quiet machine, and the disturbed runs were repeated.
++
++## Open questions for the maintainer
++
++* `q8h` or `q8` only?  `q8h` is the one used here; `q8` is kept because it is the plain reference.
++* The block size is the q8_0 format's 32.  Blocks of 16 would isolate outliers better (1.125 bytes/value);
++  not tried.
++* wave64 is refused rather than adapted; the shuffle path should work there, but it could not be tested.
++* No `test-backend-ops`-style unit test is included; the evidence is the gate, greedy text and KLD above.
+</span><span class="gh">diff --git a/optional/ce-q8-wire/ce-q8-wire.patch b/optional/ce-q8-wire/ce-q8-wire.patch
+</span><span class="p">new file mode 100644
+</span><span class="gh">index 000000000..4fee4d122
+</span><span class="gd">--- /dev/null
+</span><span class="gi">+++ b/optional/ce-q8-wire/ce-q8-wire.patch
+</span><span class="p">@@ -0,0 +1,281 @@</span>
+<span class="gi">+From 7fe1ed000f08ea960450382039d8b25e1e31cb78 Mon Sep 17 00:00:00 2001
++From: Marvin Johanning &lt;email@marvinjohanning.de&gt;
++Date: Tue, 10 Nov 2026 20:15:31 +0100
++Subject: [PATCH] rdna-boosts [optional]: an 8-bit (q8_0) wire for the
++ copy-engine all-reduce (GGML_CUDA_AR_CE_WIRE)
++
++For a two-GPU tensor split on a slow inter-GPU link, the copy-engine all-reduce
++(GGML_CUDA_ALLREDUCE=ce) can send the partial sums as q8_0 blocks (32 values,
++one fp16 scale: 53 % of the bf16 bytes) instead of bf16. Opt-in:
++
++  GGML_CUDA_AR_CE_WIRE=bf16 (default) | q8 | q8h
++
++q8h first multiplies each 32-value block by the normalized Walsh-Hadamard
++matrix (orthogonal and its own inverse), so a single outlier is spread over the
++block instead of setting a coarse scale for the other 31. The ranks reduce in
++the rotated domain.
++
++The four phases mirror the bf16 path (same scratch, events and ordering); each
++rank dequantizes its own reduced half too, so both ranks hold identical values.
++Only two ranks, ne divisible by 64, and wave32 devices take the 8-bit path;
++anything else, and the default, keeps the bf16 wire unchanged. Decode-sized
++tensors stay on the internal pipeline and are not touched.
++---
++ ggml/src/ggml-cuda/ggml-cuda.cu | 234 ++++++++++++++++++++++++++++++++
++ 1 file changed, 234 insertions(+)
++
++diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
++index 68d6b33f0..b9a3f06fc 100644
++--- a/ggml/src/ggml-cuda/ggml-cuda.cu
+++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
++@@ -3839,6 +3839,125 @@ static bool ggml_backend_cuda_comm_init_nccl(ggml_backend_cuda_comm_context * re
++ // of NCCL's SM-driven kernels.  Rationale (measured): copy-engine transfers
++ // hide completely behind a WMMA-saturating GEMM while SM-driven transfers steal ~84-95% of the
++ // compute; the store here is therefore the prerequisite for any overlapped all-reduce.  2 ranks only.
+++// ---------------------------------------------------------------------------------------------
+++// Opt-in 8-bit wire for the copy-engine all-reduce (GGML_CUDA_AR_CE_WIRE=q8; default: bf16, unchanged).
+++//
+++// For hosts where one GPU sits on a slow link (e.g. a chipset PCIe 3.0 x4 slot), the large-tensor
+++// all-reduce is bandwidth-bound and the cards stall on it.  This path sends q8_0 blocks (int8 + one
+++// fp16 scale per 32 values, 34 B / 32 values = 53 % of the bf16 bytes) instead of bf16.
+++//
+++// Same 2-rank reduce-scatter + all-gather shape as the bf16 path:
+++//   phase 0   each rank quantizes its fp32 contribution to q8_0 (whole tensor)
+++//   phase 1a  rank i ships q8 chunk c to rank c
+++//   phase 1b  rank i: own fp32 chunk + dequant(peer chunk) -&gt; re-quantize into its q8 buffer
+++//   phase 2a  rank i ships its reduced q8 chunk to the peer
+++//   phase 2b  every rank dequantizes BOTH chunks from q8 (its own reduced chunk too), so all ranks
+++//             hold bit-identical results, as the bf16 path guarantees.
+++// Lossy by design (two q8_0 roundings per all-reduce); decode-sized tensors never reach this path
+++// (they stay on the internal pipeline), so the decode/verify band is untouched.
+++
+++#define GGML_CUDA_CE_Q8_GROUPS 8   // 32-lane groups per 256-thread workgroup, one q8_0 block each
+++
+++// `q8h`: rotate each 32-value block with a normalized Walsh-Hadamard transform before quantizing and rotate
+++// back after dequantizing.  The transform is orthogonal and linear, so the two ranks can add their
+++// contributions in the rotated domain, and it spreads a single outlier over the whole block instead of
+++// flushing the block's 31 small values to zero (the dominant q8 error on LLM activations).
+++template &lt;int m&gt;
+++static __device__ __forceinline__ float ggml_cuda_ce_xor(float v) {
+++#if defined(GGML_CUDA_DPP_XOR)
+++    return ggml_cuda_xor_lane&lt;m&gt;(v);
+++#else
+++    return __shfl_xor_sync(0xffffffff, v, m, 32);
+++#endif
+++}
+++template &lt;int m&gt;
+++static __device__ __forceinline__ float ggml_cuda_ce_fwht_step(float v, int lane) {
+++    const float o = ggml_cuda_ce_xor&lt;m&gt;(v);
+++    return (lane &amp; m) ? (o - v) : (v + o);
+++}
+++static __device__ __forceinline__ float ggml_cuda_ce_fwht32(float v, int lane) {
+++    v = ggml_cuda_ce_fwht_step&lt;1&gt;(v, lane);
+++    v = ggml_cuda_ce_fwht_step&lt;2&gt;(v, lane);
+++    v = ggml_cuda_ce_fwht_step&lt;4&gt;(v, lane);
+++    v = ggml_cuda_ce_fwht_step&lt;8&gt;(v, lane);
+++    v = ggml_cuda_ce_fwht_step&lt;16&gt;(v, lane);
+++    return v * 0.17677669529663687f; // 1/sqrt(32)
+++}
+++
+++static __device__ __forceinline__ void ggml_cuda_ce_q8_store(float v, block_q8_0 * __restrict__ dst, int lane) {
+++    const float amax = warp_reduce_max&lt;32&gt;(fabsf(v));
+++    // round the scale to fp16 FIRST so quantize and dequantize use the same value
+++    const half  dh = __float2half(amax / 127.0f);
+++    const float d  = __half2float(dh);
+++    const int   q  = d &gt; 0.0f ? max(-127, min(127, __float2int_rn(v / d))) : 0;
+++    dst-&gt;qs[lane] = (int8_t) q;
+++    if (lane == 0) {
+++        dst-&gt;d = dh;
+++    }
+++}
+++
+++// phase 0: fp32 -&gt; q8_0
+++static __global__ void ggml_cuda_ce_q8_quant(const float * __restrict__ x, block_q8_0 * __restrict__ y, int64_t nblocks, int rot) {
+++    const int lane = threadIdx.x % 32;
+++    for (int64_t b = (int64_t) blockIdx.x * GGML_CUDA_CE_Q8_GROUPS + threadIdx.x / 32; b &lt; nblocks;
+++         b += (int64_t) gridDim.x * GGML_CUDA_CE_Q8_GROUPS) {
+++        float v = x[b * QK8_0 + lane];
+++        if (rot) {
+++            v = ggml_cuda_ce_fwht32(v, lane);
+++        }
+++        ggml_cuda_ce_q8_store(v, &amp;y[b], lane);
+++    }
+++}
+++
+++// phase 1b: (own fp32, may be null = zero contribution) + dequant(peer q8) -&gt; q8
+++static __global__ void ggml_cuda_ce_q8_sum_requant(const float * __restrict__ own, const block_q8_0 * __restrict__ peer,
+++                                                   block_q8_0 * __restrict__ dst, int64_t nblocks, int rot) {
+++    const int lane = threadIdx.x % 32;
+++    for (int64_t b = (int64_t) blockIdx.x * GGML_CUDA_CE_Q8_GROUPS + threadIdx.x / 32; b &lt; nblocks;
+++         b += (int64_t) gridDim.x * GGML_CUDA_CE_Q8_GROUPS) {
+++        float v = __half2float(peer[b].d) * (float) peer[b].qs[lane];   // already rotated when rot
+++        if (own != nullptr) {
+++            float o = own[b * QK8_0 + lane];
+++            if (rot) {
+++                o = ggml_cuda_ce_fwht32(o, lane);
+++            }
+++            v += o;
+++        }
+++        ggml_cuda_ce_q8_store(v, &amp;dst[b], lane);
+++    }
+++}
+++
+++// phase 2b: q8_0 -&gt; fp32
+++static __global__ void ggml_cuda_ce_q8_dequant(const block_q8_0 * __restrict__ x, float * __restrict__ y, int64_t nblocks, int rot) {
+++    const int lane = threadIdx.x % 32;
+++    for (int64_t b = (int64_t) blockIdx.x * GGML_CUDA_CE_Q8_GROUPS + threadIdx.x / 32; b &lt; nblocks;
+++         b += (int64_t) gridDim.x * GGML_CUDA_CE_Q8_GROUPS) {
+++        float v = __half2float(x[b].d) * (float) x[b].qs[lane];
+++        if (rot) {
+++            v = ggml_cuda_ce_fwht32(v, lane);
+++        }
+++        y[b * QK8_0 + lane] = v;
+++    }
+++}
+++
+++static inline unsigned ggml_cuda_ce_q8_grid(int64_t nblocks) {
+++    const int64_t g = (nblocks + GGML_CUDA_CE_Q8_GROUPS - 1) / GGML_CUDA_CE_Q8_GROUPS;
+++    return (unsigned) std::max&lt;int64_t&gt;(1, std::min&lt;int64_t&gt;(g, 4096));
+++}
+++
+++// 0 = bf16 (default), 1 = q8 (q8_0 blocks), 2 = q8h (q8_0 blocks of Hadamard-rotated values)
+++static int ggml_cuda_ce_wire_q8_mode() {
+++    static const int mode = [] {
+++        const char * e = getenv("GGML_CUDA_AR_CE_WIRE");
+++        const int v = e == nullptr ? 0 : strcmp(e, "q8") == 0 ? 1 : strcmp(e, "q8h") == 0 ? 2 : 0;
+++        if (v) {
+++            GGML_LOG_INFO("%s: copy-engine all-reduce: 8-bit wire enabled (GGML_CUDA_AR_CE_WIRE=%s)\n", __func__, e);
+++        }
+++        return v;
+++    }();
+++    return mode;
+++}
+++
++ static __global__ void ggml_cuda_ce_add_bf16(const nv_bfloat16 * __restrict__ a,
++                                              const nv_bfloat16 * __restrict__ b,
++                                              nv_bfloat16 * __restrict__ o, long n) {
++@@ -3955,6 +4074,121 @@ static bool ggml_backend_cuda_comm_allreduce_ce(ggml_backend_cuda_comm_context *
++     auto ctmp2 = [&amp;](int i) -&gt; char * { return (char *) comm_ctx-&gt;ce_tmp2[i]; };
++     const size_t esz = sizeof(nv_bfloat16);
++ 
+++
+++    // Opt-in 8-bit wire (see ggml_cuda_ce_q8_* above).  2 ranks, and every chunk boundary on a q8_0
+++    // block (ne divisible by n * 32); anything else keeps the bf16 path below.  The scratch above is
+++    // sized for bf16 (2 B/value), so the q8 data (1.0625 B/value) always fits in the same regions.
+++    // The kernels map one lane to each value of a 32-value q8_0 block (one 32-lane group per block) and
+++    // use 32-wide lane exchanges.  That is one wave on wave32 devices (RDNA, NVIDIA), the only ones it has
+++    // been measured on; anything else keeps the bf16 wire.
+++    static const bool ce_q8_wave32 = [comm_ctx] {
+++        for (const int dev : comm_ctx-&gt;dev_ids) {
+++            if (ggml_cuda_info().devices[dev].warp_size != 32) {
+++                if (ggml_cuda_ce_wire_q8_mode() != 0) {
+++                    GGML_LOG_WARN("%s: GGML_CUDA_AR_CE_WIRE needs wave32 devices (device %d has warp size %d); "
+++                                  "using the bf16 wire\n", __func__, dev, ggml_cuda_info().devices[dev].warp_size);
+++                }
+++                return false;
+++            }
+++        }
+++        return true;
+++    }();
+++    if (n == 2 &amp;&amp; ggml_cuda_ce_wire_q8_mode() != 0 &amp;&amp; ce_q8_wave32 &amp;&amp; ne % ((int64_t) QK8_0 * n) == 0) {
+++        const int rot = ggml_cuda_ce_wire_q8_mode() == 2;
+++        const size_t qb = sizeof(block_q8_0);
+++        auto qoff  = [&amp;](int c) -&gt; size_t { return (size_t) (off[c] / QK8_0) * qb; };         // byte offset of chunk c
+++        auto qlen  = [&amp;](int c) -&gt; size_t { return (size_t) ((off[c + 1] - off[c]) / QK8_0) * qb; };
+++        auto qnblk = [&amp;](int c) -&gt; int64_t { return (off[c + 1] - off[c]) / QK8_0; };
+++        auto treg  = [&amp;](int sender) -&gt; size_t { return (size_t) sender * chunk_max * esz; };  // receive region
+++
+++        // phase 0: quantize each rank's whole contribution
+++        for (int i = 0; i &lt; n; ++i) {
+++            ggml_cuda_set_device(cctx(i)-&gt;device);
+++            cudaStream_t s = cctx(i)-&gt;stream();
+++            if (tensors[i]-&gt;flags &amp; GGML_TENSOR_FLAG_COMPUTE) {
+++                ggml_cuda_ce_q8_quant&lt;&lt;&lt;ggml_cuda_ce_q8_grid(ne / QK8_0), 256, 0, s&gt;&gt;&gt;(
+++                    (const float *) tensors[i]-&gt;data, (block_q8_0 *) cbuf(i), ne / QK8_0, rot);
+++                CUDA_CHECK(cudaGetLastError());
+++            } else {
+++                CUDA_CHECK(cudaMemsetAsync(comm_ctx-&gt;ce_buf[i], 0, need, s));
+++            }
+++        }
+++
+++        // phase 1a: rank i ships q8 chunk c to rank c (same cross-call guard as the bf16 path)
+++        for (int i = 0; i &lt; n; ++i) {
+++            ggml_cuda_set_device(cctx(i)-&gt;device);
+++            cudaStream_t s = cctx(i)-&gt;stream();
+++            for (int c = 0; c &lt; n; ++c) {
+++                if (c != i) {
+++                    CUDA_CHECK(cudaStreamWaitEvent(s, comm_ctx-&gt;ce_ev_done[c], 0));
+++                }
+++            }
+++            for (int c = 0; c &lt; n; ++c) {
+++                if (c == i) {
+++                    continue;
+++                }
+++                CUDA_CHECK(cudaMemcpyPeerAsync(ctmp1(c) + treg(i), cdev(c), cbuf(i) + qoff(c), cdev(i), qlen(c), s));
+++            }
+++            CUDA_CHECK(cudaEventRecord(comm_ctx-&gt;ce_ev_send[i], s));
+++        }
+++
+++        // phase 1b: own fp32 chunk + dequant(peer slice) -&gt; re-quantized into the own q8 chunk
+++        for (int i = 0; i &lt; n; ++i) {
+++            ggml_cuda_set_device(cctx(i)-&gt;device);
+++            cudaStream_t s = cctx(i)-&gt;stream();
+++            for (int c = 0; c &lt; n; ++c) {
+++                if (c != i) {
+++                    CUDA_CHECK(cudaStreamWaitEvent(s, comm_ctx-&gt;ce_ev_send[c], 0));
+++                }
+++            }
+++            const int peer = 1 - i;
+++            const float * own = (tensors[i]-&gt;flags &amp; GGML_TENSOR_FLAG_COMPUTE)
+++                                    ? (const float *) tensors[i]-&gt;data + off[i] : nullptr;
+++            ggml_cuda_ce_q8_sum_requant&lt;&lt;&lt;ggml_cuda_ce_q8_grid(qnblk(i)), 256, 0, s&gt;&gt;&gt;(
+++                own, (const block_q8_0 *) (ctmp1(i) + treg(peer)), (block_q8_0 *) (cbuf(i) + qoff(i)), qnblk(i), rot);
+++            CUDA_CHECK(cudaGetLastError());
+++            CUDA_CHECK(cudaEventRecord(comm_ctx-&gt;ce_ev_done[i], s));
+++        }
+++
+++        // phase 2a: all-gather -- rank i ships its reduced q8 chunk to the peer
+++        for (int i = 0; i &lt; n; ++i) {
+++            ggml_cuda_set_device(cctx(i)-&gt;device);
+++            cudaStream_t s = cctx(i)-&gt;stream();
+++            for (int c = 0; c &lt; n; ++c) {
+++                if (c != i) {
+++                    CUDA_CHECK(cudaStreamWaitEvent(s, comm_ctx-&gt;ce_ev_out[c], 0));
+++                }
+++            }
+++            for (int p = 0; p &lt; n; ++p) {
+++                if (p == i) {
+++                    continue;
+++                }
+++                CUDA_CHECK(cudaMemcpyPeerAsync(ctmp2(p) + treg(i), cdev(p), cbuf(i) + qoff(i), cdev(i), qlen(i), s));
+++            }
+++            CUDA_CHECK(cudaEventRecord(comm_ctx-&gt;ce_ev_recv[i], s));
+++        }
+++
+++        // phase 2b: dequantize the own reduced chunk AND the peer's, so both ranks hold identical values
+++        for (int i = 0; i &lt; n; ++i) {
+++            ggml_cuda_set_device(cctx(i)-&gt;device);
+++            cudaStream_t s = cctx(i)-&gt;stream();
+++            for (int c = 0; c &lt; n; ++c) {
+++                if (c != i) {
+++                    CUDA_CHECK(cudaStreamWaitEvent(s, comm_ctx-&gt;ce_ev_recv[c], 0));
+++                }
+++            }
+++            const int peer = 1 - i;
+++            ggml_cuda_ce_q8_dequant&lt;&lt;&lt;ggml_cuda_ce_q8_grid(qnblk(i)), 256, 0, s&gt;&gt;&gt;(
+++                (const block_q8_0 *) (cbuf(i) + qoff(i)), (float *) tensors[i]-&gt;data + off[i], qnblk(i), rot);
+++            ggml_cuda_ce_q8_dequant&lt;&lt;&lt;ggml_cuda_ce_q8_grid(qnblk(peer)), 256, 0, s&gt;&gt;&gt;(
+++                (const block_q8_0 *) (ctmp2(i) + treg(peer)), (float *) tensors[i]-&gt;data + off[peer], qnblk(peer), rot);
+++            CUDA_CHECK(cudaEventRecord(comm_ctx-&gt;ce_ev_out[i], s));
+++            CUDA_CHECK(cudaGetLastError());
+++        }
+++
+++        return true;
+++    }
+++
++     // phase 0: stage each rank's contribution as bf16
++     for (int i = 0; i &lt; n; ++i) {
++         ggml_cuda_set_device(cctx(i)-&gt;device);
++-- 
++2.56.0
++
+</span></code></pre></div></div>
+
+
+			</main>
+
+			<footer class="orion-foot">
+				<p>© 2019 – 2026 marvinjohanning.de · <a href="/impressum.html">Impressum</a></p>
+
+			</footer>
+		</div>
+	</body>
+</html>

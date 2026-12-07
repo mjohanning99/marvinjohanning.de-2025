@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="description" content="Hiya stew! I was once again experimenting a bit. I have been toying around with making my own quants and noticed that those that had a large amount of…" />
+		<title>Issue #374 — RDNA3: Q5K decode has no dense VDR4 path (Q4K does), and Q6K prefill still goes to dequant + rocBLAS above 128 tokens — marvinjohanning.de</title>
+		<link rel="icon" href="/favicon.png" />
+		<link rel="stylesheet" href="/orion/orion.css" />
+		<link rel="stylesheet" href="/assets/css/styles.css" />
+	</head>
+
+	<body>
+		<div class="orion-column">
+			<nav class="orion-top" aria-label="Pages">
+	<a class="orion-key" href="/" aria-pressed="false">Home</a>
+	<a class="orion-key" href="/tech.html" aria-pressed="false">Tech</a>
+	<a class="orion-key" href="/projects.html" aria-pressed="false">Projects</a>
+	<a class="orion-key" href="/contributions.html" aria-pressed="false">Contributions</a>
+	<a class="orion-key" href="/cv.html" aria-pressed="false">CV</a>
+	<a class="orion-key" href="/contact.html" aria-pressed="false">Contact</a>
+</nav>
+
+
+			<main class="orion-page">
+				<p><a href="/contributions.html">← All contributions</a></p>
+
+<p>Issue <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/374">#374</a> — RDNA3: Q5_K decode has no dense VDR4 path (Q4_K does), and Q6_K prefill still goes to dequant + rocBLAS above 128 tokens</p>
+
+<p><strong>closed</strong> 2026-11-26 · landed as <a href="https://github.com/stew675/llama-cpp-rdna-boosts/commit/d829586b6d404d2549e980eadeedf004f476f079">d829586b6d</a> (2026-11-27) · <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/374">on GitHub</a></p>
+
+<h2 id="the-report">The report</h2>
+
+<p>Hiya stew! I was once again experimenting a bit. I have been toying around with making my own quants and noticed that those that had a large amount of Q5_K in it were slower than I expected. Part of that is just more bytes, but I wanted to see if there was another reason. I had my agent look into it and it looks as though this is an RDNA3 thing (since one of my cards is RDNA3): Q5_K is missing a fast path that Q4_K already has. Adding it made Q5_K’s kernel 25–41 % faster on my GRE and my Q5 quant writes about 3–4 % faster. Additionally, I figured out that a small change in the Q6_K path improved my own prompt reading by about 6.2%. Both might be something for you to look into! Below the writeup of my agent:</p>
+
+<hr />
+
+<p><em>Written by an LLM for @mjohanning99</em></p>
+
+<p>Two separate RDNA3 (gfx1100) findings. Neither is a correctness problem; both are about a quant type taking a slower path on RDNA3 than the types around it.</p>
+
+<h2 id="setup">Setup</h2>
+
+<p>RX 9070 (gfx1201, PCIe 4.0 x16) + RX 7900 GRE (gfx1100, B550 chipset, PCIe 3.0 x4), <code class="language-plaintext highlighter-rouge">-sm tensor</code>, 9070 first, 50:50, ubatch 1024, <code class="language-plaintext highlighter-rouge">-fa on</code>, q8_0 KV, <code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code>. ROCm 10.1 runtime. Model: Swift 1.5 Qwen3.8-27B in several self-made quants (dense, <code class="language-plaintext highlighter-rouge">qwen35</code> with MTP). Kernel timings and the patched build on rdna-boosts r353 (unchanged in r366); “before” end-to-end numbers on r325, the engine we ran until 26 November.</p>
+
+<h2 id="1-q5_k-decode-mmvq-on-rdna3-q4_k-has-a-dense-vdr4-path-q5_k-doesnt">1. Q5_K decode (MMVQ) on RDNA3: Q4_K has a dense VDR4 path, Q5_K doesn’t</h2>
+
+<p><code class="language-plaintext highlighter-rouge">test-backend-ops perf -o MUL_MAT</code>, the 27B decode shape m=4096, k=14336, µs per call (n = tokens per call; MTP verify is n ≈ 5–6). The 33 MB matrix fits the 64 MB Infinity Cache, so this shows kernel efficiency rather than VRAM bandwidth:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>type</th>
+      <th style="text-align: right">bpw</th>
+      <th style="text-align: right">GRE n=1</th>
+      <th style="text-align: right">GRE n=5</th>
+      <th style="text-align: right">GRE n=8</th>
+      <th style="text-align: right">9070 n=1</th>
+      <th style="text-align: right">9070 n=5</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>q4_K</td>
+      <td style="text-align: right">4.50</td>
+      <td style="text-align: right">22.6</td>
+      <td style="text-align: right">51.3</td>
+      <td style="text-align: right">72.9</td>
+      <td style="text-align: right">62.3</td>
+      <td style="text-align: right">76.8</td>
+    </tr>
+    <tr>
+      <td><strong>q5_K</strong></td>
+      <td style="text-align: right">5.50</td>
+      <td style="text-align: right"><strong>36.5</strong></td>
+      <td style="text-align: right"><strong>94.2</strong></td>
+      <td style="text-align: right"><strong>134.9</strong></td>
+      <td style="text-align: right">67.5</td>
+      <td style="text-align: right">92.5</td>
+    </tr>
+    <tr>
+      <td>q6_K</td>
+      <td style="text-align: right">6.56</td>
+      <td style="text-align: right">31.6</td>
+      <td style="text-align: right">67.2</td>
+      <td style="text-align: right">98.4</td>
+      <td style="text-align: right">90.9</td>
+      <td style="text-align: right">96.6</td>
+    </tr>
+    <tr>
+      <td>iq4_xs</td>
+      <td style="text-align: right">4.25</td>
+      <td style="text-align: right">22.2</td>
+      <td style="text-align: right">49.4</td>
+      <td style="text-align: right">75.0</td>
+      <td style="text-align: right">61.4</td>
+      <td style="text-align: right">64.9</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>On the GRE, Q5_K takes 60 % longer than Q4_K at n=1 and is slower than Q6_K at every width, although Q6_K has more bits. The 9070 doesn’t show this.</p>
+
+<p><strong>Where it comes from.</strong> <code class="language-plaintext highlighter-rouge">get_vdr_mmvq_dense()</code> in <code class="language-plaintext highlighter-rouge">mmvq.cu</code> picks the dense VDR4 kernel <code class="language-plaintext highlighter-rouge">vec_dot_q4_K_q8_1_vdr4_dense</code> for Q4_K on <code class="language-plaintext highlighter-rouge">RDNA3_0</code> (and on RDNA4 with <code class="language-plaintext highlighter-rouge">GGML_HIP_RDNA4_Q4K_DENSE_VDR4</code>): 32 values per step, one integer dot chain and one scale per sub-block. Q5_K has no such variant and falls back to <code class="language-plaintext highlighter-rouge">get_vdr_mmvq()</code>, i.e. <code class="language-plaintext highlighter-rouge">VDR_Q5_K_Q8_1_MMVQ 2</code> from <code class="language-plaintext highlighter-rouge">vecdotq.cuh</code>: the generic 16-value form.</p>
+
+<p>We know this has history. The old block-10 <code class="language-plaintext highlighter-rouge">VDR=4</code> boost for Q4_K/Q5_K/Q6_K was reverted in full in September because the 32-element variants lost on the MTP verify widths (the issue-#30 regression, WORKLOG 2026-09-12); Q6_K later got <code class="language-plaintext highlighter-rouge">VDR=2</code> back on RDNA4/RDNA3_0, and Q4_K got the new dense VDR4 variant on <code class="language-plaintext highlighter-rouge">RDNA3_0</code> only. Q5_K got neither. On the GRE that dense Q4_K variant is fast at the verify widths too (51 µs at n=5, 73 at n=8 in the table above), so the dense form doesn’t seem to have the old verify problem on RDNA3 — which is why we think a dense Q5_K counterpart is worth a try. It still needs a measurement at n=2..8 before anyone trusts it. (The <code class="language-plaintext highlighter-rouge">RDNA3_0</code> comment in <code class="language-plaintext highlighter-rouge">calc_nwarps()</code>, “Q2_K / Q5_K / IQ4_XS regress in full quant sweeps”, is about warps per block, a different knob.)</p>
+
+<p><strong>Proposed fix.</strong> A <code class="language-plaintext highlighter-rouge">vec_dot_q5_K_q8_1_vdr4_dense</code>: the Q4_K VDR4 dense kernel plus the fifth bit (Q5_K is Q4_K’s layout plus the <code class="language-plaintext highlighter-rouge">qh</code> high bits). Like the Q4_K one, it changes the K partition, so greedy text would change slightly (summation order), not the arithmetic of each block. Selected in <code class="language-plaintext highlighter-rouge">get_vdr_mmvq_dense()</code> for <code class="language-plaintext highlighter-rouge">RDNA3_0</code>, and for RDNA4 only behind a build flag, mirroring <code class="language-plaintext highlighter-rouge">GGML_HIP_RDNA4_Q4K_DENSE_VDR4</code>.</p>
+
+<p><strong>We have now built and measured it</strong> (26 November, on r353), together with a second, related gap: Q5_K and IQ4_XS get
+1 row per block on <code class="language-plaintext highlighter-rouge">RDNA3_0</code> at verify widths, while Q4_K (<code class="language-plaintext highlighter-rouge">GGML_MMVQ_RDNA3_Q4K_WEIGHT_RPB</code>) and Q6_K get 2. We gave both
+2 rows (<code class="language-plaintext highlighter-rouge">calc_rows_per_block_weight()</code> in <code class="language-plaintext highlighter-rouge">mmvq-rdna-params.cuh</code>, opt-in defines <code class="language-plaintext highlighter-rouge">GGML_MMVQ_RDNA3_Q5K_WEIGHT_RPB</code> /
+<code class="language-plaintext highlighter-rouge">GGML_MMVQ_RDNA3_IQ4XS_WEIGHT_RPB</code>; rows are independent, so bit-identical). Built with the dense Q5_K kernel and both
+row defines at 2:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>GRE, µs per call (m 4096, k 14336)</th>
+      <th style="text-align: right">n=1</th>
+      <th style="text-align: right">n=2</th>
+      <th style="text-align: right">n=5</th>
+      <th style="text-align: right">n=8</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Q5_K before → after</td>
+      <td style="text-align: right">36.5 → <strong>27.5</strong></td>
+      <td style="text-align: right">50.7 → <strong>31.0</strong></td>
+      <td style="text-align: right">94.2 → <strong>61.2</strong></td>
+      <td style="text-align: right">134.9 → <strong>79.5</strong></td>
+    </tr>
+    <tr>
+      <td>IQ4_XS before → after</td>
+      <td style="text-align: right">22.2 → 22.2</td>
+      <td style="text-align: right">27.0 → <strong>25.2</strong></td>
+      <td style="text-align: right">49.4 → <strong>39.9</strong></td>
+      <td style="text-align: right">75.0 → <strong>57.4</strong></td>
+    </tr>
+    <tr>
+      <td>Q4_K, Q6_K (unchanged, control)</td>
+      <td style="text-align: right">±0.4 %</td>
+      <td style="text-align: right"> </td>
+      <td style="text-align: right"> </td>
+      <td style="text-align: right"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>So Q5_K is now faster than Q6_K at every width, and the old verify-width problem of the September VDR=4 boost does not
+show up with the dense form. The 9070 is unchanged (same binary timings to 0.1 µs). <code class="language-plaintext highlighter-rouge">test-backend-ops test -o MUL_MAT</code>:
+2692/2692 on both cards (its shapes are small, m = 16, so they mainly cover the new dot product, not the multi-row path).</p>
+
+<p>End to end, <code class="language-plaintext highlighter-rouge">llama-server</code> with MTP (<code class="language-plaintext highlighter-rouge">draft-mtp-adaptive,ngram-mod</code>, draft cap 5), four greedy requests (prose, code, 39k
+and 80k tokens deep), writing tok/s:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Model</th>
+      <th>r325 (before)</th>
+      <th>r353 + these patches (after)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Swift 1.5 27B, our Q5_K_M-style quant (40 % Q5_K)</td>
+      <td>56.8 / 74.2 / 75.1 / 55.4</td>
+      <td>58.7 / 74.3 / 78.1 / 57.6 (+3.3 / +0.1 / +4.0 / +4.0 %)</td>
+    </tr>
+    <tr>
+      <td>base Qwen3.8-27B Q4_K_XL (54 % Q5_K, 22 % IQ4_XS), against r353</td>
+      <td>64.4 / 78.9 / 79.7 / 57.1</td>
+      <td>64.6 / 82.8 / 80.6 / 58.4</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>(The second row compares against plain r353; its MTP acceptance was 1–5 points lower after, because the new dot product
+changes the summation order and so the greedy text, and it was still faster.) Prompt reading is unchanged. The after
+column also includes our fix for a separate r353 regression in the verify-band fusion gate (another issue).</p>
+
+<p>The patches are small (about 120 lines for the kernel, a few lines for the rows); happy to send them as a PR or a diff,
+whichever you prefer, or to test your version.</p>
+
+<h2 id="2-q6_k-prefill-mmq-on-rdna3-dequant--rocblas-above-128-tokens">2. Q6_K prefill (MMQ) on RDNA3: dequant + rocBLAS above 128 tokens</h2>
+
+<p><code class="language-plaintext highlighter-rouge">ggml_cuda_should_use_mmq()</code>: <code class="language-plaintext highlighter-rouge">case GGML_TYPE_Q6_K: return ne11 &lt;= (GGML_CUDA_CC_IS_RDNA3_0(cc) ? 128 : 256);</code> (upstream code, still the same in r353 and r366). At ubatch 1024 the GRE therefore always dequantises Q6_K and hands it to rocBLAS, while RDNA4 always uses MMQ.</p>
+
+<p>A <code class="language-plaintext highlighter-rouge">rocprofv3 --kernel-trace</code> of a 2,048-token prefill (r249, ROCm 7.2.4, Swift Q4_K_M with 79 Q6_K tensors): the GRE’s Q6_K matmuls took <strong>297 ms</strong> (<code class="language-plaintext highlighter-rouge">Cijk_Alik_Bljk_HB</code> 269 + <code class="language-plaintext highlighter-rouge">dequantize_block_q6_K</code> 14 + converts 14), against about 122 ms for <code class="language-plaintext highlighter-rouge">mul_mat_q&lt;Q6_K&gt;</code> on the 9070. In a tensor split every layer waits for the slower card, so that time counts in full.</p>
+
+<p>The switch we have been running since 10 November (opt-in, unset = unchanged; it only selects the existing MMQ kernel, which is already compiled for gfx1100 and used for small batches):</p>
+
+<div class="language-cpp highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">case</span> <span class="n">GGML_TYPE_Q6_K</span><span class="p">:</span>
+    <span class="p">{</span>
+        <span class="k">static</span> <span class="k">const</span> <span class="kt">bool</span> <span class="n">q6k_mmq</span> <span class="o">=</span> <span class="p">[]</span> <span class="p">{</span> <span class="k">const</span> <span class="kt">char</span> <span class="o">*</span> <span class="n">e</span> <span class="o">=</span> <span class="n">getenv</span><span class="p">(</span><span class="s">"GGML_CUDA_Q6K_MMQ"</span><span class="p">);</span> <span class="k">return</span> <span class="n">e</span> <span class="o">&amp;&amp;</span> <span class="n">atoi</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">;</span> <span class="p">}();</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">q6k_mmq</span><span class="p">)</span> <span class="p">{</span> <span class="k">return</span> <span class="nb">true</span><span class="p">;</span> <span class="p">}</span>
+        <span class="k">return</span> <span class="n">ne11</span> <span class="o">&lt;=</span> <span class="p">(</span><span class="n">GGML_CUDA_CC_IS_RDNA3_0</span><span class="p">(</span><span class="n">cc</span><span class="p">)</span> <span class="o">?</span> <span class="mi">128</span> <span class="o">:</span> <span class="mi">256</span><span class="p">);</span>
+    <span class="p">}</span>
+</code></pre></div></div>
+
+<p>With it, the GRE’s Q6_K takes 161 ms instead of 297, no rocBLAS GEMM or dequant kernel is left in the trace, and prefill goes up <strong>6.2 %</strong> (<code class="language-plaintext highlighter-rouge">llama-bench -p 4096</code>, r249). Decode is unchanged. On the GRE alone, the fork’s MMQ was 14–54 % faster than rocBLAS at batch ≥ 512 on the 27B’s shapes. Prefill-logit gate against stock r249: mean KLD 0.00278, same top-1 97.86 % (the same level as a pure reordering such as <code class="language-plaintext highlighter-rouge">GGML_CUDA_MMF32=1</code>: 0.00275 / 97.72 %). <code class="language-plaintext highlighter-rouge">GGML_CUDA_MMQ_J_MAX</code> 96/64/48 was 3–8 % slower, so the default tile is right.</p>
+
+<p><strong>Proposed fix.</strong> Either our opt-in switch, or simply raising the RDNA3_0 threshold for Q6_K (we’ve only measured one gfx1100 in a split, so we’d leave the default to you).</p>
+
+<h2 id="what-we-havent-verified">What we haven’t verified</h2>
+
+<ul>
+  <li>The Q5_K kernel and the rows on the 9070 (the RDNA4 define exists but was not built or measured), on RDNA3.5, and on other RDNA3 cards.</li>
+  <li>Q6_K on r325/r353 with the current kernels: our numbers are from r249. The switch has run in our server since 10 November without problems.</li>
+  <li>Other RDNA3 cards (7800 XT, 7600, 780M) and RDNA3.5; and a single GRE without a split (where the GRE is not the pacing card, the gain should be smaller).</li>
+</ul>
+
+<h2 id="discussion">Discussion</h2>
+
+<h3 id="stew675--2026-11-27">@stew675 · 2026-11-27</h3>
+
+<p>Thanks Marvin, both findings were worth the time. Here is what happened with each, and what shipped.</p>
+
+<h2 id="1-q5_k-dense-vdr4-confirmed-fixed">1. Q5_K dense VDR4: confirmed, fixed</h2>
+
+<p>You were right: <code class="language-plaintext highlighter-rouge">get_vdr_mmvq_dense()</code> gave Q4_K a 32 element dense dot product on RDNA3_0 and left Q5_K on the
+generic 16 element form, and Q5_K and IQ4_XS were also short of the 2 rows per block that Q4_K and Q6_K take at
+the verify widths. Both landed, and your kernel idea is what shipped: <code class="language-plaintext highlighter-rouge">vec_dot_q5_K_q8_1_vdr4_dense</code> is the Q4_K
+dense kernel plus the fifth bit. It is an exact integer reordering of the MoE VDR4 kernel’s two half chains
+(same scale, same d8), so it costs nothing in purity.</p>
+
+<p>Shipped at <strong>r368</strong> in three blocks: block 07 has the kernel (default on RDNA3_0, RDNA4 behind
+<code class="language-plaintext highlighter-rouge">-DGGML_HIP_RDNA4_Q5K_DENSE_VDR4</code> mirroring Q4_K’s flag), block 08 has the rows (bit identical, it is a row
+block decomposition), block 10 has the host VDR and the dispatch case (the two sides have to agree on the
+partition).</p>
+
+<p>Numbers on my box, one gfx1100 (RX 7900 XTX, ROCm 10.2), 27B UD-Q4_K_M, <code class="language-plaintext highlighter-rouge">test-backend-ops perf -o MUL_MAT</code>,
+m 4096 k 14336, us/call:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>type</th>
+      <th>n=1</th>
+      <th>n=2</th>
+      <th>n=5</th>
+      <th>n=8</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>q5_K before</td>
+      <td>33.01</td>
+      <td>44.57</td>
+      <td>81.15</td>
+      <td>115.09</td>
+    </tr>
+    <tr>
+      <td>q5_K after</td>
+      <td>22.23</td>
+      <td>27.20</td>
+      <td>51.08</td>
+      <td>70.21</td>
+    </tr>
+    <tr>
+      <td>iq4_xs before</td>
+      <td>18.39</td>
+      <td>24.95</td>
+      <td>43.39</td>
+      <td>63.84</td>
+    </tr>
+    <tr>
+      <td>iq4_xs after</td>
+      <td>18.40</td>
+      <td>22.06</td>
+      <td>34.84</td>
+      <td>47.37</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Q4_K and Q6_K are the controls and moved by less than 0.5 percent. The model’s own Q5_K shapes gain the same
+~29 percent at n=1, for example m 10240 k 5120 28.87 to 20.21 us.</p>
+
+<p><strong>End to end it is not the same story, and you should know why before you benchmark it.</strong> Single stream decode on
+the 27B moved by only 0.85 percent (tg128 44.44 to 44.82), while <code class="language-plaintext highlighter-rouge">llama-batched-bench -npl 1,4,8</code> reads +0.9,
++3.4 and +14.7 percent at B=1, 4 and 8. The reason is that the 40 MB matrix in the microbenchmark fits in the 96
+MiB Infinity Cache, so that kernel is instruction bound, while a 27B model’s 15.3 GiB of weights are not: at one
+column decode is sitting at the DRAM roof and the Q5_K tensors were already there. At B=8, or in a verify batch,
+eight columns share one weight read, the shape goes back to instruction bound, and the win lands. So this is a
+batched and verify win on a big model, and a bigger win on anything whose working set fits the cache.</p>
+
+<p>Gates: <code class="language-plaintext highlighter-rouge">test-backend-ops test -o MUL_MAT</code> 2753/2753, <code class="language-plaintext highlighter-rouge">test-logits-width-probe</code> PASS with worst maxdiff 0 on f16,
+q8_0 and bf16 caches at P 512 and 3584, prefill logit KLD 0.000000 with 100 percent same top-1, and a Q8_0 model
+(the 9B) is byte identical. Greedy text does move once on RDNA3_0, which is the documented association order
+class, two of my six prompt arms are unchanged, and gfx1201 and gfx1151 are untouched.</p>
+
+<h2 id="2-q6_k-prefill-real-against-upstream-but-the-delivery-already-covers-it-above-512-tokens">2. Q6_K prefill: real against upstream, but the delivery already covers it above 512 tokens</h2>
+
+<p>Your reading of <code class="language-plaintext highlighter-rouge">ggml_cuda_should_use_mmq()</code> is exactly right and that line is still upstream’s. What neither of
+us noticed is that it is not the path taken in the delivery above 512 tokens: block 06’s MMB dense tile is
+dispatched before MMQ and claims every dense quantized GEMM there. <code class="language-plaintext highlighter-rouge">GGML_CUDA_GCDBG=1</code> on the 27B:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>-ub 256 : mmq=10144  cublas=672     (672 rocBLAS GEMMs, the Q6_K ones)
+-ub 512 : mmb=7888                  (0 cublas, 0 mmq)
+-ub 1024: mmb=3944                  (0 cublas, 0 mmq)
+</code></pre></div></div>
+
+<p>Your profile was r249, which predates the MMB dense tile, so the 297 ms you saw is what r249 did. On r367/r368 the
+same ubatch 1024 shape never reaches rocBLAS.</p>
+
+<p>That leaves the 129 to 511 band, and there your switch is worth having. It shipped as an opt-in,
+<code class="language-plaintext highlighter-rouge">GGML_CUDA_Q6K_MMQ=1</code>, because on my card it is a wash rather than a win: pp4096 at <code class="language-plaintext highlighter-rouge">-ub 256</code> 1026.2 (off) vs
+1027.9 (on), <code class="language-plaintext highlighter-rouge">-ub 384</code> 1091.2 vs 1093.4, and the Q6_K GEMMs themselves are within noise (m 2560 n 512 k 6144:
+293.4 us rocBLAS vs 297.2 us MMQ; m 5120 n 512 k 17408: 1860 vs 1877). It also moves prefill numerics a little,
+mean KLD 0.005112 with 96.01 percent same top-1 against the rocBLAS arm at <code class="language-plaintext highlighter-rouge">-ub 256</code>, which is a family switch
+rather than rounding level, so making it the default for every RDNA3_0 card was not justified by my box.
+Your GRE saw 297 ms become 161, so the switch is there for exactly that card class. If you want it on by default,
+say so and I will flip it with your GRE numbers as the evidence.</p>
+
+<p>Two things I could not verify and would take your help with: the RDNA4 define
+(<code class="language-plaintext highlighter-rouge">-DGGML_HIP_RDNA4_Q5K_DENSE_VDR4</code>) is built and inert here but unmeasured, since this box has no gfx12, and I
+have no 7800 XT / 7600 / 780M to test the rows on. Your GRE result is the only non 7900 XTX datapoint I have.</p>
+
+<h2 id="released">Released</h2>
+
+<p>r368 is tagged and pushed (tip <code class="language-plaintext highlighter-rouge">af7a57ba</code>, tree <code class="language-plaintext highlighter-rouge">bc7898a2c</code>, 19 patches), the fork’s <code class="language-plaintext highlighter-rouge">rdna-boosts</code> branch is
+re-cut from it, and the container images are being rebuilt on the worker. Records, with every table and both
+builds, are in <code class="language-plaintext highlighter-rouge">archive/work/issue-374-kquant/README.md</code>; the invariants are <code class="language-plaintext highlighter-rouge">INVARIANTS.md</code> r368 and
+<code class="language-plaintext highlighter-rouge">GREEDY-PURITY.md</code> 111, and the switch is <code class="language-plaintext highlighter-rouge">ENVIRONMENT.md</code> 30.</p>
+
+<p>Happy to add you as co-author on the block commits if you would like the credit, and thanks for doing the
+measurement work first. It made this a review rather than an investigation.</p>
+
+<h3 id="mjohanning99--2026-11-27">@mjohanning99 · 2026-11-27</h3>
+
+<p>Thank you! If you’d like to add me as co-author I’d definitely appreciate it. Thank you for the fast turnaround as always and all your effort!</p>
+
+<h3 id="danoptt--2026-11-27">@DanoPTT · 2026-11-27</h3>
+
+<p>Here are the gfx12 numbers you asked for on <code class="language-plaintext highlighter-rouge">-DGGML_HIP_RDNA4_Q5K_DENSE_VDR4</code>. I also tried the same 32-element dense form for Q6_K on RDNA4, and the patch is below in case it’s useful.</p>
+
+<p><strong>Setup:</strong></p>
+<ul>
+  <li><strong>Hardware:</strong> R9700 (gfx1201, 32 GB), Windows 11, ROCm 10.2.0 runtime.</li>
+  <li><strong>Build:</strong> r368 (<code class="language-plaintext highlighter-rouge">af7a57ba</code>) plus our 11 carry patches. Three builds differ only in the flags:
+    <ul>
+      <li><strong>base:</strong> no flags.</li>
+      <li><strong>Q5K:</strong> <code class="language-plaintext highlighter-rouge">-DGGML_HIP_RDNA4_Q5K_DENSE_VDR4</code>.</li>
+      <li><strong>Q5K+Q6K:</strong> Q5K plus the local Q6_K patch below.</li>
+    </ul>
+  </li>
+  <li><strong>Model:</strong> Qwen3.8-27B UD-Q5_K_XL. It is dense with an MTP head and has 174 Q5_K, 184 Q6_K and 130 Q8_0 tensors.</li>
+  <li><strong>Server:</strong> <code class="language-plaintext highlighter-rouge">-np 2 --kv-unified</code>, q8_0 KV, ctx 262144, MTP draft, HIP graphs on.</li>
+</ul>
+
+<h2 id="kernel-test-backend-ops-perf--o-mul_mat">Kernel: <code class="language-plaintext highlighter-rouge">test-backend-ops perf -o MUL_MAT</code></h2>
+
+<p>The shapes are the model’s own (m×k: 1024×5120, 6144×5120, 10240×5120, 12288×5120, 17408×5120, 5120×6144, 5120×17408, plus 2560×6144 and 4096×14336). Each comparison was run in the order A F F A. The table shows the mean time change across those shapes; negative means faster.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>n</th>
+      <th>Q5_K (Q5K vs base)</th>
+      <th>Q6_K (Q5K+Q6K vs Q5K)</th>
+      <th>Q4_K / IQ4_XS (controls)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>−24 %</td>
+      <td>−20 %</td>
+      <td>+0.3 … +1.9 %</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>−30 %</td>
+      <td>−13 %</td>
+      <td> </td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>−33 %</td>
+      <td>−22 %</td>
+      <td> </td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>−31 %</td>
+      <td>−26 %</td>
+      <td> </td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>−28 %</td>
+      <td>−24 %</td>
+      <td> </td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td>−33 %</td>
+      <td>−32 %</td>
+      <td> </td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>−30 %</td>
+      <td>−28 %</td>
+      <td> </td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td>−30 %</td>
+      <td>−32 %</td>
+      <td> </td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li><strong>Correctness:</strong> <code class="language-plaintext highlighter-rouge">test-backend-ops -o MUL_MAT</code> gave 92/92 OK for q5_K and 163/163 OK for q5_K + q6_K.</li>
+  <li><strong>Q5_K on gfx12</strong> gets about the same as you measured on gfx1100. The Q4_K/IQ4_XS drift is the same in both runs (+0.3 to +1.9 %), so I read it as warm-up rather than a real effect.</li>
+  <li><strong>Q6_K</strong> gains on every shape except the 248320×5120 output, which stays at 0 % because it is DRAM bound.</li>
+  <li><strong>Caveat:</strong> the microbenchmark is cache resident (effectively above 1 TB/s), so these numbers are an upper bound.</li>
+</ul>
+
+<h2 id="end-to-end-on-the-server">End to end on the server</h2>
+
+<p>Each test started a fresh server. The prompts were greedy: a short code prompt, a 4k and a 19k code-review prompt, two concurrent ~4k requests (np2), and a 92k prefill followed by 256 tokens. Both flags change the summation order, so single-stream greedy text changes once, and that moves MTP acceptance in both directions. Raw tg is therefore misleading. Instead I compare the time per decode step: <code class="language-plaintext highlighter-rouge">eval_ms × mean_len / n_tokens</code>.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>prompt</th>
+      <th>Q5K vs base (A F F A ×2)</th>
+      <th>Q5K+Q6K vs Q5K (A F F A ×2)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>short</td>
+      <td>−0.1 %</td>
+      <td>−1.1 %</td>
+    </tr>
+    <tr>
+      <td>4k</td>
+      <td>−1.0 %</td>
+      <td>−1.1 %</td>
+    </tr>
+    <tr>
+      <td>19k</td>
+      <td>−0.8 %</td>
+      <td>−0.3 %</td>
+    </tr>
+    <tr>
+      <td>92k + gen</td>
+      <td>−0.6 %</td>
+      <td>−0.6 %</td>
+    </tr>
+    <tr>
+      <td>np2 stream 1 / 2</td>
+      <td>−5.0 / −3.2 %</td>
+      <td>−2.4 / −1.3 %</td>
+    </tr>
+    <tr>
+      <td>151k + 256 gen (A B C C B A, separate run)</td>
+      <td>−0.1 %</td>
+      <td>−0.7 %</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>At 151k (150 777-token prompt, the same server settings) the absolute numbers are:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>build</th>
+      <th>prefill</th>
+      <th>tg (MTP)</th>
+      <th>acceptance</th>
+      <th>step</th>
+      <th>text</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>base</td>
+      <td>623–636 t/s</td>
+      <td>38.9–39.1 t/s</td>
+      <td>57.7 %</td>
+      <td>69.24 ms</td>
+      <td>X</td>
+    </tr>
+    <tr>
+      <td>Q5K</td>
+      <td>623–627 t/s</td>
+      <td>38.9–39.2 t/s</td>
+      <td>57.7 %</td>
+      <td>69.16 ms</td>
+      <td>X</td>
+    </tr>
+    <tr>
+      <td>Q5K+Q6K</td>
+      <td>623–625 t/s</td>
+      <td>43.5 t/s</td>
+      <td>67.2 %</td>
+      <td>68.70 ms</td>
+      <td>Y</td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li><strong>Q5K at 151k:</strong> the greedy text is byte identical to base, so that row is clean. The kernel gain is gone because at this depth attention over the KV cache takes most of each step.</li>
+  <li><strong>Q5K+Q6K at 151k:</strong> the text changed and acceptance happened to land at 67 % instead of 58 %, which is where the +11 % tg comes from. The step time moves by only −0.7 %.</li>
+  <li>
+    <p><strong>Prefill:</strong> none of the flags change prefill. The first visit (636 t/s) is the usual warm-up outlier.</p>
+  </li>
+  <li><strong>Single stream:</strong> 27B decode on this card sits at the DRAM ceiling, so a 25–30 % faster kernel shows up as about 1 %. That matches your note that the gain is in the verify and batch widths.</li>
+  <li><strong>np2:</strong> the gain is larger here. With Q6K the np2 text was byte identical between arms, so that row is a clean kernel comparison: −2.4 / −1.3 %, with tg about +3 %.</li>
+  <li><strong>Unrelated to the flags:</strong> r368 base against r345 base gave a step time of −4 to −7 % and byte-identical text. Thanks for that one; it is now in production here.</li>
+</ul>
+
+<p>So on gfx1201 the Q5K define is safe and works, but it is a small win for a single stream. I’d keep it opt-in on RDNA4 unless np2/batch is the target, and we aren’t enabling it in production for now.</p>
+
+<details><summary>Q6_K dense VDR4 for RDNA4 (local experiment, opt-in <code>-DGGML_HIP_RDNA4_Q6K_DENSE_VDR4</code>)</summary>
+
+This follows the same idea as your Q5_K kernel. One call covers 32 elements (4 ql ints at iqs = 0, 4, …, 28). The low nibbles are one 16-value sub-block and the high nibbles are another, and they share `bq8_offset`, `scale_offset`, `vh_shift` and the q8 int group. Each sub-block is summed in a single integer dp4a chain, then gets one scale multiply and one float fma (|dot| ≤ 65024, × |scale| ≤ 128 &lt; 2^24, so the result is exact). The −32 uses the same `perm` byte table as `vec_dot_q6_K_q8_1_vdr2`. MoE keeps vdr2. I only built and tested it on gfx1201.
+
+```diff
+--- a/ggml/src/ggml-cuda/vecdotq.cuh
++++ b/ggml/src/ggml-cuda/vecdotq.cuh
+@@ after vec_dot_q6_K_q8_1_vdr2
++#define VDR_Q6_K_Q8_1_MMVQ_DENSE4 4
++
++#if defined(RDNA4) &amp;&amp; defined(GGML_HIP_RDNA4_Q6K_DENSE_VDR4) &amp;&amp; !defined(GGML_HIP_Q6K_DENSE_VDR1)
++#define GGML_CUDA_Q6K_DENSE_VDR4
++#endif
++
++#if defined(GGML_CUDA_Q6K_DENSE_VDR4)
++static __device__ __forceinline__ float vec_dot_q6_K_q8_1_vdr4_dense(
++    const void * __restrict__ vbq, const block_q8_1 * __restrict__ bq8_1, const int &amp; kbx, const int &amp; iqs) {
++
++    const block_q6_K * bq6_K = (const block_q6_K *) vbq + kbx;
++
++    const int bq8_offset   = 2 * QR6_K * (iqs / (QI6_K/2)) + (iqs % (QI6_K/2)) / (QI6_K/4);
++    const int scale_offset = (QI6_K/4) * (iqs / (QI6_K/2)) + (iqs % (QI6_K/2)) / (QI6_K/8);
++    const int vh_shift     = 2 * ((iqs % (QI6_K/2)) / (QI6_K/4));
++    const int vh_idx       = (QI6_K/4) * (iqs / (QI6_K/2)) + iqs % (QI6_K/4);
++    const int i8           = iqs % QI8_1;
++
++    int vl[4];
++    int vh[4];
++#pragma unroll
++    for (int j = 0; j &lt; 4; ++j) {
++        vl[j] = get_int_b4(bq6_K-&gt;ql, iqs + j);
++        vh[j] = get_int_b2(bq6_K-&gt;qh, vh_idx + j) &gt;&gt; vh_shift;
++    }
++
++    const int8_t * scales = bq6_K-&gt;scales + scale_offset;
++
++    float sumf = 0.0f;
++
++#pragma unroll
++    for (int i = 0; i &lt; QR6_K; ++i) {
++        const block_q8_1 * bq8i = bq8_1 + bq8_offset + 2*i;
++        const int * q8 = (const int *) bq8i-&gt;qs + i8;
++
++        int dot = 0;
++#pragma unroll
++        for (int j = 0; j &lt; 4; ++j) {
++            const int vil = (vl[j] &gt;&gt; (4*i)) &amp; 0x0F0F0F0F;
++            const int vi  = vil | __builtin_amdgcn_perm(0, 0x1000F0E0, (vh[j] &gt;&gt; (4*i)) &amp; 0x03030303);
++            dot = ggml_cuda_dp4a(vi, q8[j], dot);
++        }
++
++        sumf += __low2float(bq8i-&gt;ds) * ggml_cuda_mul_small(dot, scales[4*i]);
++    }
++
++    return __half2float(bq6_K-&gt;d) * sumf;
++}
++#endif
+--- a/ggml/src/ggml-cuda/mmvq-vecdot.cuh
++++ b/ggml/src/ggml-cuda/mmvq-vecdot.cuh
+-#if !defined(GGML_HIP_Q6K_DENSE_VDR1) &amp;&amp; (defined(RDNA4) || defined(RDNA3_0))
++#if defined(GGML_CUDA_Q6K_DENSE_VDR4)
++        case GGML_TYPE_Q6_K:    return moe ? vec_dot_q6_K_q8_1_vdr2 : vec_dot_q6_K_q8_1_vdr4_dense;
++#elif !defined(GGML_HIP_Q6K_DENSE_VDR1) &amp;&amp; (defined(RDNA4) || defined(RDNA3_0))
+--- a/ggml/src/ggml-cuda/mmvq.cu
++++ b/ggml/src/ggml-cuda/mmvq.cu
+@@ get_vdr_mmvq_dense()
+     if (q5k_dense_vdr4 &amp;&amp; type == GGML_TYPE_Q5_K) {
+         return VDR_Q5_K_Q8_1_MMVQ_RDNA3_0;
+     }
++#if defined(GGML_HIP_RDNA4_Q6K_DENSE_VDR4) &amp;&amp; !defined(GGML_HIP_Q6K_DENSE_VDR1)
++    if (table_id == MMVQ_PARAMETERS_RDNA4 &amp;&amp; type == GGML_TYPE_Q6_K) {
++        return VDR_Q6_K_Q8_1_MMVQ_DENSE4;
++    }
++#endif
+```
+
+Two things I haven't checked:
+- gfx1100. I don't know whether the 32-element form beats your vdr2 unpack there as well.
+- Whether the rows-per-block choice for Q6_K at n = 2..8 should change along with it.
+
+</details>
+
+<p>Per-shape tables and logs are available if useful.</p>
+
+<h3 id="stew675--2026-11-27-1">@stew675 · 2026-11-27</h3>
+
+<blockquote>
+  <p>Thank you! If you’d like to add me as co-author I’d definitely appreciate it. Thank you for the fast turnaround as always and all your effort!</p>
+</blockquote>
+
+<p>It looks like you’re already on the contributors page.  I’ve added you to the assignees list here too.  Since this is an issue report, and not a PR, I don’t think I can technically add you to the authorship after I’ve already merged and committed, at least not without cutting a brand new release to do so.</p>
+
+<p>I’ll tell you what.  I’ll poke at the AI agent to see what it can do to ensure that any code that is contributed by submitters here always get co-authorship on Issue reports where someone’s code is provided, as well as on PR’s.  This repo is kind of weird because of the way it’s structured and it’s hard to merge people’s stuff in the traditional GitHub sense.</p>
+
+<p>The best way to do it is to file a fork branch on a WIP directory.  That way I’m able to merge the WIP into the delivery repo, and then use that code to cut a patch release from, and that way you get true contributor-ship as per GitHub’s way of doing things.</p>
+
+<h3 id="stew675--2026-11-28">@stew675 · 2026-11-28</h3>
+
+<p>@mjohanning99 I’ve added a new policy to ensure that all contributors are given credit as much as possible within the context of how this repository is organized.  I also pushed r370, which went over the commit history to try to ensure that all contributors were properly tagged.  Please let me know if that suits.</p>
+
+<p>My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.</p>
+
+
+			</main>
+
+			<footer class="orion-foot">
+				<p>© 2019 – 2026 marvinjohanning.de · <a href="/impressum.html">Impressum</a></p>
+
+			</footer>
+		</div>
+	</body>
+</html>

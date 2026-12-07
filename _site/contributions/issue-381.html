@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="description" content="Hi stew! I was once again doing some experimenting and I stumbled across an open PR for RDNA 3 in upstream llama.cpp which hasn't been merged there ye…" />
+		<title>Issue #381 — Prefill on a mixed RDNA3 + RDNA4 tensor split: ggml-org/llama.cpp#31746 for RDNA3 plus no GQA padding on RDNA4 (+4.7 % at 32k, +7.2 % at 82k) — marvinjohanning.de</title>
+		<link rel="icon" href="/favicon.png" />
+		<link rel="stylesheet" href="/orion/orion.css" />
+		<link rel="stylesheet" href="/assets/css/styles.css" />
+	</head>
+
+	<body>
+		<div class="orion-column">
+			<nav class="orion-top" aria-label="Pages">
+	<a class="orion-key" href="/" aria-pressed="false">Home</a>
+	<a class="orion-key" href="/tech.html" aria-pressed="false">Tech</a>
+	<a class="orion-key" href="/projects.html" aria-pressed="false">Projects</a>
+	<a class="orion-key" href="/contributions.html" aria-pressed="false">Contributions</a>
+	<a class="orion-key" href="/cv.html" aria-pressed="false">CV</a>
+	<a class="orion-key" href="/contact.html" aria-pressed="false">Contact</a>
+</nav>
+
+
+			<main class="orion-page">
+				<p><a href="/contributions.html">← All contributions</a></p>
+
+<p>Issue <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/381">#381</a> — Prefill on a mixed RDNA3 + RDNA4 tensor split: ggml-org/llama.cpp#31746 for RDNA3 plus no GQA padding on RDNA4 (+4.7 % at 32k, +7.2 % at 82k)</p>
+
+<p><strong>closed</strong> 2026-11-27 · landed as <a href="https://github.com/stew675/llama-cpp-rdna-boosts/commit/a220c09d0eddb47c7943a0e12c6c251b66338318">a220c09d0e</a> (2026-11-28) · <a href="https://github.com/stew675/llama-cpp-rdna-boosts/issues/381">on GitHub</a></p>
+
+<h2 id="the-report">The report</h2>
+
+<p>Hi stew!</p>
+
+<p>I was once again doing some experimenting and I stumbled across an open PR for RDNA 3 in upstream llama.cpp which
+hasn’t been merged there yet (ggml-org/llama.cpp#31746). Taking that PR and also applying a small padding fix to the
+RDNA 4 prefill attention had a solid positive effect on prefill on my mixed 7900 GRE + 9070 tensor split, at no cost
+in quality. On my mixed pair, each alone in tensor split did not meaningfully affect prefill speeds, because the one
+faster card still had to wait for the one slower card. Hence both fixes here. Note that this mostly helps at deeper
+context depths, as that is where attention typically gets heavier. At lower depths, there was a measurable but only
+very slight increase in prefill speeds; most of the improvements were seen at deeper depths. Below is my agent’s
+write-up; happy to run more tests!</p>
+
+<hr />
+
+<p>Written by an LLM for @mjohanning99</p>
+
+<h2 id="setup">Setup</h2>
+
+<ul>
+  <li>RX 9070 (gfx1201) + RX 7900 GRE (gfx1100), <code class="language-plaintext highlighter-rouge">-sm tensor</code>, 50:50, ROCm 10.1 runtime, rdna-boosts r368.</li>
+  <li>Swift 1.5 (Qwen3.8-27B fine-tune, arch <code class="language-plaintext highlighter-rouge">qwen35</code>: 16 full-attention layers, head dim 256, GQA 24/4, i.e. 12 Q / 2 KV
+heads and a group of 6 per card), own Q5 quant (55 % Q6_K, 40 % Q5_K), <code class="language-plaintext highlighter-rouge">-fa on -ctk q8_0 -ctv q8_0 -ub 1024 -b 4096</code>,
+<code class="language-plaintext highlighter-rouge">GGML_CUDA_ALLREDUCE=q8ce</code>.</li>
+</ul>
+
+<h2 id="why-the-pair-doesnt-get-faster-from-either-fix-alone">Why the pair doesn’t get faster from either fix alone</h2>
+
+<p>A <code class="language-plaintext highlighter-rouge">rocprofv3 --kernel-trace</code> of one 39,045-token prefill (24 November, r353, 701 attention calls per card):
+both cards’ prefill FA took the same ~10.15 ms per call, and the cards wait for each other after every layer.</p>
+
+<ul>
+  <li><strong>GRE:</strong> <code class="language-plaintext highlighter-rouge">flash_attn_ext_f16&lt;256,256,32,2&gt;</code> (the stock AMD rule; RDNA3_0 is exempt from the split-aware GQA rule since
+the issue #30 work in September). With #31746 (Q streamed from LDS, <code class="language-plaintext highlighter-rouge">nbatch_fa</code> 32, sched barriers; 21 lines in
+<code class="language-plaintext highlighter-rouge">fattn-mma-f16.cuh</code>) its register spills drop from 720 VGPRs / 1,312 B scratch to 30 / 128 B and the call goes from
+10.16 to <strong>6.98 ms (−31 %, the PR’s own 0.695× on ROCm 10.1)</strong>. But then the GRE waits ~3 ms per call for the 9070,
+so prefill doesn’t move.</li>
+  <li><strong>9070:</strong> under <code class="language-plaintext highlighter-rouge">-sm tensor</code> <code class="language-plaintext highlighter-rouge">fattn.cu:313</code> takes the split-aware rule (<code class="language-plaintext highlighter-rouge">gqa_ratio &gt; 4</code> → <code class="language-plaintext highlighter-rouge">ncols2 = 8</code>), so it runs
+<code class="language-plaintext highlighter-rouge">&lt;256,256,8,8&gt;</code> and <strong>pads the GQA group of 6 to 8: a quarter of its prefill attention work is padding</strong> (256 blocks of
+64 columns per launch at ub 1024 instead of 192). The stock rule would pick <code class="language-plaintext highlighter-rouge">&lt;256,256,32,2&gt;</code>, the same instance the GRE
+uses, which already compiles and runs on gfx1201 (single-card runs take it).</li>
+</ul>
+
+<p>Your own measurements in <code class="language-plaintext highlighter-rouge">archive/work/issue-30-mtp-decode-regression/MEASUREMENTS.md</code> (lines 346–350) already hint at
+this: on 2× gfx1201 with a <strong>q8_0</strong> cache, <code class="language-plaintext highlighter-rouge">ncols2 = 2</code> beat 8 (1013.3 vs 996.3 t/s); the split-aware default was
+tuned on 3 cards with an f16 cache.</p>
+
+<h2 id="the-change">The change</h2>
+
+<ol>
+  <li>#31746 applied as is (it is gated to RDNA3 by <code class="language-plaintext highlighter-rouge">!is_rdna4</code> / <code class="language-plaintext highlighter-rouge">#if defined(RDNA3)</code>).</li>
+  <li>An opt-in switch that lets RDNA4 keep the stock rule under tensor split (3 lines of logic):</li>
+</ol>
+
+<div class="language-cpp highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">static</span> <span class="k">const</span> <span class="kt">bool</span> <span class="n">rdna4_gqa_stock</span> <span class="o">=</span> <span class="p">[]</span> <span class="p">{</span>
+    <span class="k">const</span> <span class="kt">char</span> <span class="o">*</span> <span class="n">e</span> <span class="o">=</span> <span class="n">getenv</span><span class="p">(</span><span class="s">"GGML_CUDA_FA_RDNA4_GQA_STOCK"</span><span class="p">);</span> <span class="k">return</span> <span class="n">e</span> <span class="o">!=</span> <span class="nb">nullptr</span> <span class="o">&amp;&amp;</span> <span class="n">atoi</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">;</span>
+<span class="p">}();</span>
+<span class="k">const</span> <span class="kt">bool</span> <span class="n">tensor_parallel</span> <span class="o">=</span> <span class="n">ggml_get_fa_tensor_parallel</span><span class="p">()</span> <span class="o">&amp;&amp;</span> <span class="o">!</span><span class="n">GGML_CUDA_CC_IS_RDNA3_0</span><span class="p">(</span><span class="n">cc</span><span class="p">)</span> <span class="o">&amp;&amp;</span>
+    <span class="o">!</span><span class="p">(</span><span class="n">rdna4_gqa_stock</span> <span class="o">&amp;&amp;</span> <span class="n">GGML_CUDA_CC_IS_RDNA4</span><span class="p">(</span><span class="n">cc</span><span class="p">));</span>
+</code></pre></div></div>
+
+<p>Decode and verify are not touched (the band branch returns before line 313; widths ≤ 8 go to the band or tile
+kernels).</p>
+
+<h2 id="results">Results</h2>
+
+<p><code class="language-plaintext highlighter-rouge">llama-bench -p 4096 -b 4096 -ub 1024</code>, two alternating rounds, fresh process per arm, tok/s:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>depth 0</th>
+      <th>depth 32768</th>
+      <th>depth 81920</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>r368 as is</td>
+      <td>1,155.0 / 1,153.2</td>
+      <td>869.8 / 868.8</td>
+      <td>623.0 / 620.8</td>
+    </tr>
+    <tr>
+      <td>r368 + #31746 + RDNA4 stock GQA</td>
+      <td>1,162.2 / 1,158.9 (+0.6 %)</td>
+      <td>908.4 / 911.3 (+4.7 %)</td>
+      <td>667.9 / 665.2 (+7.2 %)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The gain grows with depth, as attention’s share does. Each fix alone (measured on top of an experimental two-lane
+prefill, so not in this table): the 9070 switch alone +0.7 % / +0.8 %; both together +1.8 % at depth 0 and <strong>+11.7 % at
+32k</strong> over the same build without them.</p>
+
+<h2 id="quality">Quality</h2>
+
+<ul>
+  <li>Perplexity, WikiText-2 test, 40 chunks of 2,048: r368 6.0090 ± 0.073 (ub 512), 6.0086 (ub 1024); with both fixes
+6.0002; with #31746 alone 6.0040 (these two at ub 512 on top of the two-lane prefill, which is bit-exact against
+r368 at the same ubatch).</li>
+  <li>KLD against r368 (7 chunks, ub 512): both fixes 0.0185, #31746 alone 0.0225, the 9070 switch alone 0.0186. <strong>The same
+as r368 against itself with only the ubatch changed</strong> (ub 1024: 0.0211, ub 256: 0.0207), so this is the model’s
+normal sensitivity to a different summation order, not a defect. (With the fp32 chunked GDN kernel, <code class="language-plaintext highlighter-rouge">GGML_CUDA_GDN_CHUNKED_BF16=0</code>, the ub-only control is still 0.0173, so it
+is not mainly the bf16 GDN prefill either.)</li>
+  <li><code class="language-plaintext highlighter-rouge">test-backend-ops -o FLASH_ATTN_EXT -p hsk=256</code>: 930/930 on both cards.</li>
+</ul>
+
+<p>Raw logs and scripts are available if useful.</p>
+
+<h2 id="discussion">Discussion</h2>
+
+<h3 id="stew675--2026-11-28">@stew675 · 2026-11-28</h3>
+
+<p>Thanks Marvin, this was a good report and both halves are now in the delivery as <strong>r372</strong> (<code class="language-plaintext highlighter-rouge">v18-919794500-r372</code>, tag pushed, fork branch refreshed to <code class="language-plaintext highlighter-rouge">5e844cbc6</code>).</p>
+
+<p>I reproduced the RDNA4 half on a homogeneous pair of R9700s (gfx1201), which is worth saying out loud: the mixed pair showed it first only because the slow card is the same card. Your model architecture is the one I have on hand (Qwen3.8-27B is <code class="language-plaintext highlighter-rouge">qwen35</code>, head 256, 24/4 heads, so a GQA group of 6), and with <code class="language-plaintext highlighter-rouge">pp4096 -ub 1024</code>, q8_0 KV, two alternating rounds per arm:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>arm</th>
+      <th>d0</th>
+      <th>d32768</th>
+      <th>d81920</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>2 x R9700, <code class="language-plaintext highlighter-rouge">-sm tensor</code>, split-aware <code class="language-plaintext highlighter-rouge">ncols2</code> (old default)</td>
+      <td>2509.7</td>
+      <td>1752.3</td>
+      <td>1211.1</td>
+    </tr>
+    <tr>
+      <td>2 x R9700, <code class="language-plaintext highlighter-rouge">-sm tensor</code>, stock divisor rule (new default)</td>
+      <td>2536.9</td>
+      <td>1852.3</td>
+      <td>1295.5</td>
+    </tr>
+    <tr>
+      <td> </td>
+      <td>+1.1 %</td>
+      <td>+5.7 %</td>
+      <td>+7.0 %</td>
+    </tr>
+    <tr>
+      <td>3 x R9700, f16, old default</td>
+      <td>2403.4</td>
+      <td>1688.5</td>
+      <td>1191.8</td>
+    </tr>
+    <tr>
+      <td>3 x R9700, f16, new default</td>
+      <td>2445.0</td>
+      <td>1792.4</td>
+      <td>1270.5</td>
+    </tr>
+    <tr>
+      <td> </td>
+      <td>+1.7 %</td>
+      <td>+6.2 %</td>
+      <td>+6.6 %</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Your note about <code class="language-plaintext highlighter-rouge">archive/work/issue-30-mtp-decode-regression/MEASUREMENTS.md</code> was exactly right, and it is now more than a hint: at the r285 tuning point itself (3 devices, f16, <code class="language-plaintext highlighter-rouge">pp150000</code>, <code class="language-plaintext highlighter-rouge">-ub 512</code>) the ranking has inverted. That measurement read 1219.9 for the generic rule against 1152.3 for the AMD rule, and on the current tree the same point reads 996.7 against 1086.5 (+9.0 %). Two months of block work moved the balance, so the split-aware rule is now kept only as the A/B arm behind <code class="language-plaintext highlighter-rouge">GGML_CUDA_FA_RDNA4_GQA_STOCK=0</code>.</p>
+
+<p>Two scope decisions you should know about:</p>
+
+<ol>
+  <li>The RDNA4 switch is default on (a tested win is on by default here, env vars only turn features off).</li>
+  <li>The #31746 row is gated to RDNA3_0 (gfx1100/1101/1102). RDNA3_5 already has its own Strix Halo tuned row in this tree and your PR does not measure that part, so I did not let it take over there.</li>
+</ol>
+
+<p>On gfx1100 (RX 7900 XTX, 27B Q4_K_M, q8_0, ABBA over two rounds): neutral at depth 0, 863.6 to 918.0 t/s at 32768 (+6.3 %), 604.1 to 672.2 at 81920 (+11.3 %), and <code class="language-plaintext highlighter-rouge">test-backend-ops -o FLASH_ATTN_EXT -p hsk=256</code> reads 906/906 with the new row.</p>
+
+<p>Purity, since a prefill <code class="language-plaintext highlighter-rouge">ncols1</code> change is not bit-identical (it keeps <code class="language-plaintext highlighter-rouge">ncols</code> and therefore the per-column KV partition, but <code class="language-plaintext highlighter-rouge">ntiles_x = ceil(n_q/ncols1)</code> feeds the parallel-block search, so the number of partial KV blocks moves):</p>
+
+<ul>
+  <li>3 x gfx1201, q8_0: mean KLD 0.000542 / same-top-p 98.81 % against the split-aware arm, with a same-kernel <code class="language-plaintext highlighter-rouge">-ub 256</code> control of 0.000581 / 98.83 % measured on the spot.</li>
+  <li>3 x gfx1201, f16: 0.000529 / 98.92 % against a control of 0.000580 / 98.86 %.</li>
+  <li>gfx1100: 0.000051 / 99.71 % against a control of 0.005210 / 95.90 %.</li>
+</ul>
+
+<p>So this is the model’s normal summation-order sensitivity, which is what you saw too (0.0185 against a 0.0207 to 0.0211 ubatch control). Same-seed greedy text is identical between the arms on 3 devices for both KV types, at a verify width of 9, and on 2 devices. The one text move is the gfx1100 f16 arm at a 1818-token prompt (it flips deterministically on each build), which sits inside that 5e-5 KLD; the q8_0 arm on that box is unchanged.</p>
+
+<p>What I did not do: force the stock rule wholesale for every GQA ratio. It is neutral where the group already divides (4B head-256 gqa 4, 35B-A3B head-128 gqa 4, Gemma4-31B head-512 gqa 2), so the zero-padding rule is what is being shipped, not a different split policy.</p>
+
+<p>Credit is in the patch, not just in the docs: the block 05 commit carries <code class="language-plaintext highlighter-rouge">Co-authored-by: ravel7524</code> for #31746 and <code class="language-plaintext highlighter-rouge">Co-authored-by: Marvin Johanning</code> for the switch and the diagnosis, and <code class="language-plaintext highlighter-rouge">CONTRIBUTORS.md</code> has a row for each.</p>
+
+<p>If you get a chance to run r372 on the 9070 + 7900 GRE pair, I would like the confirmation numbers, especially at 32k and beyond, since that is the shape where the two halves stack. Details are in <code class="language-plaintext highlighter-rouge">patches/README.md</code> (block 05), <code class="language-plaintext highlighter-rouge">INVARIANTS.md</code> r372 and <code class="language-plaintext highlighter-rouge">DIAGNOSTIC.md</code> / <code class="language-plaintext highlighter-rouge">ENVIRONMENT.md</code> section 33. Closing this as fixed; reopen or comment if the pair reads anything unexpected.</p>
+
+<p>My part is the report and diagnosis in the issue above; the delivery commit above carries the fix.</p>
+
+
+			</main>
+
+			<footer class="orion-foot">
+				<p>© 2019 – 2026 marvinjohanning.de · <a href="/impressum.html">Impressum</a></p>
+
+			</footer>
+		</div>
+	</body>
+</html>

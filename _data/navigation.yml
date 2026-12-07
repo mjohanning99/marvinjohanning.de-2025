@@ -10,6 +10,12 @@
 - title: Contributions
   url: /contributions.html
   icon: git-pull-request
+- title: Notes
+  url: /notes/
+  icon: pencil
+- title: Now
+  url: /now.html
+  icon: clock
 - title: CV
   url: /cv.html
   icon: notes

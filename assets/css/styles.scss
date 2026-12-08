@@ -8,6 +8,10 @@
 	--orion-max-width: 900px;
 }
 
+.language-plaintext.highlighter-rouge {
+	word-wrap: break-word;
+}
+
 /* Prose is justified; hyphenation keeps the gaps between words small. */
 p {
 	text-align: justify;
@@ -121,7 +125,10 @@ p {
 	button[aria-pressed="true"],
 	.orion-key[aria-pressed="true"] {
 		background: color-mix(in srgb, var(--orion-keybot) 72%, black);
-		box-shadow: inset 0 2px 3px color-mix(in srgb, black 45%, transparent), 0 0 0 1px var(--orion-lip), 0 1px 0 var(--orion-shine);
+		box-shadow:
+			inset 0 2px 3px color-mix(in srgb, black 45%, transparent),
+			0 0 0 1px var(--orion-lip),
+			0 1px 0 var(--orion-shine);
 	}
 
 	button[aria-pressed="true"]:hover,
@@ -326,7 +333,9 @@ a.orion-card:focus-visible {
 /* List cards that are links lift on hover, and a "read more" row at the
    foot marks them as clickable even without hover (touch screens). */
 a.orion-card {
-	transition: transform 0.12s ease, box-shadow 0.12s ease;
+	transition:
+		transform 0.12s ease,
+		box-shadow 0.12s ease;
 }
 
 a.orion-card:hover {
@@ -517,10 +526,6 @@ figure.fig figcaption {
 	ul,
 	ol {
 		padding-inline-start: 1.1em;
-	}
-
-	p {
-		text-align: start;
 	}
 
 	h1 {

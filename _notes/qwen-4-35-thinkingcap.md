@@ -56,6 +56,10 @@ As you can see, however, ThinkingCap's thinking stays rather level throughout, n
 
 ### How long tasks take
 
+{% include figure.html src="/assets/images/notes/task-length-summary.png"
+   alt="Grouped bar chart of mean, median and 90th percentile task length in seconds, stock model versus ThinkingCap"
+   caption="Mean, median and 90th percentile of completed task length." %}
+
 {% include figure.html src="/assets/images/notes/task-length.png"
    alt="Bar chart of the share of completed tasks in each duration bucket, stock model versus ThinkingCap"
    caption="Share of completed tasks by duration: the fine-tune's tail over ten minutes shrinks from 6 % to 1 %." %}

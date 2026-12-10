@@ -73,6 +73,13 @@
 &lt;h3 id=&quot;how-long-tasks-take&quot;&gt;How long tasks take&lt;/h3&gt;
 
 &lt;figure class=&quot;fig fig-main&quot;&gt;
+	&lt;a href=&quot;/assets/images/notes/task-length-summary.png&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;
+		&lt;img src=&quot;/assets/images/notes/thumbnails/task-length-summary_1200w.png&quot; alt=&quot;Grouped bar chart of mean, median and 90th percentile task length in seconds, stock model versus ThinkingCap&quot; /&gt;
+	&lt;/a&gt;
+	&lt;figcaption&gt;Mean, median and 90th percentile of completed task length.&lt;/figcaption&gt;
+&lt;/figure&gt;
+
+&lt;figure class=&quot;fig fig-main&quot;&gt;
 	&lt;a href=&quot;/assets/images/notes/task-length.png&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;
 		&lt;img src=&quot;/assets/images/notes/thumbnails/task-length_1200w.png&quot; alt=&quot;Bar chart of the share of completed tasks in each duration bucket, stock model versus ThinkingCap&quot; /&gt;
 	&lt;/a&gt;

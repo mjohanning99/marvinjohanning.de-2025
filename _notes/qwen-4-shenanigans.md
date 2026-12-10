@@ -2,7 +2,7 @@
 layout: post
 title: "Qwen 4 35B finally makes me enjoy using local LLMs"
 date: 2026-12-07 12:00:00 +0100
-excerpt: "Qwen4-35B-A3B landed on December 4th. After a slow start, it has replaced Qwen 3.8 27B as my daily driver — and it is the first local model whose speeds remind me of a paid API."
+description: "Qwen4-35B-A3B landed on December 4th. After a slow start, it has replaced Qwen 3.8 27B as my daily driver — and it is the first local model whose speeds remind me of a paid API."
 ---
 
 > - Roughly 1.6× faster than Qwen 3.8 27B at every context depth I measured, with a median of 97 t/s.

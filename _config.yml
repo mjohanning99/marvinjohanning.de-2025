@@ -1,6 +1,8 @@
 url: "https://marvinjohanning.de"
 baseurl: ""
 title: "MarvinJohanning.de"
+description: "Marvin Johanning's personal website: notes on local LLMs, self-hosting, language projects and FOSS work."
+author: "Marvin Johanning"
 disable_disk_cache: true
 collections:
   books:
@@ -13,6 +15,7 @@ plugins:
   - jekyll-thumbnail-img
   - jekyll-loading-lazy
 exclude:
+  - qwen-bottlecap-post.zip
   - orion/demo.html
   - orion/README.md
   - orion/preview-dark.png

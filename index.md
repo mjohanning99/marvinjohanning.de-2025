@@ -33,10 +33,10 @@ description: "marvinjohanning.de – Marvin Johanning’s personal website. IT s
 </p>
 
 {%- assign notes = site.notes | sort: "date" | reverse -%}
+{%- assign latest = notes[0] -%}
 <section class="orion-card now-section">
-	<h2>Latest</h2>
-	{%- if notes.size > 0 -%}
-	{%- assign latest = notes[0] -%}
+	<h2>{% if latest %}{{ latest.title }}{% else %}Latest{% endif %}</h2>
+	{%- if latest -%}
 	<div class="now-body">{{ latest.content }}</div>
 	<a class="orion-key now-button" href="{{ latest.url }}">read more</a>
 	{%- else -%}

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "marvinjohanning.de — Contact"
+description: "Contact and social links for Marvin Johanning."
 ---
 
 <h1>Where to find me</h1>

@@ -4,6 +4,8 @@ title: "Untitled"
 date: 2026-12-07 12:00:00 +0100
 ---
 
+<!-- TODO: add a `description:` (one sentence, ~150 chars) and an `image:` path for the meta tags. -->
+
 <!--
   New note: run  tools/new-note.sh "Title of the note"
   (or copy this file to _notes/YYYY-MM-DD-slug.md and fill in title and

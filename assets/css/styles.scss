@@ -311,6 +311,11 @@ a.orion-card:focus-visible {
 
 /* Post header: title on the left, date pinned to the top right even
    when the title wraps to several lines. */
+.post-back {
+	margin: 0 0 0.75em;
+	font-size: 0.9em;
+}
+
 .post-head {
 	display: grid;
 	grid-template-columns: 1fr auto;

@@ -10,11 +10,33 @@
 		<meta property="og:description" content="Dated notes and log entries by Marvin Johanning." />
 		<meta property="og:url" content="https://marvinjohanning.de/notes/" />
 		<meta property="og:image" content="https://marvinjohanning.de/assets/images/pfp.webp" />
+		
 		<meta name="twitter:card" content="summary" />
 		<meta name="twitter:title" content="marvinjohanning.de — Notes" />
 		<meta name="twitter:description" content="Dated notes and log entries by Marvin Johanning." />
 		<meta name="twitter:image" content="https://marvinjohanning.de/assets/images/pfp.webp" />
 		<link rel="canonical" href="https://marvinjohanning.de/notes/" />
+		<link rel="alternate" type="application/atom+xml" title="MarvinJohanning.de — notes" href="https://marvinjohanning.de/feed.xml" />
+		<script type="application/ld+json">
+		{
+		  "@context": "https://schema.org",
+		  "@graph": [
+		    {
+		      "@type": "WebSite",
+		      "name": "MarvinJohanning.de",
+		      "url": "https://marvinjohanning.de"
+		    },
+		    {
+		      "@type": "WebPage",
+		      "headline": "marvinjohanning.de — Notes",
+		      "url": "https://marvinjohanning.de/notes/",
+		      "description": "Dated notes and log entries by Marvin Johanning.",
+		      
+		      "isPartOf": { "@type": "WebSite", "url": "https://marvinjohanning.de" }
+		    }
+		  ]
+		}
+		</script>
 		<title>marvinjohanning.de — Notes</title>
 		<link rel="icon" href="/favicon.ico" sizes="any" />
 		<link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
@@ -89,10 +111,17 @@ Every entry also appears in the <a href="/feed.xml">feed</a>.</p>
 
 <div class="orion-stack">
 
+	<a class="orion-card note-card" href="/notes/qwen-4-35-thinkingcap.html">
+		<p class="orion-quiet">10 December 2026</p>
+		<p><b>First impressions of the Qwen 4 35B ThinkingCap quant by BottleCapAI</b></p>
+		<p class="note-extract">The main issue that I have had with Qwen 4 35B thus far has been its tendency to overthink tremendously on tasks of higher complexity (as I mentioned in my previous post); on the one hand, it is, of course,...</p>
+		<p class="more-row">Read more →</p>
+	</a>
+
 	<a class="orion-card note-card" href="/notes/qwen-4-shenanigans.html">
 		<p class="orion-quiet">7 December 2026</p>
 		<p><b>Qwen 4 35B finally makes me enjoy using local LLMs</b></p>
-		<p class="note-extract">Qwen4-35B-A3B landed on December 4th. After a slow start, it has replaced Qwen 3.8 27B as my daily driver — and it is the first local model whose speeds remind me of a paid API.</p>
+		<p class="note-extract">Roughly 1.6× faster than Qwen 3.8 27B at every context depth I measured, with a median of 97 t/s. Quality caught up with, and in places exceeded, the cloud models I use for work. Still three visible quirks: hallucinated screenshots,...</p>
 		<p class="more-row">Read more →</p>
 	</a>
 
@@ -101,7 +130,7 @@ Every entry also appears in the <a href="/feed.xml">feed</a>.</p>
 			</main>
 
 			<footer class="orion-foot">
-				<p>© 2019 – 2026 marvinjohanning.de · <a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Privacy</a></p>
+				<p>© 2019 – 2026 marvinjohanning.de · <a href="/feed.xml">Feed</a> · <a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Privacy</a></p>
 
 			</footer>
 		</div>

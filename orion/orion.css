@@ -248,12 +248,15 @@ sup a {
 	font-size: 0.75em;
 }
 
+/* Callouts sit in the same sunken well as quotes and code, round at all
+   four corners; the type colour lives in the label and the tint. */
 .callout {
 	margin: 0 0 1.4em;
-	padding: 0.7em 1.1em 0.8em;
-	border-inline-start: 4px solid var(--co, var(--orion-gold));
-	border-radius: 0 var(--orion-radius-card) var(--orion-radius-card) 0;
-	background: color-mix(in srgb, var(--co, var(--orion-gold)) 7%, transparent);
+	padding: 0.85em 1.1em 0.95em;
+	border: 0;
+	border-radius: var(--orion-radius-card);
+	background: color-mix(in srgb, var(--co, var(--orion-gold)) 7%, var(--orion-sunk));
+	box-shadow: inset 0 2px 4px var(--orion-sunkshade);
 	color: var(--orion-ink-soft);
 }
 
@@ -271,11 +274,14 @@ sup a {
 	margin-bottom: 0.3em;
 }
 
+/* The "Btw" aside stays a flat left-edged aside, not a well: it reads as
+   a voice inside the prose, not as a quoted block. */
 .callout-btw {
 	padding: 0.1em 0 0.1em 1em;
-	border-inline-start-width: 3px;
+	border-inline-start: 3px solid var(--co, var(--orion-gold));
 	border-radius: 0;
 	background: none;
+	box-shadow: none;
 	font-style: italic;
 }
 
@@ -295,7 +301,7 @@ sup a {
 .callout-note::before { content: "Note"; }
 .callout-tldr::before { content: "TL;DR"; }
 .callout ul {
-	margin: 0;
+	margin: 0.35em 0 0;
 	padding-inline-start: 1.2em;
 }
 

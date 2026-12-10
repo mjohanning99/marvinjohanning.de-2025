@@ -6,6 +6,9 @@ description: "A day of real work on BottleCapAI's ThinkingCap fine-tune of Qwen 
 image: /assets/images/notes/reasoning-by-context.png
 ---
 
+{% include figure.html src="/assets/images/notes/thinking-divergence.png"
+   alt="Line chart: mean reasoning per step by context size; the stock model climbs from 983 to 3611 characters while ThinkingCap stays between 1432 and 2135" %}
+
 The main issue that I have had with Qwen 4 35B thus far has been its tendency to overthink tremendously on tasks of higher complexity (as I mentioned in my [previous post](/notes/qwen-4-shenanigans.html)); on the one hand, it is, of course, desirable for a model to think more during more difficult tasks, as it would hopefully be more accurate and actually solve tasks better. On the other hand, it can be problematic when the model does not know when to stop thinking and when it actually has all the information it needs.
 
 Qwen 4 35B has been a fantastic model for me in general, but for more difficult tasks, it has, unfortunately, often fallen into the latter category. It would continue to think forever until I stopped it and asked, "What is your status?", upon which it would immediately say that it had all the information it needed and begin implementing.

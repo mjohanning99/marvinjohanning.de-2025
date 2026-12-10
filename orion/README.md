@@ -76,7 +76,20 @@ need a menu down its side; most do better without one.
 | `orion-avatar` | a picture of a person, with rounded-square corners |
 | `orion-trail`, `orion-quiet`, `orion-foot` | the trail above a heading, quiet text, the line at the foot |
 | `orion-brand` | the site's name; a `small` inside is the line under it |
-| `orion-mascot` | a picture fixed in the bottom right corner, faint, hidden on narrow screens (`raptor.png` is ours) |
+
+### Code tokens
+
+Inside a `pre`, four classes colour the tokens. The theme does not parse
+code: whatever builds the page stamps the spans — Pygments, Rouge, a
+highlighter run at build time — and the page itself needs no JavaScript.
+The names match sah-web's highlighter, so its output lights up as is.
+
+| Class | What |
+|---|---|
+| `tok-kw` | a keyword: the accent colour, set |
+| `tok-str` | a string: the green |
+| `tok-num` | a number: the gold |
+| `tok-com` | a comment: quiet ink, italic |
 
 ### Ways to lay a page out
 
@@ -132,6 +145,15 @@ example `:root { --orion-max-width: 900px; }`.
 `--orion-font-size` (17px), `--orion-max-width` (760px) and
 `--orion-side-width` (250px) are the ones most often changed.
 
+Three settings were added in December 2026 for the worlds in
+`orion-worlds/`. Without them set, Orion looks exactly as before:
+
+| Setting | What | When not set |
+|---|---|---|
+| `--orion-ornament` | the drawing in the middle of `hr`, an SVG used as a mask | the lotus |
+| `--orion-ornament-color` | its colour | quiet ink |
+| `--orion-heading-font`, `--orion-heading-features` | the typeface of `h1` to `h4`, and its font features (for example ligatures) | the text's own |
+
 ## Rules for a new page
 
 For whoever builds a site with this, a person or an agent:
@@ -156,6 +178,9 @@ For whoever builds a site with this, a person or an agent:
   `orion-list`.
 - Paper on desk: content sits on `--orion-paper`, the page behind it is
   `--orion-desk`. No pure white and no pure black.
+- Code blocks and quotes sit in a sunken well: `--orion-sunk`, the lip
+  colour pressed into the page, with a shadow along the top edge, the way a
+  key is pressed onto its lip. A quote's mark is gold at its corner.
 - No drop shadows that blur, no gradients other than the faint one on keys,
   no glass or glow.
 - Corners are 7px for keys and fields, 9px for cards, 14px for the page.
@@ -163,6 +188,8 @@ For whoever builds a site with this, a person or an agent:
   for what is precious (a favourite, a note). Do not replace an icon people
   must recognise with a decorative one.
 - Motion is as in "Motion" above and no more.
+- No mascot, character or picture in a corner. The raptor belongs to the
+  Mastodon skin (`mastodon/`) only; Orion pages and Orion worlds have none.
 - Check a new page in light and in dark, and at the width of a phone.
 
 The stylesheet has no comments, on purpose; what a reader must know is here.

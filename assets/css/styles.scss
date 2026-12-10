@@ -18,6 +18,49 @@ p {
 	hyphens: auto;
 }
 
+/* Rouge's token classes mapped onto the theme's four code tokens
+   (tok-kw/tok-str/tok-num/tok-com in orion.css), so highlighted code
+   lights up like the design intends. Rouge uses short class names;
+   the design names its spans to match sah-web's highlighter. */
+.highlight .k,
+.highlight .kd,
+.highlight .kn,
+.highlight .kp,
+.highlight .kr,
+.highlight .kt {
+	color: var(--orion-accent);
+	font-weight: 600;
+}
+
+.highlight .s,
+.highlight .s1,
+.highlight .s2,
+.highlight .se,
+.highlight .sh,
+.highlight .si,
+.highlight .sx {
+	color: var(--orion-ok);
+}
+
+.highlight .mi,
+.highlight .mf,
+.highlight .mh,
+.highlight .mo,
+.highlight .bn,
+.highlight .il {
+	color: var(--orion-gold);
+}
+
+.highlight .c,
+.highlight .c1,
+.highlight .ch,
+.highlight .cm,
+.highlight .cp,
+.highlight .cs {
+	color: var(--orion-ink-quiet);
+	font-style: italic;
+}
+
 /* Rouge token colours for the diff viewer on the contribution pages. */
 .highlight .gd {
 	color: var(--orion-bad);

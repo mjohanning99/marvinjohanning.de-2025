@@ -232,7 +232,9 @@ blockquote {
 	color: var(--orion-ink-soft);
 }
 
-blockquote::before {
+/* :not(.callout): a callout written as a blockquote (markdown `>` plus
+   {: .callout }) carries its own label in ::before, not the quote mark. */
+blockquote:not(.callout)::before {
 	content: "\201C";
 	position: absolute;
 	inset-inline-start: 0.45em;

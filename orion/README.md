@@ -185,6 +185,8 @@ For whoever builds a site with this, a person or an agent:
 - A callout sits in the same well, round at all four corners; the type's
   colour lives in its label and its faint tint, never in an edge. Only the
   `btw` aside keeps a left edge, because it is a voice inside the prose.
+  It works as a div or as a blockquote (the markdown `>` plus `{: .callout }`
+  form); the gold quote mark stays on plain quotes only.
 - No drop shadows that blur, no gradients other than the faint one on keys,
   no glass or glow.
 - Corners are 7px for keys and fields, 9px for cards, 14px for the page.

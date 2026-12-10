@@ -66,6 +66,7 @@ need a menu down its side; most do better without one.
 | `orion-toast`, shown with `is-on` | a short word at the foot of the window after something was done; it slides in and the page takes it away again |
 | `orion-pill` with `is-ok`, `is-wait` or `is-bad` | a small label for a state |
 | `orion-chip` | a flat label for a thing that was added (a file, a remark); a `button` inside is its × |
+| `callout`, with `callout-tldr`, `callout-info`, `callout-tip`, `callout-warn`, `callout-note` | a notice inside the prose, in the same sunken well as a quote; the label at its head takes the type's colour and the tint is faint. `callout-btw` stays a flat aside: left edge, italic, no well — a voice inside the prose, not a quoted block |
 
 ### Small helpers
 
@@ -181,6 +182,9 @@ For whoever builds a site with this, a person or an agent:
 - Code blocks and quotes sit in a sunken well: `--orion-sunk`, the lip
   colour pressed into the page, with a shadow along the top edge, the way a
   key is pressed onto its lip. A quote's mark is gold at its corner.
+- A callout sits in the same well, round at all four corners; the type's
+  colour lives in its label and its faint tint, never in an edge. Only the
+  `btw` aside keeps a left edge, because it is a voice inside the prose.
 - No drop shadows that blur, no gradients other than the faint one on keys,
   no glass or glow.
 - Corners are 7px for keys and fields, 9px for cards, 14px for the page.

@@ -64,7 +64,7 @@ As you can see, however, ThinkingCap's thinking stays rather level throughout, n
    alt="Bar chart of the share of completed tasks in each duration bucket, stock model versus ThinkingCap"
    caption="Share of completed tasks by duration: the fine-tune's tail over ten minutes shrinks from 6 % to 1 %." %}
 
-Starting from the means: completed tasks averaged 182 s on the stock model and 115 s on the fine-tune. The median actually moved the other way (43 s to 61 s), so the gain is not in the typical task but in the long tail – and that tail is what the chart below shows.
+Starting from the means: completed tasks averaged 182 s on the stock model and 115 s on the fine-tune. The median actually moved the other way (43 s to 61 s), so the gain is not in the typical task but in the longer tail! Which is also what the chart shows. There's fewer massive outliers. 
 
 The distribution of completed tasks by duration is a bit more inconclusive, especially because, as I mentioned before, my base-model data does include a fair number of smaller and easier tasks, which is why, I believe, the base model completed more tasks in less than thirty seconds compared to the fine-tune. What I think it does show, however, is that the fine-tuned Qwen does not end up going off the rails quite as much, as you can see in the two rightmost bars of the graph. And (albeit, of course, quite anecdotally) I definitely noticed that it did not end up spinning for ages on tasks that should have been completed much sooner, and it feels like the model does much better at actually *starting* its work once it has gathered enough information (unlike the base model, which often just kept going in my tests, hence the 6 % of tasks needing more than ten minutes to be completed).
 
